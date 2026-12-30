@@ -35,6 +35,43 @@ class DubGateTest {
     }
 
     @Test
+    fun `a film that waits is not loaded without end`() {
+        assertFalse(gate.stopsLoading(500_000_000))
+        gate.arm()
+        assertFalse(gate.stopsLoading(500_000_000))
+        gate.holds(100_000_000, couldStart = false)
+        assertFalse(gate.stopsLoading(119_000_000))
+        assertTrue(gate.stopsLoading(121_000_000))
+        gate.onMemoryFull()
+        assertTrue(gate.stopsLoading(102_000_000))
+        gate.holds(100_004_000, couldStart = true)
+        assertTrue(gate.stopsLoading(102_000_000))
+        ready = true
+        gate.holds(100_004_000, couldStart = true)
+        assertFalse(gate.stopsLoading(500_000_000))
+    }
+
+    @Test
+    fun `after a second jump the film loads in the new place though the memory was full in the old one`() {
+        gate.arm()
+        gate.holds(100_000_000, couldStart = false)
+        gate.onMemoryFull()
+        assertTrue(gate.stopsLoading(110_500_000))
+        // Nothing was heard since the first jump, so the sound output has nothing to say about this one.
+        gate.holds(110_000_000, couldStart = false)
+        assertFalse(gate.stopsLoading(112_000_000))
+    }
+
+    @Test
+    fun `however full the memory is the film can start`() {
+        gate.arm()
+        gate.holds(0, couldStart = false)
+        gate.onMemoryFull()
+        assertFalse(gate.stopsLoading(900_000))
+        assertTrue(gate.stopsLoading(1_100_000))
+    }
+
+    @Test
     fun `a film that plays is stopped until its dub is there`() {
         assertFalse(gate.stopsFilm)
         gate.interrupt()

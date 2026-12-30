@@ -84,18 +84,10 @@ internal class DubbingController(context: Context) {
     }
 
     /** Asked by the player before it starts from a place: whether to wait for the dub first. */
-    fun holdsFilm(positionUs: Long, couldStart: Boolean): Boolean {
-        val holds = isOn && gate.holds(positionUs, couldStart)
-        if (!holds) memoryFull = false
-        return holds
-    }
+    fun holdsFilm(positionUs: Long, couldStart: Boolean): Boolean = isOn && gate.holds(positionUs, couldStart)
 
     /** The player has loaded as much as it has room for while the film waits. */
-    fun onMemoryFull() {
-        memoryFull = true
-    }
-
-    @Volatile private var memoryFull = false
+    fun onMemoryFull() = gate.onMemoryFull()
 
     /** Whether (part of) the dub of this film with this [DubbingSetup.key] is kept. Looks at the disk. */
     fun isKept(key: String): Boolean = film?.let { shelf.has("$it|$key") } == true
@@ -189,10 +181,7 @@ internal class DubbingController(context: Context) {
         override fun onSample(format: Format, timeUs: Long, data: ByteArray, offset: Int, size: Int) {
             val run = target ?: return
             try {
-                // The film waits for its dub: loading on at full speed would only fill the memory.
-                while (target != null && heldAtUs().let { it != DubGate.NONE && (memoryFull || timeUs > it + HELD_LOAD_US) }) {
-                    Thread.sleep(BUSY_WAIT_MS)
-                }
+                while (target != null && gate.stopsLoading(timeUs)) Thread.sleep(BUSY_WAIT_MS)
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
                 return
@@ -401,7 +390,6 @@ internal class DubbingController(context: Context) {
         private const val BUSY_WAIT_MS = 20L
         private const val MIN_USEFUL_AHEAD_US = 1_000_000L
         private const val HELD_BEFORE_US = 500_000L
-        private const val HELD_LOAD_US = 20_000_000L
         private const val CAN_WAIT_AHEAD_US = 12_000_000L
         private const val NOTHING_HEARD_MS = 20_000L
         private const val FILM_UNKNOWN_MS = 5_000L

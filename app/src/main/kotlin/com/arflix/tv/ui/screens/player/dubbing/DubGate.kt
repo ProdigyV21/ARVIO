@@ -1,5 +1,7 @@
 package com.arflix.tv.ui.screens.player.dubbing
 
+import kotlin.math.abs
+
 /** Why the dub is not heard for the moment. */
 internal enum class DubGap {
     /** The film stands still until it is there. */
@@ -33,6 +35,9 @@ internal class DubGate(
     @Volatile var heldAtUs = NONE
         private set
 
+    /** Where the film waited when the player had no room for more of it. */
+    @Volatile private var fullAtUs = NONE
+
     /** How long the film may wait. */
     @Volatile var maxWaitMs = MAX_WAIT_MS
 
@@ -51,6 +56,7 @@ internal class DubGate(
     @Synchronized
     fun arm() {
         heldAtUs = NONE
+        fullAtUs = NONE
         waitingSinceMs = NONE
         armedAtMs = nowMs()
         isInterruption = false
@@ -77,6 +83,25 @@ internal class DubGate(
     fun release() {
         armed = false
         heldAtUs = NONE
+        fullAtUs = NONE
+    }
+
+    /** The player has loaded as much as it has room for while the film waits. */
+    fun onMemoryFull() {
+        fullAtUs = heldAtUs
+    }
+
+    /**
+     * Whether a film that waits is to be loaded no further than [timeUs], as that would only fill the
+     * memory. After a few quick jumps it is the last place that counts: it may still have to load all.
+     */
+    fun stopsLoading(timeUs: Long): Boolean {
+        val heldAtUs = heldAtUs
+        if (!isHolding || heldAtUs == NONE) return false
+        val fullAtUs = fullAtUs
+        val isFull = fullAtUs != NONE && abs(fullAtUs - heldAtUs) < SAME_PLACE_US
+        // With less than that the player could not start, however long it waits.
+        return timeUs > heldAtUs + if (isFull) LEAST_LOADED_US else MOST_LOADED_US
     }
 
     /** The film is seen playing, so there is nothing to hold any more. */
@@ -110,6 +135,10 @@ internal class DubGate(
         const val MAX_WAIT_MS = 25_000L
         private const val MAX_ARMED_MS = 60_000L
         private const val SETTLE_MS = 1_000L
+        /** The player and the dub do not name the place where the film waits to the millisecond. */
+        private const val SAME_PLACE_US = 1_000_000L
+        private const val LEAST_LOADED_US = 1_000_000L
+        private const val MOST_LOADED_US = 20_000_000L
     }
 }
 
