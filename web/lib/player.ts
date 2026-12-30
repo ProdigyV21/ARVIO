@@ -286,6 +286,9 @@ export function attachPlayback(video: HTMLVideoElement, url: string, options: Pl
         cleanup.push(() => instance.destroy());
         let networkAttempts = 0;
         let mediaAttempts = 0;
+        let buffered = false;
+        const refusedPieces = new Set<string>();
+        instance.on(Hls.Events.FRAG_BUFFERED, () => { buffered = true; });
         let retryTimer: ReturnType<typeof setTimeout> | undefined;
         cleanup.push(() => clearTimeout(retryTimer));
         instance.on(Hls.Events.ERROR, (_event, data) => {
@@ -298,7 +301,15 @@ export function attachPlayback(video: HTMLVideoElement, url: string, options: Pl
           if (failedUrl && data.type === Hls.ErrorTypes.NETWORK_ERROR) {
             try { video.dispatchEvent(new CustomEvent("arvio-resource-error", { detail: { url: failedUrl, status: data.response?.code } })); } catch { /* no CustomEvent */ }
           }
-          if (!data.fatal) return;
+          if (!data.fatal) {
+            // A live channel whose playlist answers but whose video is refused:
+            // hls.js would wait for every new piece in turn until the startup
+            // deadline. Two refused pieces before anything played settle it.
+            if (live && !buffered && data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR && failedUrl && refusedPieces.add(failedUrl).size >= 2) {
+              fail("network", "The source did not respond. Please try again or choose another source.", "SEGMENTS_REFUSED", true, { resourceUrl: failedUrl });
+            }
+            return;
+          }
           const network = data.type === Hls.ErrorTypes.NETWORK_ERROR;
           const media = data.type === Hls.ErrorTypes.MEDIA_ERROR;
           const status = data.response?.code;
@@ -307,7 +318,10 @@ export function attachPlayback(video: HTMLVideoElement, url: string, options: Pl
             ?? (data as { url?: string }).url ?? (data as { context?: { url?: string } }).context?.url;
           const retryable = network && (!status || status === 408 || status === 429 || status >= 500);
           if (retryable && retryTimer !== undefined) return;
-          if (retryable && networkAttempts < HLS_NETWORK_RECOVERIES) {
+          // A live playlist without any answer is a host that blocks page requests:
+          // the next route is the better retry (usePlaybackEngine walks them).
+          const unreadable = live && !buffered && !status && /manifestLoadError/.test(data.details);
+          if (retryable && !unreadable && networkAttempts < HLS_NETWORK_RECOVERIES) {
             networkAttempts += 1;
             retryTimer = setTimeout(() => {
               retryTimer = undefined;

@@ -40,8 +40,9 @@ class Video extends Events {
 function engines() {
   const hls = [], dash = [], ts = [];
   class Hls extends Events {
-    static Events = Object.fromEntries(['ERROR', 'MANIFEST_PARSED', 'AUDIO_TRACKS_UPDATED', 'LEVELS_UPDATED', 'AUDIO_TRACK_SWITCHED', 'LEVEL_SWITCHED'].map((name) => [name, name]));
+    static Events = Object.fromEntries(['ERROR', 'MANIFEST_PARSED', 'AUDIO_TRACKS_UPDATED', 'LEVELS_UPDATED', 'AUDIO_TRACK_SWITCHED', 'LEVEL_SWITCHED', 'FRAG_BUFFERED'].map((name) => [name, name]));
     static ErrorTypes = { NETWORK_ERROR: 'network', MEDIA_ERROR: 'media' };
+    static ErrorDetails = { FRAG_LOAD_ERROR: 'fragLoadError' };
     static supported = true;
     static isSupported() { return this.supported; }
     audioTracks = [{ name: 'English', lang: 'en' }, { name: 'Nederlands', lang: 'nl' }];
@@ -547,6 +548,32 @@ test('an HLS engine hint overrides the platform preference in both directions', 
   handle = tv.attachPlayback(tvVideo, '/live.m3u8', { live: true, hlsEngine: 'native' }); await flush();
   assert.equal(tv.hls.length, 0);
   assert.equal(tvVideo.src, '/live.m3u8');
+  handle();
+});
+
+test('a live channel moves on at once when its playlist cannot be read or its video is refused', async () => {
+  const e = environment(); const errors = [];
+  const open = async (live) => { const handle = e.attachPlayback(new Video(), '/a.m3u8', { live, onError: (error) => errors.push(error) }); await flush(); return [handle, e.hls.at(-1)]; };
+  const refuse = (hls, url) => hls.emit('ERROR', 'ERROR', { fatal: false, type: 'network', details: 'fragLoadError', frag: { url } });
+  let [handle, hls] = await open(true);
+  hls.fatal('network', 'manifestLoadError'); await flush();
+  assert.equal(errors.pop().code, 'manifestLoadError');
+  assert.equal(e.timerQueue.size, 0, 'no second try of the same route');
+  handle();
+  [handle, hls] = await open(true);
+  refuse(hls, '/1.ts'); refuse(hls, '/1.ts'); await flush();
+  assert.equal(errors.length, 0, 'one bad piece is not a verdict');
+  refuse(hls, '/2.ts'); await flush();
+  assert.deepEqual([errors[0].code, errors[0].resourceUrl], ['SEGMENTS_REFUSED', '/2.ts']);
+  handle(); errors.length = 0;
+  [handle, hls] = await open(true);
+  hls.emit('FRAG_BUFFERED');
+  refuse(hls, '/1.ts'); refuse(hls, '/2.ts'); refuse(hls, '/3.ts'); await flush();
+  assert.equal(errors.length, 0, 'a channel that plays rides out gaps');
+  handle();
+  [handle, hls] = await open(false);
+  refuse(hls, '/1.ts'); refuse(hls, '/2.ts'); await flush();
+  assert.equal(errors.length, 0, 'films keep their retries');
   handle();
 });
 

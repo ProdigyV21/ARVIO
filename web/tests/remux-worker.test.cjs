@@ -50,6 +50,7 @@ function workerHarness(t, packets, fetch = async () => { throw new Error('Unexpe
     async getFormat() { return { name: 'Matroska' }; }
     async getPrimaryVideoTrack() { return video; }
     async getAudioTracks() { return audioPackets.length ? [audio] : []; }
+    async getDurationFromMetadata() { return overrides.writtenDuration ?? null; }
     async computeDuration() { return 90; }
   }
   class UrlSourceMock {

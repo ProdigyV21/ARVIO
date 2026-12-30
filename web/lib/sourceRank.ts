@@ -1,6 +1,7 @@
 import { isUncachedDebridStream, parseDebridStream } from "./debrid";
 import { exceedsConnection } from "./connectionBudget";
 import { audioDecodableForDevice, isBrowserPlayableStream, isDirectPlayableStream, playbackPlan, videoDecodableForDevice, type PlaybackPlan } from "./streamCompatibility";
+import { releaseResolution } from "./releaseName";
 import type { StreamSource } from "./types";
 
 // Shared source ranking — the details source picker, the in-player source
@@ -57,7 +58,10 @@ export function sourcePickerScore(stream: StreamSource, target: PlaybackTarget =
   // player (VLC/Infuse) on the same phone still wants the best release.
   const mobile = target === "browser" && device === "mobile";
   let score = 0;
-  score += mobile ? mobileQualityScore(text) : qualityScore(text);
+  const resolution = releaseResolution(`${stream.behaviorHints?.filename ?? ""} ${text}`);
+  score += (mobile ? MOBILE_QUALITY_SCORE : QUALITY_SCORE)[resolution];
+  // Another film never beats this one, for any player.
+  score -= stream.titleMatch === "other" ? 5000 : stream.titleMatch === "unsure" ? 1500 : 0;
   score += mobile ? mobileSizeScore(stream, text) : sizeScore(stream, text);
   // A remux is the largest possible file for its resolution — the best pick
   // for a desktop, the worst for a phone browser.
@@ -106,34 +110,17 @@ export function sourcePickerScore(stream: StreamSource, target: PlaybackTarget =
     // start slowly and stall, so a smaller release of the same title wins.
     if (exceedsConnection(streamSizeBytes(stream))) score -= 400;
   }
-  if (text.includes("cam") || text.includes("hdcam") || text.includes("telesync") || text.includes("ts ")) score -= 500;
+  if (/\b(?:hd-?)?cam(?:-?rip)?\b|\btele-?sync\b|\bhd-?ts\b|\bts-?rip\b/.test(text)) score -= 500;
   // Uncached debrid torrents must download server-side before playing — sink
   // them below every cached option so they're never picked by default.
   if (isUncachedDebridStream(stream)) score -= 600;
   return score;
 }
 
-function qualityScore(text: string) {
-  if (text.includes("4320") || text.includes("8k")) return 900;
-  if (text.includes("2160") || text.includes("4k") || text.includes("uhd")) return 700;
-  if (text.includes("1440")) return 540;
-  if (text.includes("1080")) return 420;
-  if (text.includes("720")) return 260;
-  if (text.includes("480")) return 120;
-  return 180;
-}
-
+const QUALITY_SCORE = { "8K": 900, "4K": 700, "1440p": 540, "1080p": 420, "720p": 260, "480p": 120, "": 180 } as const;
 // Phones: 1080p is the sweet spot (sharp on any phone/tablet screen, sane
 // bitrate); 4K and above rank below 1080p and 1440p.
-function mobileQualityScore(text: string) {
-  if (text.includes("4320") || text.includes("8k")) return 120;
-  if (text.includes("2160") || text.includes("4k") || text.includes("uhd")) return 240;
-  if (text.includes("1440")) return 380;
-  if (text.includes("1080")) return 420;
-  if (text.includes("720")) return 300;
-  if (text.includes("480")) return 120;
-  return 180;
-}
+const MOBILE_QUALITY_SCORE = { "8K": 120, "4K": 240, "1440p": 380, "1080p": 420, "720p": 300, "480p": 120, "": 180 } as const;
 
 // Phones: bigger is not better. Reward a normal streaming size, penalise files
 // that will not start quickly or keep up over a mobile connection.
@@ -199,9 +186,14 @@ type PlanOf = (stream: StreamSource) => Pick<PlaybackPlan, "route" | "method">;
  * to play here start instantly; direct files with unnamed audio may turn out
  * silent; a Blu-ray/UHD file with unnamed audio is nearly always silent in
  * Chromium, so even in-browser audio conversion of a known codec is the safer
- * bet. Shared by the ranking and the autoplay preference reordering.
+ * bet. Files of another film come after everything else. Shared by the ranking
+ * and the autoplay preference reordering.
  */
 export function browserPlaybackTier(stream: StreamSource, planOf: PlanOf = playbackPlan): number {
+  return methodTier(stream, planOf) + (stream.titleMatch === "other" ? 20 : stream.titleMatch === "unsure" ? 10 : 0);
+}
+
+function methodTier(stream: StreamSource, planOf: PlanOf): number {
   const method = planOf(stream).method;
   if (method === "transcode") return 4;
   if (method === "remux") return 2;
@@ -248,4 +240,62 @@ export function groupSourcesForPlayback(streams: StreamSource[], planOf: PlanOf 
 export function orderSourcesForPlayback(streams: StreamSource[], planOf: PlanOf = playbackPlan) {
   const groups = groupSourcesForPlayback(streams, planOf);
   return [...groups.here, ...groups.external];
+}
+
+/** Titles with at least this many files of their own leave the files of other films out. */
+const ENOUGH_OWN_FILES = 3;
+
+/** The sources worth listing: no other films, unless there is little else. */
+export function withoutOtherTitles(streams: StreamSource[]) {
+  const own = streams.filter((stream) => stream.titleMatch !== "other");
+  return own.length < streams.length && own.filter((stream) => !stream.titleMatch).length >= ENOUGH_OWN_FILES ? own : streams;
+}
+
+const releaseLabel = (stream: StreamSource) => {
+  const name = stream.behaviorHints?.filename || (stream.description ?? "").split("\n")[0] || stream.source;
+  return `${name}`.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+};
+
+/** The same file listed again by one addon (another torrent with it): the first in the order stays. */
+export function withoutRepeats(ordered: StreamSource[]) {
+  const seen = new Set<string>();
+  return ordered.filter((stream) => {
+    const size = streamSizeBytes(stream);
+    // Without a size two files with one name may still differ.
+    if (!size) return true;
+    const key = `${stream.addonId ?? stream.addonName}|${releaseLabel(stream)}|${Math.round(size / 100_000_000)}|${stream.url ? 1 : 0}|${isUncachedDebridStream(stream) ? 1 : 0}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+const PICKS = 5;
+/** Room for a second one of the resolutions people look for, one smaller file for a slow connection. */
+const PICKS_PER_RESOLUTION: Record<string, number> = { "720p": 1, "480p": 0 };
+
+/**
+ * The few sources to show first, in the given order: ready to play, surely this
+ * title, and not five times the same thing. The finest picture that
+ * plays here always has a place. Empty when a short list would hide next to nothing.
+ * [hereOnly]: sources for another player only when nothing plays in this browser.
+ */
+export function pickSources(ordered: StreamSource[], hereOnly: boolean, planOf: PlanOf = playbackPlan): StreamSource[] {
+  const here = hereOnly ? ordered.filter((stream) => stream.url && planOf(stream).route === "here") : [];
+  const usable = withoutRepeats(here.length ? here : ordered).filter((stream) => stream.url && !stream.titleMatch && !isUncachedDebridStream(stream));
+  const playable = usable.filter((stream) => planOf(stream).route === "here");
+  const best = playable.length ? playable.reduce((top, stream) => sourcePickerScore(stream, "external") > sourcePickerScore(top, "external") ? stream : top) : undefined;
+  const chosen = new Set<StreamSource>(best ? [best] : []);
+  const count = new Map<string, number>();
+  const resolutionOf = (stream: StreamSource) => releaseResolution(`${stream.behaviorHints?.filename ?? ""} ${stream.quality ?? ""} ${stream.source} ${stream.description ?? ""}`);
+  for (const stream of chosen) count.set(resolutionOf(stream), 1);
+  for (const stream of usable) {
+    if (chosen.size >= PICKS) break;
+    const resolution = resolutionOf(stream);
+    if (chosen.has(stream) || (count.get(resolution) ?? 0) >= (PICKS_PER_RESOLUTION[resolution] ?? 2)) continue;
+    count.set(resolution, (count.get(resolution) ?? 0) + 1);
+    chosen.add(stream);
+  }
+  for (const stream of usable) { if (chosen.size >= PICKS) break; chosen.add(stream); }
+  return chosen.size && ordered.length > chosen.size + 3 ? ordered.filter((stream) => chosen.has(stream)) : [];
 }
