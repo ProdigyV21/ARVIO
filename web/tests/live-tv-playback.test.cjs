@@ -260,7 +260,12 @@ function effect(globals) {
 
 const flush = () => new Promise(setImmediate);
 
-function liveHarness({ url, headers, refresh, env = CHROME, ticket = 'v1.ticket', paywall = true, xtreamOrigin = null, overrideRef = { current: null }, reconnects = { current: null }, extra = {} } = {}) {
+/** The remembered routes (lib/liveRouteMemory.ts) of one browser; [saved] is its localStorage. */
+function routeMemory(saved = new Map()) {
+  return load('lib/liveRouteMemory.ts', {}, { window: { localStorage: { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) } } });
+}
+
+function liveHarness({ url, headers, refresh, env = CHROME, ticket = 'v1.ticket', paywall = true, xtreamOrigin = null, overrideRef = { current: null }, reconnects = { current: null }, memory = routeMemory(), extra = {} } = {}) {
   const state = { attached: [], liveFailure: null, errors: [], toasts: [], refreshes: 0 };
   const video = Object.assign(new EventTarget(), { readyState: 0, currentTime: 0, duration: NaN, paused: true, ended: false, videoWidth: 0,
     pause() { this.paused = true; }, play() { this.paused = false; return Promise.resolve(); }, removeAttribute() {}, load() {} });
@@ -287,7 +292,7 @@ function liveHarness({ url, headers, refresh, env = CHROME, ticket = 'v1.ticket'
     workerManifestUrl: (target) => `https://app.example/api/proxy?rewrite=worker&url=${encodeURIComponent(target)}`,
     directManifestUrl: (target) => `https://app.example/api/proxy?rewrite=direct&url=${encodeURIComponent(target)}`,
     proxiedUrl: (target) => `https://app.example/api/proxy?url=${encodeURIComponent(target)}`,
-    ...live, liveSourceOverrideRef: overrideRef, liveXtreamOrigin: xtreamOrigin, liveReconnectsRef: reconnects, iptvAccountOf: () => null,
+    ...live, ...memory, liveSourceOverrideRef: overrideRef, liveXtreamOrigin: xtreamOrigin, liveReconnectsRef: reconnects, iptvAccountOf: () => null,
     getMediaCapabilities: () => ({ mse: env.mse, nativeHls: env.nativeHls }), preferNativeHls: () => env.preferNativeHls,
     mediaSourceConstructor: () => ({ isTypeSupported: () => true }), currentStreamTicket: () => ticket,
     navigator: { userAgent: 'Mozilla/5.0 Chrome/126.0 Safari/537.36' }, document: { createElement: () => ({ canPlayType: () => '' }) },
@@ -728,4 +733,57 @@ test('player: an Xtream line the panel reports full is not tuned; silence or a f
   assert.equal(change.before, 1, 'a channel change tunes at once');
   assert.equal(change.asked.length, 0);
   change.cleanup();
+});
+
+test('player: a channel starts on the route that played it last time, other channels of that provider follow', () => {
+  const saved = new Map();
+  const refused = { transport: 'hls', kind: 'network', fatal: true, retryable: true, message: 'x', code: 'manifestLoadError' };
+  const tune = (id) => liveHarness({ url: `https://p.example/hls/${id}/index.m3u8?token=${Math.random()}`, memory: routeMemory(saved) });
+  const first = tune('one');
+  let cleanup = first.setup();
+  assert.match(first.last().url, /^https:\/\/p\.example/, 'direct first: free, and the viewer\'s own connection');
+  while (!first.last().url.startsWith('https://relay.example')) first.fail(refused);
+  first.playing();
+  cleanup();
+  assert.ok(![...saved.values()].join().includes('p.example'), 'no channel address is stored');
+
+  const again = tune('one');
+  cleanup = again.setup();
+  assert.match(again.last().url, /^https:\/\/relay\.example/);
+  cleanup();
+
+  // One channel says little about its provider; two agreeing do.
+  const second = tune('two');
+  cleanup = second.setup();
+  assert.match(second.last().url, /^https:\/\/p\.example/);
+  while (!second.last().url.startsWith('https://relay.example')) second.fail(refused);
+  second.playing();
+  cleanup();
+  const third = tune('three');
+  cleanup = third.setup();
+  assert.match(third.last().url, /^https:\/\/relay\.example/);
+  // The known route fails: the usual order follows, nothing is skipped, and it is forgotten.
+  third.fail(refused);
+  assert.match(third.last().url, /^https:\/\/p\.example/);
+  cleanup();
+  const fourth = tune('four');
+  cleanup = fourth.setup();
+  assert.match(fourth.last().url, /^https:\/\/p\.example/);
+  cleanup();
+});
+
+test('a remembered live route expires, also when it keeps working, and damaged storage is ignored', () => {
+  const url = 'https://p.example/hls/one/index.m3u8';
+  const plan = live.planLiveAttempts({ url }, CHROME, routes).attempts;
+  const relay = plan.find((attempt) => attempt.route === 'relay');
+  const memory = routeMemory();
+  const start = 1_000_000;
+  memory.rememberLiveRoute(url, relay, start);
+  assert.equal(memory.preferKnownRoute(url, plan, start + 1)[0], relay);
+  assert.equal(memory.preferKnownRoute(url, plan, start + 1).length, plan.length);
+  memory.rememberLiveRoute(url, relay, start + memory.LIVE_ROUTE_TTL_MS - 1);
+  assert.equal(memory.preferKnownRoute(url, plan, start + memory.LIVE_ROUTE_TTL_MS)[0], plan[0]);
+  for (const damaged of ['{', '[1,[2],["c:x",null]]', '{"a":1}']) {
+    assert.equal(routeMemory(new Map([['arvio.web.liveRoutes', damaged]])).preferKnownRoute(url, plan)[0], plan[0]);
+  }
 });

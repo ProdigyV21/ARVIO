@@ -2,7 +2,9 @@ import { addonServesOwnMeta, nativeStreamTarget } from "./addonNative";
 import { isYouTubeItem, youTubeStreams } from "./youtubeCollection";
 import { jsonRequest, proxiedUrl } from "./http";
 import { hasResolverConfig } from "./config";
+import { releaseResolution } from "./releaseName";
 import { getResolverStreamsProgressive } from "./resolver";
+import { markOtherTitles } from "./sourceMatch";
 import { loadStored, saveStored } from "./storage";
 import { isBrowserPlayableStream, isIosPlayableStream } from "./streamCompatibility";
 import { isInformationalAddonStream } from "./addonStreamInfo";
@@ -323,6 +325,18 @@ export async function getStreams(addons: InstalledAddon[], item: MediaItem, seas
 }
 
 export async function getStreamsProgressive(
+  addons: InstalledAddon[],
+  item: MediaItem,
+  season?: number,
+  episode?: number,
+  onUpdate?: (streams: StreamSource[], batch: StreamSource[]) => void
+) {
+  const found = await collectStreams(addons, item, season, episode, onUpdate
+    ? (streams, batch) => onUpdate(...markOtherTitles(item, streams, batch)) : undefined);
+  return markOtherTitles(item, found)[0];
+}
+
+async function collectStreams(
   addons: InstalledAddon[],
   item: MediaItem,
   season?: number,
@@ -671,12 +685,7 @@ function dedupeStreams(streams: StreamSource[]) {
 }
 
 function detectQuality(value: string) {
-  const text = value.toLowerCase();
-  if (text.includes("2160") || text.includes("4k")) return "4K";
-  if (text.includes("1080")) return "1080p";
-  if (text.includes("720")) return "720p";
-  if (text.includes("hdr")) return "HDR";
-  return "HD";
+  return releaseResolution(value) || (/hdr/i.test(value) ? "HDR" : "HD");
 }
 
 function sortStreams(streams: StreamSource[]) {
@@ -690,9 +699,10 @@ function streamScore(stream: StreamSource) {
   else if (isIosPlayableStream(stream)) score += 110;
   else if (stream.url) score += 25;
   if (stream.behaviorHints?.cached) score += 80;
-  if (text.includes("2160") || text.includes("4k")) score += 60;
-  if (text.includes("1080")) score += 45;
-  if (text.includes("720")) score += 25;
+  const resolution = releaseResolution(text);
+  if (resolution === "4K" || resolution === "8K") score += 60;
+  else if (resolution === "1080p" || resolution === "1440p") score += 45;
+  else if (resolution === "720p") score += 25;
   if (text.includes("hdr")) score += 12;
   if (text.includes("cam")) score -= 80;
   if (stream.infoHash && !stream.url) score -= 50;

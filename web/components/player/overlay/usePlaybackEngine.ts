@@ -5,6 +5,7 @@ import { audioPlaysNatively, canProviderTranscode, hasDolbyVision, recordBrowser
 import { browserAutoplayCandidates } from "@/lib/browserAutoplay";
 import { type PlaybackHandle, attachPlayback, type PlaybackError, type PlaybackTracks, type PlaybackTransport, type PlaybackMediaInfo, preferNativeHls } from "@/lib/player";
 import { planLiveAttempts, attemptAllowed, providerRefusal, mayRefreshChannel, mayRetryChannel, classifyLiveFailure, liveMediaNotice, browserName, isAppleWebKit, decodeCheck, isInsecureForPage, takeLiveReconnect, sameRouteAttempt, accountFullFailure, type LiveAttempt, type LiveFailure, type LiveFault, type LivePlan, type LiveReconnects } from "@/lib/liveTvPlayback";
+import { forgetLiveRoute, preferKnownRoute, rememberLiveRoute } from "@/lib/liveRouteMemory";
 import { iptvAccountOf, shouldCheckIptvAccount, checkIptvAccount, noteIptvAccountInUse } from "@/lib/iptvConnections";
 import { getMediaCapabilities, mediaSourceConstructor } from "@/lib/capabilities";
 import { currentStreamTicket } from "@/lib/streamTicket";
@@ -291,7 +292,8 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
       manifestDirect: (target) => directManifestUrl(target, requestHeaders),
       appProxy: config.allowNetlifyMediaProxy ? (target) => proxiedUrl(target, { ...liveTvProxyHeaders(), ...requestHeaders }) : undefined
     });
-    const rungsOf = (plan: LivePlan): Rung[] => plan.attempts.map((attempt) => ({ url: attempt.url, transport: attempt.transport, hlsEngine: attempt.hlsEngine, headers: attempt.headers, startupMs: attempt.startupMs, live: attempt }));
+    // The route that played this channel (or its provider) before goes first.
+    const rungsOf = (plan: LivePlan): Rung[] => preferKnownRoute(liveSource.url, plan.attempts).map((attempt) => ({ url: attempt.url, transport: attempt.transport, hlsEngine: attempt.hlsEngine, headers: attempt.headers, startupMs: attempt.startupMs, live: attempt }));
     // A link refreshed earlier for this same stream (Stalker) outlives restarts.
     const override = liveTv && liveSourceOverrideRef?.current?.from === stream.url ? liveSourceOverrideRef.current : null;
     let liveSource = override ? { url: override.url, headers: override.headers } : { url: stream.url, headers };
@@ -388,6 +390,7 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
       }
       if (currentRung.live) {
         liveFaults.push({ attempt: currentRung.live, fault });
+        if (!hasEverPlayed) forgetLiveRoute(liveSource.url, currentRung.live);
         // The provider is limiting connections: every further request makes it worse.
         if (providerRefusal(liveFaults, liveContext()) === 429) { failLive(); return; }
       }
@@ -589,10 +592,11 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
         void refreshLiveSource().then((fresh) => {
           if (cancelled || !useFreshLink(fresh)) { resume(rung); return; }
           const plan = livePlanFor(liveSource.url, liveSource.headers);
-          const same = sameRouteAttempt(plan.attempts, playing);
+          const rungs = rungsOf(plan);
+          const same = sameRouteAttempt(rungs.flatMap((entry) => entry.live ?? []), playing);
           if (same < 0) { resume(rung); return; }
           livePlan = plan;
-          ladder = rungsOf(plan);
+          ladder = rungs;
           attemptIndex = same;
           resume(ladder[same]);
         }).catch(() => resume(rung));
@@ -701,6 +705,7 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
       const first = !hasPlayed;
       // Faults from before this (re)start played are history now.
       if (first) liveFaults.length = 0;
+      if (first && currentRung.live) rememberLiveRoute(liveSource.url, currentRung.live);
       hasPlayed = true;
       hasEverPlayed = true;
       window.clearTimeout(stallTimer);

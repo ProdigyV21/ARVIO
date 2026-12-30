@@ -54,3 +54,25 @@ export function dedupeReleases<T extends { title: string; mediaType: string; add
   });
   return kept.length === items.length ? items : kept;
 }
+
+export type ReleaseResolution = "8K" | "4K" | "1440p" | "1080p" | "720p" | "480p" | "";
+
+/**
+ * The resolution a release says it has. The number wins over the word: a
+ * "1080p.DS4K" file is 1080p made from a 4K master, and "UHD BluRay 1080p"
+ * comes from a 4K disc.
+ */
+export function releaseResolution(value: string): ReleaseResolution {
+  const text = value.toLowerCase();
+  if (/4320p|(?:^|[^a-z0-9])8k(?![a-z0-9])/.test(text)) return "8K";
+  if (/2160/.test(text)) return "4K";
+  if (/1440p/.test(text)) return "1440p";
+  if (/1080[pi]/.test(text)) return "1080p";
+  if (/720[pi]/.test(text)) return "720p";
+  if (/(?:^|[^a-z0-9])(?:4k|uhd)(?![a-z0-9])/.test(text)) return "4K";
+  if (/1440/.test(text)) return "1440p";
+  if (/1080/.test(text)) return "1080p";
+  if (/720(?!\s?[mg]b)/.test(text)) return "720p";
+  if (/(?:480|576)p?(?!\s?[mg]b)|(?:^|[^a-z0-9])sd(?![a-z0-9])/.test(text)) return "480p";
+  return "";
+}
