@@ -2,6 +2,7 @@
 // form knows, Plex with a code or token, Jellyfin with Quick Connect, and the rest with a login.
 import { proxiedGet, proxiedPost, testHomeServerConnection, trimUrl } from "@/lib/homeserver";
 import type { HomeServerConfig } from "@/lib/types";
+import { deviceId, mediaBrowser } from "~/platform/device";
 
 export type Brand = "plex" | "jellyfin" | "emby" | "silo";
 export const BRANDS: Record<Brand, string> = { plex: "Plex", jellyfin: "Jellyfin", emby: "Emby", silo: "Silo" };
@@ -28,11 +29,6 @@ export function addressOf(typed: string): string {
   } catch { return ""; }
 }
 const newId = () => crypto.randomUUID?.() ?? `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
-function deviceId(): string {
-  let id = localStorage.getItem("arvio.tv.device");
-  if (!id) { id = newId(); localStorage.setItem("arvio.tv.device", id); }
-  return id;
-}
 
 async function login(base: string, draft: Draft): Promise<HomeServerConfig> {
   let info: { Id?: string } | null = null;
@@ -80,7 +76,7 @@ export async function connect(draft: Draft): Promise<HomeServerConfig> {
 }
 
 // ── With a code ──
-const JELLYFIN = { "X-Emby-Authorization": 'MediaBrowser Client="ARVIO", Device="Samsung TV", DeviceId="arvio-tv", Version="1.0.0"' };
+const JELLYFIN = { "X-Emby-Authorization": mediaBrowser() };
 export async function askCode(brand: Brand, address: string): Promise<Code> {
   if (brand === "plex") {
     const pin = await proxiedPost<{ id?: number | string; code?: string; expiresIn?: number }>("https://plex.tv/api/v2/pins?strong=true", {}, plexHeaders());

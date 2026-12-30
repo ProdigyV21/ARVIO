@@ -34,10 +34,11 @@ function detail(title) {
 }
 
 function tmdb(route, query) {
+  if (/^(movie|tv)\/-/.test(route)) return null; // TMDB knows no such id: a film only the home server has
   const one = route.match(/^(movie|tv)\/(\d+)$/);
   if (one) { const title = titles.find((entry) => entry.id === Number(one[2])); return title ? detail(title) : null; }
-  const single = route.match(/^tv\/\d+\/season\/\d+\/episode\/(\d+)$/);
-  if (single) return { episode_number: Number(single[1]), external_ids: { imdb_id: `tt770000${single[1]}` } };
+  const single = route.match(/^tv\/\d+\/season\/(\d+)\/episode\/(\d+)$/);
+  if (single) return { season_number: Number(single[1]), episode_number: Number(single[2]), air_date: "2025-01-10", external_ids: { imdb_id: `tt770000${single[2]}` } };
   const season = route.match(/^tv\/(\d+)\/season\/(\d+)$/);
   if (season) { const title = titles.find((entry) => entry.id === Number(season[1])); return { id: 1, season_number: Number(season[2]), name: `Season ${season[2]}`, episodes: Array.from({ length: 9 }, (_, index) => ({ id: 9000 + index, episode_number: index + 1, season_number: Number(season[2]), name: ["Good News About Hell", "Half Loop", "In Perpetuity", "The You You Are", "The Grim Barbarity", "Hide and Seek", "Defiant Jazz", "What's for Dinner?", "The We We Are"][index], overview: story(title?.id), still_path: `/${titles[(index + (title?.index ?? 0)) % 12].backdrop}`, vote_average: 8.4, air_date: `2025-0${1 + (index % 3)}-1${index}`, runtime: 48 + index })) }; }
   if (/^(movie|tv)\/\d+\/(similar|recommendations)/.test(route)) return list(turned(3));

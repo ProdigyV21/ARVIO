@@ -46,7 +46,7 @@ export function groupsOf(files: Subtitle[], built: MediaTrack[], settings: AppSe
   files.forEach((file) => {
     if (!file.url) return;
     const extra = file as Subtitle & { id?: string; provider?: string; isForced?: boolean };
-    const name = (extra.id || file.label || "").replace(/^\[[^\]]+]/, "").trim();
+    const name = (/^home_server_/.test(extra.id ?? "") ? "" : extra.id || file.label || "").replace(/^\[[^\]]+]/, "").trim();
     all.push({ key: file.url, built: null, url: file.url, language: file.lang || file.label || "", group: subtitleLanguageLabel(file.lang || file.label), label: file.label ?? "", detail: name, provider: extra.provider ?? "", forced: Boolean(extra.isForced) || /(?:^|[^a-z])forced(?:[^a-z]|$)/i.test(`${file.label} ${extra.id ?? ""}`), score: matchScore(playing, name) });
   });
   const wanted = [settings.defaultSubtitle, settings.secondarySubtitle, settings.language, navigator.language].filter((language) => !isOff(language));
