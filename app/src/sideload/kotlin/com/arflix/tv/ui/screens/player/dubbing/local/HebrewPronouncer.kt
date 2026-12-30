@@ -1,5 +1,7 @@
 package com.arflix.tv.ui.screens.player.dubbing.local
 
+import com.arflix.tv.ui.screens.player.dubbing.DubListener
+import com.arflix.tv.ui.screens.player.dubbing.DubVoice
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.Closeable
@@ -20,16 +22,25 @@ internal class HebrewPronouncer(file: File, threads: Int) : Pronouncer {
     private val model = OnnxModel(file, threads)
     private val decoder = HebrewDecoder(model.metadata)
 
-    override fun pronounce(text: String): String {
+    override fun pronounce(text: String, speaker: DubVoice, listener: DubListener?): String {
         val written = decoder.normalize(LatinInHebrew.spellOut(HebrewNumbers.spellOut(text))).take(MAX_LETTERS)
         val ids = decoder.ids(written)
         val (consonants, vowels, stress) = model.run(
             mapOf(
                 "input_ids" to Tensor.of(ids, 1, ids.size),
                 "attention_mask" to Tensor.of(LongArray(ids.size) { 1L }, 1, ids.size),
-                // Who speaks to whom is not known.
-                "speaker" to Tensor.of(longArrayOf(0L), 1),
-                "target_speaker" to Tensor.of(longArrayOf(0L), 1),
+                // "I want" is said differently by a man and a woman, and "with you" to a man and a woman.
+                "speaker" to Tensor.of(longArrayOf(if (speaker.isMan) MAN else WOMAN), 1),
+                "target_speaker" to Tensor.of(
+                    longArrayOf(
+                        when (listener) {
+                            DubListener.MAN -> MAN
+                            DubListener.WOMAN -> WOMAN
+                            null -> NOT_KNOWN
+                        },
+                    ),
+                    1,
+                ),
             ),
             "consonant_logits", "vowel_logits", "stress_logits",
         )
@@ -41,6 +52,10 @@ internal class HebrewPronouncer(file: File, threads: Int) : Pronouncer {
     private companion object {
         /** Far more than a line has. The model takes 2,046. */
         const val MAX_LETTERS = 600
+
+        const val NOT_KNOWN = 0L
+        const val MAN = 1L
+        const val WOMAN = 2L
     }
 }
 

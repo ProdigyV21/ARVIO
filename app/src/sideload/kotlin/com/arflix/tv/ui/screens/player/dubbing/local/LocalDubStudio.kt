@@ -62,7 +62,8 @@ internal class LocalDubStudio(
                 val lines = script.linesOf(scene, waitForCues(scene, request) ?: return@run)
                 val ear = ear ?: newEar().also { ear = it }
                 val said = lines.map { line -> line to ear.whoSays(line, scene) }
-                for (line in joined(said)) if (!request.over) writer.onLine(line)
+                val spoken = joined(said).let { if (languageCode == LocalDubModel.HEBREW) HebrewListener.found(it, scene.before) else it }
+                for (line in spoken) if (!request.over) writer.onLine(line)
                 if (!request.over) writer.onWritten()
             } catch (_: NoSubtitles) {
                 writer.onLost(DubFailure.NO_SUBTITLES, 0L)
@@ -78,7 +79,7 @@ internal class LocalDubStudio(
         val request = Request()
         run(SharedVoice.worker, request) {
             val samples = try {
-                SharedVoice.get(files, languageCode).speak(line.text, actor, (line.endUs - line.startUs) / 1e6) { !request.over && !closed }
+                SharedVoice.get(files, languageCode).speak(line, actor) { !request.over && !closed }
             } catch (error: Throwable) {
                 DubLog.w("a line was not spoken: $error")
                 if (!request.over) onLost(if (SharedVoice.isOpen) DubFailure.CONNECTION else DubFailure.DEVICE)

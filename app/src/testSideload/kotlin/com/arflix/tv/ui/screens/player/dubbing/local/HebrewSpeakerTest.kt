@@ -25,4 +25,23 @@ class HebrewSpeakerTest {
         // Two people in one line.
         "אני חושב כך. ואני חושבת אחרת.",
     )
+
+    private fun checkTo(expected: Boolean?, vararg texts: String) = texts.forEach { assertEquals(it, expected, HebrewSpeaker.isToMan(it)) }
+
+    @Test
+    fun `it is said to a woman`() = checkTo(
+        false,
+        "לא, תני לי להסביר לך.", "את יודעת מה?", "חשבתי שאת צריכה עזרה", "את לא נראית טוב", "את בסדר?", "בואי הנה", "תגידי, מה שלומך?",
+    )
+
+    @Test
+    fun `it is said to a man`() = checkTo(true, "אתה בסדר?", "ידעתי שאתה כאן.", "תן לי את זה.", "בוא הנה", "קח את הספר", "תגיד, מה שלומך?")
+
+    @Test
+    fun `most words do not tell to whom`() = checkTo(
+        null,
+        "מה איתך?", "אני אוהב אותך", "ראיתי את הבית", "הבאת את זה?", "אני מכיר את הילדה", "את", "", "היא יודעת",
+        // Two people in one line.
+        "אתה בא? ואת יודעת?",
+    )
 }

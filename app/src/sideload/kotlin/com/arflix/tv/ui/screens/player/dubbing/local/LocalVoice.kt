@@ -6,6 +6,7 @@ import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
+import com.arflix.tv.ui.screens.player.dubbing.DubLine
 import com.arflix.tv.ui.screens.player.dubbing.DubLog
 import com.arflix.tv.ui.screens.player.dubbing.DubTimeline
 import org.json.JSONObject
@@ -65,14 +66,15 @@ internal class LocalVoice(private val files: File, private val threads: Int) : C
     }
 
     /**
-     * [text] in the voice of [actor], 24 kHz mono, in [roomSeconds] if that takes no hurry.
+     * [line] in the voice of [actor], 24 kHz mono, in the time it has if that takes no hurry.
      * Null when it is no longer [wanted].
      */
-    fun speak(text: String, actor: String, roomSeconds: Double, wanted: () -> Boolean): ShortArray? {
+    fun speak(line: DubLine, actor: String, wanted: () -> Boolean): ShortArray? {
+        val roomSeconds = (line.endUs - line.startUs) / 1e6
         val startedAtMs = SystemClock.elapsedRealtime()
         val (name, raise) = actor.split('+').let { it[0] to (it.getOrNull(1)?.toFloat() ?: 0f) }
         val speaker = speakers.getOrPut(name) { Speaker(JSONObject(File(files, "$name.json").readText())) }
-        val ids = phonetics.encode(checkNotNull(pronouncer).pronounce(text), languageCode).let { Tensor.of(it, 1, it.size) }
+        val ids = phonetics.encode(checkNotNull(pronouncer).pronounce(line.text, line.voice, line.listener), languageCode).let { Tensor.of(it, 1, it.size) }
         if (!wanted()) return null
         val textMask = Tensor.ones(1, 1, ids.shape[1].toInt())
         val natural = durations.run(mapOf("text_ids" to ids, "style_dp" to speaker.rhythm, "text_mask" to textMask), "duration")[0].value() / speaker.speed(languageCode)
@@ -80,7 +82,7 @@ internal class LocalVoice(private val files: File, private val threads: Int) : C
         val meaning = texts.run(mapOf("text_ids" to ids, "style_ttl" to speaker.sound, "text_mask" to textMask), "text_emb")[0]
         val frames = ceil((natural / speed * RATE).toInt() / FRAME.toDouble()).toInt().coerceAtLeast(3)
         // The same line sounds the same every time.
-        val random = Random(text.hashCode().toLong())
+        val random = Random(line.text.hashCode().toLong())
         var sound = Tensor.of(FloatArray(CHANNELS * frames) { random.nextGaussian().toFloat() }, 1, CHANNELS, frames)
         val soundMask = Tensor.ones(1, 1, frames)
         val steps = pace.steps

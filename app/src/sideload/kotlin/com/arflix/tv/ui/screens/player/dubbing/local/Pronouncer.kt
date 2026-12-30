@@ -1,12 +1,15 @@
 package com.arflix.tv.ui.screens.player.dubbing.local
 
+import com.arflix.tv.ui.screens.player.dubbing.DubListener
+import com.arflix.tv.ui.screens.player.dubbing.DubVoice
 import java.io.Closeable
 import java.io.File
 import java.util.Locale
 
 /** Writes what is said in one language in phonetic letters, for [LocalVoice]. Not thread-safe. */
 internal interface Pronouncer : Closeable {
-    fun pronounce(text: String): String
+    /** [speaker] says it, to [listener] if that is known: some languages say it differently then, and write it the same. */
+    fun pronounce(text: String, speaker: DubVoice, listener: DubListener?): String
 
     companion object {
         /** Opening the one for Hebrew takes seconds. */
@@ -33,7 +36,7 @@ private class WordPronouncer(files: File, private val languageCode: String) : Pr
     private var handle = Polyg2p.open(files.path).also { check(it != 0L) { "no pronunciation for $languageCode" } }
     private val variant = if (languageCode == "es" && isLatinAmerican(Locale.getDefault())) "es-419" else languageCode
 
-    override fun pronounce(text: String): String =
+    override fun pronounce(text: String, speaker: DubVoice, listener: DubListener?): String =
         checkNotNull(Polyg2p.pronounce(handle, SpokenWords.of(text, languageCode), variant)) { "not pronounced" }
 
     override fun close() {
