@@ -83,4 +83,26 @@ class HeavyFilmLoadControlTest {
     private companion object {
         const val MB = 1024 * 1024
     }
+
+    @Test
+    fun `a film that is held loads on and starts when it is let go`() {
+        fileBytes = 0L
+        var held = true
+        val asked = ArrayList<Boolean>()
+        var full = 0
+        val holding = HeavyFilmLoadControl(usual, download, 80 * MB, { _, couldStart -> asked += couldStart; held }, { full++ })
+        holding.onPrepared(PlayerId.UNSET)
+        val allocator = holding.getAllocator(PlayerId.UNSET)
+        assertEquals(true, holding.shouldContinueLoading(parameters(3_000)))
+        assertEquals(0, full)
+        // Without room for more it still says yes, or the film would start; whoever holds it stops the loading.
+        repeat(90 * MB / allocator.individualAllocationLength) { allocator.allocate() }
+        assertEquals(true, holding.shouldContinueLoading(parameters(3_000)))
+        assertEquals(1, full)
+        assertEquals(false, holding.shouldStartPlayback(parameters(3_000)))
+        assertEquals(listOf(false, false, true), asked)
+        held = false
+        assertEquals(true, holding.shouldStartPlayback(parameters(3_000)))
+        assertEquals(false, holding.shouldContinueLoading(parameters(25_000)))
+    }
 }

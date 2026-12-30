@@ -1383,8 +1383,9 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     // track (selected or not) while the extractor demuxes it anyway, so the bilingual layer can
     // merge a second embedded language without a second player/decoder or any AI call.
     val embeddedSubtitleStore = remember { com.arflix.tv.ui.screens.player.subtitles.bilingual.EmbeddedSubtitleStore() }
+    val dubbing = remember { com.arflix.tv.ui.screens.player.dubbing.DubbingController(context) }
     val audioTapExtractorsFactory = remember(dvStripExtractorsFactory) {
-        com.arflix.tv.ui.screens.player.subtitles.bilingual.SubtitleTextTapExtractorsFactory(
+        dubbing.wrapExtractors(com.arflix.tv.ui.screens.player.subtitles.bilingual.SubtitleTextTapExtractorsFactory(
             com.arflix.tv.ui.screens.player.audiosync.AudioSyncTaps.wrapExtractors(
                 dvStripExtractorsFactory ?: com.arflix.tv.player.dv.DolbyVisionStripExtractorsFactory(
                     seekFriendlyExtractorsFactory(),
@@ -1395,8 +1396,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             ) { latestUiState.selectedStreamUrl },
             embeddedSubtitleStore,
             currentSourceKey = { latestUiState.selectedStreamUrl },
-            enabledProvider = ::bilingualTapEnabledNow,
-        )
+            enabledProvider = { bilingualTapEnabledNow() || dubbing.isOn },
+        ))
     }
 
     // Non-cached factory for heavy/debrid progressive streams to avoid disk I/O bottleneck.
@@ -1461,7 +1462,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             context = context,
             translationManager = viewModel.translationManager,
             scope = coroutineScope
-        )
+        ).also { it.dubMixer = dubbing.mixer }
     }
 
     // Wire AudioCaptureProcessor → GeminiLiveTranslationService when live audio is active.
@@ -1545,7 +1546,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     // Enable fallback decoders for any format issues
                     .setEnableDecoderFallback(true)
             )
-            .setLoadControl(HeavyFilmLoadControl(loadControl, parallelDownload, playbackBufferProfile.targetBufferBytes))
+            .setLoadControl(HeavyFilmLoadControl(loadControl, parallelDownload, playbackBufferProfile.targetBufferBytes, dubbing::holdsFilm, dubbing::onMemoryFull))
             // Configure track selection for maximum compatibility
             .setTrackSelector(
                 androidx.media3.exoplayer.trackselection.DefaultTrackSelector(context).apply {
@@ -2483,6 +2484,19 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         }
     }
 
+    val playerDubbing = remember(exoPlayer) {
+        com.arflix.tv.ui.screens.player.dubbing.PlayerDubbing(dubbing, aiRenderersFactory, exoPlayer, embeddedSubtitleStore) {
+            !playerReleased && iptvVodGate.session == null
+        }
+    }
+    val dubbingMenu = playerDubbing.menu(
+        setups = if (args.isLiveStream || isCasting || audioTracks.isEmpty() || iptvVodGate.session != null) emptyList() else viewModel.dubbingSetups(),
+        title = "${args.mediaType}/${args.mediaId}/${args.seasonNumber}/${args.episodeNumber}",
+        hasStarted = hasPlaybackStarted,
+        menuOpen = showSubtitleMenu,
+        audioLanguage = audioTracks.getOrNull(selectedAudioIndex)?.language,
+    )
+
     // Sync by hearing (sideload build only): the playhead, the duration and the selected audio track.
     DisposableEffect(exoPlayer) {
         if (!com.arflix.tv.BuildConfig.AUDIO_SYNC_AVAILABLE) return@DisposableEffect onDispose {}
@@ -3268,6 +3282,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             }
 
             val iptvVodReopen = iptvVodGate.takeReopen()?.takeIf { iptvVodReopening }
+            dubbing.onSource()
             val resumePosition = iptvVodReopen?.positionMs ?: uiState.savedPosition
             placeholderCheckedSource = null
             currentSourceIsLive = args.isLiveStream
@@ -4515,7 +4530,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                             Key.DirectionDown -> {
                                 when {
                                     subtitleMenuTab == 1 -> {
-                                        if (subtitleMenuIndex < audioTracks.size.coerceAtLeast(1) - 1) subtitleMenuIndex++
+                                        val rows = audioTracks.size + (dubbingMenu?.rows?.size ?: 0)
+                                        if (subtitleMenuIndex < rows - 1) subtitleMenuIndex++
                                     }
                                     subtitlePanelFocus == 0 -> {
                                         if (subtitleLangIndex < subtitleGroups.size) subtitleLangIndex++
@@ -4570,7 +4586,9 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                             }
                             Key.Enter, Key.DirectionCenter -> {
                                 if (subtitleMenuTab == 1) {
+                                    dubbingMenu?.choose(subtitleMenuIndex - audioTracks.size)
                                     audioTracks.getOrNull(subtitleMenuIndex)?.let { track ->
+                                        playerDubbing.stop(byUser = true)
                                         userPickedAudioForStream = true
                                         applyAudioTrackSelection(exoPlayer, track, audioTracks)?.let {
                                             selectedAudioIndex = it
@@ -5093,7 +5111,9 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 onSelectSource = { stream ->
                     selectSourceManually(stream)
                 },
+                dubbing = dubbingMenu,
                 onSelectAudioTrack = { track ->
+                    playerDubbing.stop(byUser = true)
                     userPickedAudioForStream = true
                     applyAudioTrackSelection(exoPlayer, track, audioTracks)?.let {
                         selectedAudioIndex = it
@@ -5888,7 +5908,9 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                             try { subtitleButtonFocusRequester.requestFocus() } catch (_: Exception) {}
                         }
                     },
+                    dubbing = dubbingMenu,
                     onSelectAudio = { track ->
+                        playerDubbing.stop(byUser = true)
                         userPickedAudioForStream = true
                         applyAudioTrackSelection(exoPlayer, track, audioTracks)?.let {
                             selectedAudioIndex = it
@@ -6872,6 +6894,7 @@ private fun SubtitleMenu(
     autoSync: SubtitleAutoSync? = null,
     audioTracks: List<AudioTrackInfo>,
     selectedAudioIndex: Int,
+    dubbing: com.arflix.tv.ui.screens.player.dubbing.DubbingMenu? = null,
     activeTab: Int,
     focusedIndex: Int,
     subtitleGroups: List<Pair<String, List<Pair<Int, Subtitle>>>>,
@@ -7181,9 +7204,21 @@ private fun SubtitleMenu(
                                     TrackMenuItem(
                                         label = trackLabel,
                                         subtitle = subtitleText.ifEmpty { null },
-                                        isSelected = index == selectedAudioIndex,
+                                        isSelected = index == selectedAudioIndex && dubbing?.isOn != true,
                                         isFocused = focusedIndex == index,
                                         onClick = { onSelectAudio(track) }
+                                    )
+                                }
+                                itemsIndexed(dubbing?.rows.orEmpty(), key = { index, _ -> "dubbing_$index" }) { index, row ->
+                                    TrackMenuItem(
+                                        label = row.label,
+                                        subtitle = row.detail,
+                                        isSelected = row.isOn,
+                                        isFocused = focusedIndex == audioTracks.size + index,
+                                        onClick = {
+                                            row.onClick()
+                                            onClose()
+                                        }
                                     )
                                 }
                             }

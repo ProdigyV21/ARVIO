@@ -58,6 +58,17 @@ class AiSubtitleRenderersFactory(
     fun blockAudioPassthrough(format: Format?): Boolean =
         audioDecoderFallback.blockPassthroughIfSupported(format)
 
+    /** Mixes the AI dub into the sound. Set before the player is built. */
+    internal var dubMixer: com.arflix.tv.ui.screens.player.dubbing.DubMixer? = null
+
+    /** While set, no sound leaves the app encoded. Takes effect when the player prepares again. */
+    fun setPcmOnly(pcmOnly: Boolean) {
+        audioDecoderFallback.pcmOnly = pcmOnly
+    }
+
+    /** True while the sound goes out encoded, for the receiver or TV to decode. */
+    val isPassingThrough: Boolean get() = audioDecoderFallback.isPassingThrough
+
     private val offsetRenderers = mutableListOf<SubtitleOffsetRenderer>()
 
     /**
@@ -89,6 +100,24 @@ class AiSubtitleRenderersFactory(
         }
         return emptyList()
     }
+
+    /** The buffered cues of the selected text track as the screen shows them: shifted, and translated where AI does that. */
+    internal fun shownCues(): List<com.arflix.tv.ui.screens.player.dubbing.DubCue> {
+        val offsetMs = (syncOffsetUs.get() + (autoSync.get()?.offsetUs ?: 0L)) / 1_000L
+        val isTranslated = translationManager.translationNeeded
+        return extractBufferedReferenceCues(Int.MAX_VALUE).mapNotNull { cue ->
+            val text = if (isTranslated) {
+                val key = BufferedCueReader.translationKey(cue.text, translationManager.removeHearingImpaired)
+                if (key.isEmpty()) return@mapNotNull null else translationManager.getCached(key)
+            } else {
+                cue.text
+            }
+            com.arflix.tv.ui.screens.player.dubbing.DubCue(cue.startMs + offsetMs, cue.endMs + offsetMs, text)
+        }
+    }
+
+    /** The English name of the language AI translates the subtitles to, or null when it does not. */
+    val translatesTo: String? get() = translationManager.targetLanguage.takeIf { translationManager.translationNeeded }
 
     /**
      * Text of the currently-buffered cues of the selected text track. Lets "Find best match"
@@ -153,7 +182,7 @@ class AiSubtitleRenderersFactory(
             enableDecoderFallback, eventHandler, eventListener, allowedVideoJoiningTimeMs, baseOut
         )
         for (renderer in baseOut) {
-            out.add(VideoOffsetRenderer(renderer, audioDelayUs))
+            out.add(VideoOffsetRenderer(renderer, audioDelayUs, dubMixer))
         }
     }
 
@@ -167,8 +196,9 @@ class AiSubtitleRenderersFactory(
         val sink = DefaultAudioSink.Builder(context)
             .setEnableFloatOutput(enableFloatOutput)
             .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-            .setAudioProcessors(arrayOf(capture))
+            .setAudioProcessors(listOfNotNull(capture, dubMixer?.processor).toTypedArray())
             .build()
+            .let { dubMixer?.wrapSink(it) ?: it }
         // Sync by hearing: hears the decoded audio where its own look-ahead copy can't be decoded.
         return audioDecoderFallback.wrapSink(
             com.arflix.tv.ui.screens.player.audiosync.AudioSyncTaps.wrapAudioSink(sink)
@@ -612,8 +642,12 @@ internal fun nextLinesToTranslate(
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private class VideoOffsetRenderer(
     private val baseRenderer: Renderer,
-    private val audioDelayUs: java.util.concurrent.atomic.AtomicLong
+    private val audioDelayUs: java.util.concurrent.atomic.AtomicLong,
+    private val dubMixer: com.arflix.tv.ui.screens.player.dubbing.DubMixer?
 ) : Renderer by baseRenderer {
+
+    // As long as the picture is not ready the player stands still, as it does when it has to load.
+    override fun isReady(): Boolean = dubMixer?.stopsFilm?.invoke() != true && baseRenderer.isReady
 
     override fun render(positionUs: Long, elapsedRealtimeUs: Long) {
         val delayUs = audioDelayUs.get()

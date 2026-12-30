@@ -1,0 +1,24 @@
+package com.arflix.tv.ui.screens.player.dubbing.local
+
+import android.content.Context
+import com.arflix.tv.ui.screens.player.dubbing.DubCue
+import com.arflix.tv.ui.screens.player.dubbing.DubModelState
+import com.arflix.tv.ui.screens.player.dubbing.DubStudio
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** Not part of the Play build: it would load its models while the app runs. */
+@Suppress("UNUSED_PARAMETER")
+internal object LocalDub {
+    const val IS_AVAILABLE = false
+    val model: StateFlow<DubModelState> = MutableStateFlow(DubModelState.Absent)
+    val sizeMb: Int get() = 0
+
+    fun speaks(languageCode: String): Boolean = false
+    fun check(context: Context) = Unit
+    fun download(context: Context) = Unit
+    fun cancelDownload() = Unit
+
+    fun studio(context: Context, cues: (fromMs: Long) -> List<DubCue>): DubStudio =
+        throw UnsupportedOperationException("no local dub in this build")
+}

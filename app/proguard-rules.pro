@@ -279,6 +279,10 @@
 -keep class com.k2fsa.sherpa.onnx.** { *; }
 -keep interface com.k2fsa.sherpa.onnx.** { *; }
 
+# ONNX Runtime (the dub made on the device): JNI creates its objects and reads their fields by name.
+-keep class ai.onnxruntime.** { *; }
+-keep interface ai.onnxruntime.** { *; }
+
 # ComposeAccessibilityGate reads these Compose internals by name (guarded; a rename only disables it).
 -keepnames class androidx.compose.ui.platform.AndroidComposeView
 -keepclassmembernames class androidx.compose.ui.platform.AndroidComposeView { *** composeAccessibilityDelegate; }

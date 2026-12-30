@@ -1,0 +1,103 @@
+package com.arflix.tv.ui.screens.player.dubbing
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DubGateTest {
+    private var now = 0L
+    private var ready = false
+    private val gate = DubGate({ now }) { ready }
+
+    @Test
+    fun `the film waits for its dub and then goes on for good`() {
+        assertFalse(gate.holds(5_000_000, couldStart = true))
+        gate.arm()
+        assertTrue(gate.holds(5_000_000, couldStart = false))
+        assertTrue(gate.holds(5_000_000, couldStart = true))
+        assertEquals(5_000_000L, gate.heldAtUs)
+        ready = true
+        assertFalse(gate.holds(5_000_000, couldStart = true))
+        ready = false
+        assertFalse(gate.holds(6_000_000, couldStart = true))
+    }
+
+    @Test
+    fun `without an answer the film goes on by itself`() {
+        gate.arm()
+        // Loading the film itself does not count.
+        now += 15_000
+        assertTrue(gate.holds(0, couldStart = false))
+        assertTrue(gate.holds(0, couldStart = true))
+        now += DubGate.MAX_WAIT_MS + 1
+        assertFalse(gate.holds(0, couldStart = true))
+    }
+
+    @Test
+    fun `a film that plays is stopped until its dub is there`() {
+        assertFalse(gate.stopsFilm)
+        gate.interrupt()
+        assertTrue(gate.stopsFilm)
+        assertTrue(gate.holds(5_000_000, couldStart = true))
+        now += 4_000
+        ready = true
+        assertFalse(gate.holds(5_000_000, couldStart = true))
+        assertFalse(gate.stopsFilm)
+        assertFalse(gate.gaveUp)
+    }
+
+    @Test
+    fun `it is not stopped again before there is a dub`() {
+        gate.interrupt()
+        assertTrue(gate.holds(0, couldStart = true))
+        now += DubGate.MAX_WAIT_MS + 1
+        assertFalse(gate.holds(0, couldStart = true))
+        assertTrue(gate.gaveUp)
+        gate.interrupt()
+        assertFalse(gate.stopsFilm)
+        gate.onDubbed()
+        gate.interrupt()
+        assertTrue(gate.stopsFilm)
+    }
+
+    @Test
+    fun `a player that does not stop is left alone`() {
+        gate.interrupt()
+        now += 2_000
+        gate.onPlaying()
+        assertFalse(gate.stopsFilm)
+        gate.interrupt()
+        assertFalse(gate.stopsFilm)
+        // Another place in the film is another chance.
+        gate.arm()
+        assertTrue(gate.isHolding)
+        assertFalse(gate.stopsFilm)
+    }
+
+    @Test
+    fun `a film that is stopped all the time is noticed`() {
+        val pace = DubPace { now }
+        repeat(6) {
+            assertFalse(pace.isTooSlow())
+            now += 40_000
+        }
+        now += 100_000
+        repeat(3) {
+            assertFalse(pace.isTooSlow())
+            now += 15_000
+        }
+        assertTrue(pace.isTooSlow())
+    }
+
+    @Test
+    fun `a film that is playing is not held`() {
+        gate.arm()
+        now += 200
+        gate.onPlaying()
+        assertTrue(gate.isHolding)
+        now += 2_000
+        gate.onPlaying()
+        assertFalse(gate.isHolding)
+    }
+}
