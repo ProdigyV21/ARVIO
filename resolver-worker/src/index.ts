@@ -5,6 +5,7 @@ import { assistant, ownKeyAssistant, type AssistantEnv } from "./assistant";
 import type { AccountLive } from "./accountLive";
 import { parseChange, parseLiveToken, ticketFromProtocols, type LiveToken } from "./accountLiveMessages";
 import { parseReviewLanguage, parseReviewTarget, reviewPage, type ReviewPage, type ReviewStore, type ReviewsEnv } from "./reviews";
+import { guideFileOf, tvGuide } from "./tvGuide";
 
 export { AiUsage } from "./aiUsage";
 export { AccountLive } from "./accountLive";
@@ -430,7 +431,7 @@ export default {
         return await audiusAddon(request, (work) => ctx.waitUntil(work));
       }
       if (url.pathname === "/health") {
-        return json({ ok: true, service: "arvio-resolver", features: ["trakt-link", "reviews"] }, request, env);
+        return json({ ok: true, service: "arvio-resolver", features: ["trakt-link", "reviews", "tv-guide"] }, request, env);
       }
       if (url.pathname === "/sources" && request.method === "POST") {
         return sources(request, env);
@@ -464,6 +465,12 @@ export default {
       }
       if (url.pathname.startsWith("/reviews/") && request.method === "GET") {
         return await titleReviews(url, request, env, ctx);
+      }
+      const guideFile = request.method === "GET" ? guideFileOf(url.pathname) : null;
+      if (guideFile) {
+        const guide = await tvGuide(guideFile);
+        for (const [name, value] of Object.entries(corsHeaders(request, env))) guide.headers.set(name, value);
+        return guide;
       }
       if (url.pathname === "/trakt/link" && request.method === "GET") {
         return traktLink(url, env);
