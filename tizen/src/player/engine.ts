@@ -4,8 +4,9 @@
 // saving and scrobbling work on them unchanged.
 import { prefsNow } from "~/data/prefs";
 import { device, webapis } from "~/platform/tv";
+import { namesFor, readTrackNames, type TrackName } from "./trackNames";
 
-export interface MediaTrack { id: number; language: string; label: string; codec: string; channels: number }
+export interface MediaTrack { id: number; language: string; label: string; codec: string; channels: number; forced?: boolean }
 export type Fit = "auto" | "fit" | "stretch" | "crop";
 export interface OpenOptions { startAt?: number; live?: boolean; headers?: Record<string, string>; userAgent?: string; muted?: boolean; ultraHd?: boolean }
 export interface Box { x: number; y: number; width: number; height: number }
@@ -78,6 +79,7 @@ class AvPlayEngine extends Engine {
   private busySeeking = false;
   private audio = -1;
   private audioWanted = -1;
+  private names: TrackName[] | null = null;
   private text: number | null = null;
   private clear = 0;
   private closed = false;
@@ -135,7 +137,7 @@ class AvPlayEngine extends Engine {
     if (!avplay) return;
     this.url = url;
     this.options = options;
-    this.readyState = 0; this.ended = false; this.error = ""; this.duration = NaN; this.buffering = true; this.wanted = true; this.audio = -1; this.text = null;
+    this.readyState = 0; this.ended = false; this.error = ""; this.duration = NaN; this.buffering = true; this.wanted = true; this.audio = -1; this.text = null; this.names = null;
     this.at = options.startAt ?? 0; this.sampled = 0; this.target = null; this.busySeeking = false;
     quietly(() => { avplay.stop(); }, undefined);
     quietly(() => { avplay.close(); }, undefined);
@@ -186,6 +188,10 @@ class AvPlayEngine extends Engine {
     this.readyState = 1;
     this.place();
     this.emit("loadedmetadata");
+    if (!this.options.live && (this.tracks("TEXT").length || this.tracks("AUDIO").length > 1)) {
+      const url = this.url;
+      void readTrackNames(url).then((names) => { if (names && !this.closed && this.url === url) { this.names = names; this.emit("tracks"); } });
+    }
     const start = this.options.startAt ?? 0;
     if (start > 1 && !this.options.live) this.currentTime = start;
     else this.begin();
@@ -218,10 +224,12 @@ class AvPlayEngine extends Engine {
   }
   private tracks(type: string) { return this.readyState < 1 ? [] : quietly(() => avplay!.getTotalTrackInfo(), []).filter((track) => track.type === type); }
   audioTracks(): MediaTrack[] {
-    return this.tracks("AUDIO").map((track) => { const extra = info(track); return { id: track.index, language: plainLanguage(extra.language ?? extra.track_lang), label: "", codec: extra.fourCC ?? extra.codec ?? "", channels: Number(extra.channels) || 0 }; });
+    const found = this.tracks("AUDIO"), names = namesFor(this.names, "audio", found.length);
+    return found.map((track, at) => { const extra = info(track); return { id: track.index, language: plainLanguage(extra.language ?? extra.track_lang) || names?.[at].language || "", label: names?.[at].name ?? "", codec: extra.fourCC ?? extra.codec ?? "", channels: Number(extra.channels) || 0 }; });
   }
   textTracks(): MediaTrack[] {
-    return this.tracks("TEXT").map((track) => { const extra = info(track); return { id: track.index, language: plainLanguage(extra.track_lang ?? extra.language), label: "", codec: extra.fourCC ?? extra.subtitle_type ?? "", channels: 0 }; });
+    const found = this.tracks("TEXT"), names = namesFor(this.names, "text", found.length);
+    return found.map((track, at) => { const extra = info(track); return { id: track.index, language: plainLanguage(extra.track_lang ?? extra.language) || names?.[at].language || "", label: names?.[at].name ?? "", forced: names?.[at].forced, codec: extra.fourCC ?? extra.subtitle_type ?? "", channels: 0 }; });
   }
   audioId() {
     if (this.audio >= 0) return this.audio;

@@ -56,13 +56,14 @@ export function useTracks({ engine, started, stream, item, episode, addons, sett
   // ── Sound ──
   const soundFor = useRef("");
   useEffect(() => {
-    const key = stream?.url ?? "";
-    if (!started || !built.audio.length || soundFor.current === key) return;
+    const url = stream?.url ?? "", key = `${url} ${built.audio.map((track) => track.language).join()}`;
+    // Chosen once for a film, and again when its languages come in late. Not after someone's own choice.
+    if (!started || !built.audio.length || soundFor.current === key || soundFor.current === url) return;
     soundFor.current = key;
     const id = firstAudio(built.audio, settings, item?.originalLanguage);
     if (id !== null && id !== engine.audioId()) { engine.selectAudio(id); setBuilt((all) => ({ ...all, audioId: id })); }
   }, [started, built.audio, stream?.url, settings, item?.originalLanguage, engine]);
-  const pickAudio = (id: number) => { engine.selectAudio(id); setBuilt((all) => ({ ...all, audioId: id })); };
+  const pickAudio = (id: number) => { soundFor.current = stream?.url ?? ""; engine.selectAudio(id); setBuilt((all) => ({ ...all, audioId: id })); };
 
   // ── Which subtitle is on. Until someone chooses, the best one that has come in. ──
   const [picked, setPicked] = useState<{ title: string; key: string | null; ai: boolean; match?: { url: string; offset: number } } | null>(null);

@@ -45,7 +45,7 @@ const textOf = (error: unknown) => error instanceof Error && error.message ? err
 
 const sourcesOf = (library: MusicLibraryState) => { const server = activeServer(library); return JSON.stringify([server && [server.type, server.baseUrl, server.username], library.addons.map((addon) => addon.baseUrl)]); };
 const signature = (library: MusicLibraryState) => JSON.stringify([library.profileKey, library.language, sourcesOf(library)]);
-interface Saved { owner: string; shelves: MusicShelf[]; topSongs: MusicTrack[]; chartsPlayable: boolean | null }
+interface Saved { owner: string; shelves: MusicShelf[]; topSongs: MusicTrack[]; chartsPlayable: boolean | null; /** When all rows were there. */ at?: number }
 const SAVED = "arvio.tv.music.home", PLAYABLE = "arvio.tv.music.playable";
 
 let homeTurn = 0;
@@ -79,8 +79,14 @@ export async function loadHome() {
     }
   }
   let shelves: MusicShelf[];
-  try { shelves = arrangeHome(await source.shelves()); }
-  catch (error) { if (turn === homeTurn) set({ loading: false, error: textOf(error) }); return; }
+  const saved = loadStored<Saved | null>(SAVED, null), recent = saved?.owner === owner && Date.now() - (saved.at ?? 0) < 24 * 3600_000 ? saved : null;
+  let lost: MusicShelf[] = [];
+  try {
+    const found = await source.shelves();
+    // A source that is short of breath leaves rows out: those of earlier today stay.
+    lost = (recent?.shelves ?? []).filter((shelf) => !isChartShelf(shelf.key) && !found.some((other) => other.key === shelf.key));
+    shelves = arrangeHome([...found, ...lost]);
+  } catch (error) { if (turn === homeTurn) set({ loading: false, error: textOf(error) }); return; }
   if (turn !== homeTurn) return;
   const chart = chartSongs(shelves, library).catch(() => ({ songs: [] as MusicTrack[], playable: null as boolean | null }));
   const ready = await withTimeout(chart, known === false ? 0 : !own || known !== null ? 1500 : 2500);
@@ -92,7 +98,7 @@ export async function loadHome() {
     if (turn !== homeTurn) return;
     set({ topSongs: late.songs.length ? late.songs : state.topSongs, chartsPlayable: late.playable ?? known });
   }
-  saveStored(SAVED, { owner, shelves, topSongs: state.topSongs, chartsPlayable: state.chartsPlayable } satisfies Saved);
+  saveStored(SAVED, { owner, shelves, topSongs: state.topSongs, chartsPlayable: state.chartsPlayable, at: lost.length ? recent?.at : Date.now() } satisfies Saved);
 }
 async function chartSongs(shelves: MusicShelf[], library: MusicLibraryState): Promise<{ songs: MusicTrack[]; playable: boolean | null }> {
   const list = topList(shelves), source = sourceNow(library);
@@ -180,15 +186,16 @@ export async function playAlbums(albums: MusicAlbum[], mixed = false) {
   const source = sourceNow(), parts = await Promise.all(albums.slice(0, 8).map((album) => source.albumTracks(album.id).catch(() => [] as MusicTrack[])));
   playQueue(byId(parts.flat()), 0, mixed);
 }
-export function surpriseMe() {
-  const { collections, taste } = musicLibrary.get(), pick = lucky(collections, taste, state.shelves);
-  if (!pick) return;
-  if ("tracks" in pick) { if (needsSource(pick.tracks)) return; playQueue(pick.tracks); }
-  else {
-    if (needsSource()) return;
-    void sourceNow().albumTracks(pick.album.id).then((tracks) => { if (tracks.length) playQueue(tracks.slice().sort(() => Math.random() - 0.5)); }).catch(() => undefined);
+/** False: nothing answered, also not for another pick. */
+export async function surpriseMe(): Promise<boolean> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { collections, taste } = musicLibrary.get(), pick = lucky(collections, taste, state.shelves);
+    if (!pick) return false;
+    if (needsSource("tracks" in pick ? pick.tracks : undefined)) return true;
+    const tracks = "tracks" in pick ? pick.tracks : await sourceNow().albumTracks(pick.album.id).then((found) => found.slice().sort(() => Math.random() - 0.5), () => [] as MusicTrack[]);
+    if (tracks.length) { playQueue(tracks); set({ playerOpen: true }); return true; }
   }
-  set({ playerOpen: true });
+  return false;
 }
 export function loadLyrics(track: MusicTrack) {
   if (state.lyrics?.id === track.id && !state.lyrics.failed) return;

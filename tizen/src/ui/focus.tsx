@@ -235,6 +235,10 @@ let backTimer = 0;
 let backHandled = true;
 
 export function installKeys() {
+  // The TV's keyboard makes the page lower and brings the input into view, but not the frame around it.
+  window.addEventListener("resize", () => window.setTimeout(() => {
+    if (isField(document.activeElement)) document.activeElement.closest("[data-f]")?.scrollIntoView({ block: "nearest" });
+  }, 120));
   document.addEventListener("keydown", (event) => {
     const key = keyOf(event);
     const field = isField(document.activeElement) ? document.activeElement : null;
