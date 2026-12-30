@@ -183,7 +183,8 @@ internal class GeminiDubStudio(private val apiKey: String, private val film: Dub
                     ),
                 )
                 .put(JSONObject().put("text", instructions(scene, film, subtitles)))
-            val fields = listOf("start", "end", "who", "voice", "how", "text")
+            // The words come last: by then the model has made up its mind about everything they depend on.
+            val fields = listOfNotNull("start", "end", "who", "voice", "to".takeIf { hidesListener(film.language) }, "how", "text")
             val properties = JSONObject()
             for (field in fields) {
                 properties.put(
@@ -191,6 +192,7 @@ internal class GeminiDubStudio(private val apiKey: String, private val film: Dub
                     when (field) {
                         "start", "end" -> JSONObject().put("type", "NUMBER")
                         "voice" -> JSONObject().put("type", "STRING").put("enum", JSONArray(DubVoice.entries.map { it.word }))
+                        "to" -> JSONObject().put("type", "STRING").put("enum", JSONArray(DubListener.entries.map { it.word } + "other"))
                         else -> JSONObject().put("type", "STRING")
                     },
                 )
@@ -229,6 +231,12 @@ internal class GeminiDubStudio(private val apiKey: String, private val film: Dub
                 start, end: seconds from the beginning of this sound with one decimal, like 7.4, exactly where the first and the last word are heard.
                 who: a short name that stays the same for the same person.
                 voice: man, woman, boy or girl, by the sound of the voice. Boy and girl are for children only.
+                """.trimIndent(),
+            )
+            append('\n')
+            if (hidesListener(language)) append("to: who it is said to: man (or boy), woman (or girl), or other for several people, for nobody and when it cannot be told.\n")
+            append(
+                """
                 how: how it is said, in two or three English words.
                 text: what a dubbing studio would record: natural spoken $language that says everything the original says, with the right gender for the speaker and for the person addressed. It has to take the same time to say${pace(language)}.
                 A new speaker is always a new line, however short. Split what one person says at a pause when it is longer than 6 seconds.
@@ -251,6 +259,9 @@ internal class GeminiDubStudio(private val apiKey: String, private val film: Dub
             }
         }
 
+        /** Whether the writing leaves open if a word is said to a man or to a woman, so that the voice has to be told. */
+        private fun hidesListener(language: String): Boolean = language == "Hebrew"
+
         /** The voices take their time, and Hebrew and Arabic are written without most of their vowels. */
         private fun pace(language: String): String = when (language) {
             "Hebrew", "Arabic" -> ": about 13 letters for every second between start and end"
@@ -262,7 +273,9 @@ internal class GeminiDubStudio(private val apiKey: String, private val film: Dub
             val instruction = "You are a voice actor in a dubbing studio. The message is one line of a film script in $language: " +
                 "first how it is played, in square brackets, then the words. Say exactly those words, once, in $language, " +
                 "played that way, at the pace of a lively conversation. Never answer the line, never add, leave out or " +
-                "change a word, never say what is in the brackets."
+                "change a word, never say what is in the brackets." +
+                if (!hidesListener(language)) "" else " The brackets may also say who is spoken to: a word that is spelled " +
+                    "the same for a man and for a woman is then said the way it is said to that person."
             val voice = JSONObject().put("prebuiltVoiceConfig", JSONObject().put("voiceName", actor))
             return JSONObject().put(
                 "setup",
@@ -286,7 +299,9 @@ internal class GeminiDubStudio(private val apiKey: String, private val film: Dub
                 else -> ""
             }
             val how = line.delivery.replace(Regex("[\\[\\]\\n]"), " ").trim()
-            val part = JSONObject().put("text", "[$child$how] ${line.text}")
+            val listener = line.listener?.let { ", spoken to a ${it.word}" }.orEmpty()
+            val text = line.listener?.let { HebrewYou.said(line.text, it) } ?: line.text
+            val part = JSONObject().put("text", "[$child$how$listener] $text")
             val turn = JSONObject().put("role", "user").put("parts", JSONArray().put(part))
             return JSONObject().put(
                 "clientContent",
@@ -332,6 +347,7 @@ internal class GeminiDubStudio(private val apiKey: String, private val film: Dub
 }
 
 internal val DubVoice.word: String get() = name.lowercase()
+internal val DubListener.word: String get() = name.lowercase()
 
 /** Takes the lines of [scene] out of the list that is being written, each as soon as it is complete. */
 internal class DubLineReader(private val scene: DubScene) {
@@ -374,6 +390,7 @@ internal class DubLineReader(private val scene: DubScene) {
             voice = DubVoice.entries.find { it.word == json.optString("voice") } ?: DubVoice.MAN,
             delivery = json.optString("how").trim(),
             text = text,
+            listener = DubListener.entries.find { it.word == json.optString("to") },
         )
     }
 

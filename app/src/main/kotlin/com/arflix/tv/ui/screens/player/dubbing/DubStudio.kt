@@ -5,6 +5,9 @@ import java.io.Closeable
 /** Whose voice a line needs, by how the original sounds. */
 internal enum class DubVoice { MAN, WOMAN, BOY, GIRL }
 
+/** Who a line is said to, in a language that says it differently to him and to her. */
+internal enum class DubListener { MAN, WOMAN }
+
 /** One line of the dub, at its place in the film. */
 internal data class DubLine(
     val startUs: Long,
@@ -14,6 +17,8 @@ internal data class DubLine(
     /** How it is said, in a few English words. */
     val delivery: String,
     val text: String,
+    /** Null when it is said to several people or to nobody, or when that is not known or makes no difference. */
+    val listener: DubListener? = null,
 )
 
 /** A stretch of the film to write the lines for. */

@@ -87,4 +87,36 @@ class GeminiDubStudioTest {
         assertTrue(GeminiDubStudio.actorLine(line).contains("[a young boy, happy,  loud] שלום"))
         assertTrue(GeminiDubStudio.actorLine(line.copy(voice = DubVoice.MAN)).contains("[happy,  loud] שלום"))
     }
+
+    @Test
+    fun `in Hebrew the voice is told who it speaks to`() {
+        val hebrew = GeminiDubStudio.instructions(scene(), film, emptyList())
+        assertTrue(hebrew, hebrew.contains("for children only.\nto: who it is said to: man (or boy), woman (or girl), or other"))
+        assertTrue(hebrew, hebrew.contains("cannot be told.\nhow: how it is said"))
+        assertTrue(GeminiDubStudio.writerRequest(scene(), film, emptyList()).contains("[\"start\",\"end\",\"who\",\"voice\",\"to\",\"how\",\"text\"]"))
+        assertTrue(GeminiDubStudio.actorSetup("Kore", "Hebrew").contains("who is spoken to"))
+
+        val line = DubLine(0, 1, "Tom", DubVoice.MAN, "calm", "מה איתך?", DubListener.WOMAN)
+        assertTrue(GeminiDubStudio.actorLine(line).contains("[calm, spoken to a woman] מה אית\u05B8ך\u05B0?"))
+        assertTrue(GeminiDubStudio.actorLine(line.copy(listener = null)).contains("[calm] מה איתך?"))
+    }
+
+    @Test
+    fun `other languages show it in the writing`() {
+        val french = DubFilm("", "", "French") { _, _ -> emptyList() }
+        val text = GeminiDubStudio.instructions(scene(), french, emptyList())
+        assertFalse(text, text.contains("to: who"))
+        assertTrue(text, text.contains("for children only.\nhow: how it is said"))
+        assertFalse(GeminiDubStudio.writerRequest(scene(), french, emptyList()).contains("\"to\""))
+        assertFalse(GeminiDubStudio.actorSetup("Kore", "French").contains("spoken to"))
+    }
+
+    @Test
+    fun `who a line is said to is read from the script`() {
+        fun listener(to: String) = DubLineReader(scene()).read(json(3.0, 4.0).replace("\"how\"", "$to\"how\"")).single().listener
+        assertEquals(DubListener.MAN, listener("\"to\": \"man\", "))
+        assertEquals(DubListener.WOMAN, listener("\"to\": \"woman\", "))
+        assertEquals(null, listener("\"to\": \"other\", "))
+        assertEquals(null, listener(""))
+    }
 }
