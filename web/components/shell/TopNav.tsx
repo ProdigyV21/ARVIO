@@ -3,7 +3,7 @@ import { useTranslation } from "@/lib/i18n";
 
 
 import { ArrowRight, BadgeCheck, Bookmark, Home, LogIn, Music2, Search, Settings, Trophy, Tv } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAppPick } from "@/lib/store";
 import { kidsLevelOf } from "@/lib/kids";
 import { navigationSectionVisible } from "@/lib/navigationVisibility";
@@ -13,6 +13,8 @@ import { useEntitlement } from "@/lib/entitlementContext";
 import { trialRemainingLabel } from "@/lib/entitlementPolicy";
 import { MembershipCheckout } from "./MembershipCheckout";
 import { screenTitle } from "@/lib/screenTitle";
+import { navRevealAt, nextNavReveal } from "@/lib/navReveal";
+import { pageScrollIsAutomatic } from "@/lib/pageScroll";
 import { GUEST_SECTIONS } from "@/lib/guestBrowsing";
 import "@/app/topnav.css";
 
@@ -42,6 +44,8 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
     target.focus();
   };
   const [scrolled, setScrolled] = useState(false);
+  const [away, setAway] = useState(false);
+  const reveal = useRef(navRevealAt(0));
   const barRef = useRef<HTMLElement>(null);
   // Live TV carries no age ratings: a kids profile loses the tab (Android KidsNavigation).
   const visibleNav = nav.filter((item) => guest ? GUEST_SECTIONS.includes(item.id) : navigationSectionVisible(item.id, settings.hiddenNavigationSections, Boolean(kidsLevelOf(activeProfile))));
@@ -92,18 +96,30 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => {
+      // iOS bounces past both ends of the page; that is not a change of direction.
+      const y = Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight));
+      setScrolled(y > 24);
+      const focused = document.activeElement;
+      // A page switch or Back moves the page by itself, and a bar in use by the keyboard or remote stays.
+      reveal.current = pageScrollIsAutomatic() || (focused && barRef.current?.contains(focused) && focused.matches(":focus-visible"))
+        ? navRevealAt(y) : nextNavReveal(reveal.current, y);
+      setAway(reveal.current.hidden);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+  const showBar = () => { reveal.current = navRevealAt(window.scrollY); setAway(false); };
+  // Every page starts with the bar in view.
+  useLayoutEffect(showBar, [section, selected?.id, selected?.mediaType]);
 
 
   return (
     <>
       <a className="skip-link" href="#main-content" onClick={skipToContent}>{translateUi("Skip to content")}</a>
       {/* Desktop/Tablet top bar: a banner landmark with the main navigation. */}
-      <header ref={barRef} className={`sidebar ${scrolled ? "is-scrolled" : ""}`}>
+      <header ref={barRef} className={`sidebar ${scrolled ? "is-scrolled" : ""} ${away ? "is-away" : ""}`} onFocus={showBar}>
         {guest ? <div className="profile-cluster guest-brand">
           <img src="/arvio-logo.svg" alt="" width="34" height="34" />
           <img src="/arvio-wordmark.svg" alt="ARVIO" className="guest-wordmark" width="92" height="20" />
@@ -166,7 +182,7 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
       </header>
 
       {/* Mobile Top Header (screen <= 680px) */}
-      <header className={`mobile-header ${scrolled ? "is-scrolled" : ""}`}>
+      <header className={`mobile-header ${scrolled ? "is-scrolled" : ""} ${away ? "is-away" : ""}`} onFocus={showBar}>
         <div className="mobile-brand">
           <img src="/arvio-logo.svg" alt="" className="mobile-brand-logo" />
           <img src="/arvio-wordmark.svg" alt="ARVIO" className="mobile-wordmark" />

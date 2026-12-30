@@ -59,5 +59,6 @@
   "Channel failed. Trying {name}…": "Sender gestört. Versuche {name}…",
   "This channel has no playable stream right now.": "Dieser Sender hat gerade keinen abspielbaren Stream.",
   "{value0} ratings on Trakt": "{value0} Bewertungen auf Trakt",
-  "Translated from {value0}": "Übersetzt aus: {value0}"
+  "Translated from {value0}": "Übersetzt aus: {value0}",
+  "Appearance": "Darstellung"
 }

@@ -1844,7 +1844,7 @@ button,
     backdrop-filter: blur(22px);
     -webkit-backdrop-filter: blur(22px);
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
-    transition: background-color 0.25s ease;
+    transition: background-color 0.25s ease, transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
   .mobile-header.is-scrolled {
@@ -2396,7 +2396,9 @@ button,
   scroll-padding-inline: clamp(20px, 3vw, 48px) !important;
 }
 .rail-strip {
+  /* Room for the first card's focus lift, taken back so cards start under the row title. */
   padding-inline-start: 10px !important;
+  margin-inline-start: -10px;
 }
 .media-card,
 .episode-row,
@@ -2420,6 +2422,7 @@ button,
 
   .rail-strip {
     padding-inline-start: 6px !important;
+    margin-inline-start: -6px;
   }
 }
 
@@ -2640,7 +2643,7 @@ button,
 
 /* Scrolled top-nav: solid blurred backdrop so page content never bleeds through the nav labels. */
 .sidebar {
-  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease, transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .sidebar.is-scrolled {
   /* !important needed: the immersive-nav pass above forces a transparent gradient with !important. */
@@ -2927,11 +2930,6 @@ html { background: #000; }
 .card-meta-row .card-runtime {
   flex: 0 0 auto;
   color: rgba(255, 255, 255, 0.55);
-}
-.card-meta-row .card-runtime::before {
-  content: "·";
-  margin: 0 6px;
-  color: rgba(255, 255, 255, 0.35);
 }
 
 /* Details action buttons: clear keyboard/remote focus ring. */
@@ -3335,14 +3333,6 @@ textarea.st-input { height: auto; min-height: 84px; padding: 10px 12px; resize: 
 /* The app's content area clips sideways overflow; "clip" (unlike "hidden")
    keeps the settings navigation sticky while the page scrolls. */
 html:has(.st-shell), body:has(.st-shell), .app-shell:has(.st-shell), .content:has(> .st-shell) { overflow-x: clip; }
-
-/* Settings rows scroll under the top bar; give it a solid backdrop here. */
-.app-shell:has(.st-shell) .sidebar.is-scrolled {
-  background: rgba(5, 6, 7, 0.94) !important;
-  backdrop-filter: blur(18px) !important;
-  -webkit-backdrop-filter: blur(18px) !important;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) !important;
-}
 
 /* TV workspace: shared charcoal surfaces, independent selected/focused states. */
 .app-shell:has(.player-overlay:not(.player-docked)) > :is(.sidebar, .mobile-header, .mobile-bottom-nav) { visibility: hidden; pointer-events: none; }

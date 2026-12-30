@@ -73,3 +73,13 @@
 @media (max-width: 359px) {
   .mobile-nav-item span { font-size: 8.5px; letter-spacing: 0; }
 }
+
+/* Scrolling down slides the bar away, scrolling up (or focus in it) brings it
+   back. It stays focusable, so a remote or the Tab key can still reach it.
+   The transition sits with the bar itself in globals.css. */
+.sidebar.is-away,
+.mobile-header.is-away { transform: translateY(-105%); }
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .mobile-header { transition: none; }
+}

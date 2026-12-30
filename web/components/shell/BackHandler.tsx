@@ -1,15 +1,30 @@
 "use client";
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useAppPick } from '@/lib/store';
 import { readWebRoute, writeWebRoute, type WebRoute } from '@/lib/webNavigation';
 import type { MediaItem } from '@/lib/types';
 import { parsePartnerLink } from '@/lib/partnerLinks';
+import { lastPageScroll, openPageAtTop, restorePageScroll, savePageScroll, trackPageScroll } from '@/lib/pageScroll';
+const entryId=()=>(history.state as {page?:string}|null)?.page??'';
+const newEntry=()=>({arvio:true,page:`${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}`});
 export function BackHandler(){
   const app=useAppPick('view','section','query','selected','activeStream','closePlayer','setSection','setQuery','closeDetails','openDetails');const latest=useRef(app);latest.current=app;
   const initialized=useRef(false);
   const applying=useRef<WebRoute|null>(null);
   const previous=useRef('');
   const playerWasOpen=useRef(false);
+  // Scroll position per history entry (lib/pageScroll): new pages open at the top, Back returns to the old place.
+  const entry=useRef('');
+  const shownPlace=useRef<string|null>(null);
+  const leftAt=useRef(0);
+  const placeChanged=useRef(false);
+  useEffect(()=>trackPageScroll(),[]);
+  const place=`${app.section}|${app.selected?`${app.selected.mediaType}:${app.selected.id}:${app.selected.homeServerItemId??''}`:''}`;
+  useLayoutEffect(()=>{
+    if(shownPlace.current===place)return;
+    shownPlace.current=place;placeChanged.current=true;leftAt.current=lastPageScroll();
+    if(!applying.current)openPageAtTop();
+  },[place]);
   useEffect(()=>{
     if(app.view!=='app')return;
     const apply=()=>{
@@ -23,6 +38,7 @@ export function BackHandler(){
       // would swallow the next navigation.
       const shownQuery=current.section==='search'?current.query:'';
       if(!current.selected&&!current.activeStream&&!route.title&&route.section===current.section&&route.query===shownQuery)return;
+      savePageScroll(entry.current,lastPageScroll());
       applying.current=route;
       current.closePlayer();
       current.setSection(route.section);current.setQuery(route.query);
@@ -48,12 +64,19 @@ export function BackHandler(){
       const target=applying.current;
       if(target.section!==route.section||target.query!==route.query||JSON.stringify(target.title)!==JSON.stringify(route.title))return;
       applying.current=null;previous.current=signature;playerWasOpen.current=false;
-      history.replaceState({arvio:true},'',writeWebRoute(new URL(location.href),route));return;
+      const known=entryId();
+      history.replaceState(known?history.state:newEntry(),'',writeWebRoute(new URL(location.href),route));
+      entry.current=entryId();
+      if(placeChanged.current&&known)restorePageScroll(known);
+      placeChanged.current=false;return;
     }
     if(signature===previous.current&&player===playerWasOpen.current)return;
     const before=previous.current?JSON.parse(previous.current) as WebRoute:null;
     const queryOnly=before&&before.section===route.section&&JSON.stringify(before.title)===JSON.stringify(route.title)&&player===playerWasOpen.current;
-    history[queryOnly?'replaceState':'pushState']({arvio:true},'',writeWebRoute(new URL(location.href),route));
+    if(!queryOnly)savePageScroll(entry.current,placeChanged.current?leftAt.current:lastPageScroll());
+    placeChanged.current=false;
+    history[queryOnly?'replaceState':'pushState'](queryOnly&&entryId()?history.state:newEntry(),'',writeWebRoute(new URL(location.href),route));
+    entry.current=entryId();
     previous.current=signature;playerWasOpen.current=player;
   },[app.view,app.section,app.query,app.selected,app.activeStream]);
   return null;

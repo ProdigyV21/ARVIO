@@ -59,5 +59,6 @@
   "Full time": "Fin du match",
   "This channel has no playable stream right now.": "Cette chaîne n'a aucun flux lisible pour le moment.",
   "{value0} ratings on Trakt": "{value0} notes sur Trakt",
-  "Translated from {value0}": "Traduit de : {value0}"
+  "Translated from {value0}": "Traduit de : {value0}",
+  "Appearance": "Apparence"
 }
