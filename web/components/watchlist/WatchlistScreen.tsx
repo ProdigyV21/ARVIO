@@ -14,6 +14,7 @@ import type { HomeServerLibraryOption, HomeServerLibraryPage, HomeServerLibraryS
 import { useAppPick } from "@/lib/store";
 import { requestSourceSettings } from "@/lib/sourceSetup";
 import type { HomeServerConfig, MediaItem } from "@/lib/types";
+import { usePcLayout } from "@/lib/pcLayout";
 import "@/app/library.css";
 import { TRAKT_RECONNECT_MESSAGE } from "@/lib/trakt";
 import { weTrakrClient } from "@/lib/wetrakr";
@@ -43,6 +44,7 @@ function itemKey(item: MediaItem): string {
 }
 
 export function WatchlistScreen() {
+  const pc = usePcLayout();
   const translateUi = useTranslation();
   const {
     watchlist, traktConnected, traktReconnect, simklConnected, mdblistConnected, openDetails,
@@ -280,7 +282,7 @@ export function WatchlistScreen() {
     setFocusedPreview(current => current?.scope === previewScope && current.key === key ? current : { scope: previewScope, key });
   }, [previewScope]);
   return (
-    <div className={`screen oled-library ${section === "calendar" ? "oled-calendar-screen" : ""} ${posterMode ? "poster-results" : ""}`}>
+    <div className={`screen oled-library ${pc ? "is-pc" : ""} ${section === "calendar" ? "oled-calendar-screen" : ""} ${posterMode ? "poster-results" : ""}`}>
       <header className="oled-library-toolbar">
         <nav ref={tabsRef} aria-label={translateUi("Library sections")}>{([ ["watchlists", "Watchlists"], ["lists", "My lists"], ["libraries", "Home servers"], ["calendar", "Calendar"] ] as const).map(([value, label]) =>
           <button key={value} aria-current={section === value ? "page" : undefined} onClick={() => changeSection(value)}>{translateUi(label)}</button>)}</nav>

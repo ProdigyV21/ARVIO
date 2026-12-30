@@ -238,3 +238,10 @@
   .library-calendar .calendar-agenda-day h2 strong { font-size: 21px; }
   .library-calendar .calendar-agenda-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
+
+/* Computer layout: the slim menu bar leaves the tabs at one height on every Library page, with the menu bar's side margin. */
+.screen.oled-library.is-pc,
+.screen.oled-library.oled-calendar-screen.is-pc { --library-top:84px; padding-inline:clamp(20px, 2.8vw, 56px); }
+.oled-library.is-pc .oled-library-toolbar nav button { min-height:42px; padding:8px 15px; font-size:17px; }
+.oled-library.is-pc .oled-library-actions > button { min-height:42px; padding-block:8px; font-size:15px; }
+.oled-library.is-pc .oled-source-nav button { min-height:44px; padding-block:9px; font-size:16px; }

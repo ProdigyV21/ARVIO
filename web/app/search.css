@@ -314,3 +314,16 @@
 
 /* Computer layout: the field is in the menu bar, the page starts with its filters. */
 .search-screen.is-pc { padding-top: 96px; }
+/* Same side margin as the menu bar, so filters, row titles and cards start under the logo. */
+.search-screen.is-pc { --pc-side: clamp(20px, 2.8vw, 56px); }
+.search-screen.is-pc .search-chips,
+.search-screen.is-pc .search-results-head,
+.search-screen.is-pc .search-recent,
+.search-screen.is-pc .search-people,
+.search-screen.is-pc .search-grid { padding-inline: var(--pc-side); }
+.search-screen.is-pc .search-section > h3,
+.search-screen.is-pc .search-section-head h3 { margin-inline: var(--pc-side); }
+.search-screen.is-pc .search-section-head { padding-inline-end: var(--pc-side); }
+.search-screen.is-pc .search-section-head h3 { margin-inline-end: 0; }
+.search-screen.is-pc .search-discover-rows .rail { padding-inline-start: var(--pc-side); }
+.search-screen.is-pc .search-discover-rows .rail h3 { font-size: 20px; }

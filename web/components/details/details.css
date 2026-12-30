@@ -1917,6 +1917,9 @@
   margin-top: 12px;
 }
 
+/* The hint pulls itself up under the buttons; below these links it would cover them. */
+.details-drawer .detail-links + .detail-action-hint { margin-top: 12px !important; }
+
 .details-drawer .detail-link {
   color: rgba(255, 255, 255, 0.68);
   font-size: 14px;
