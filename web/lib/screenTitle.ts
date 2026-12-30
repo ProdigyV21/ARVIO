@@ -5,6 +5,7 @@ const SECTION_LABELS: Record<NavSection, string> = {
   search: "Search",
   watchlist: "Library",
   tv: "TV",
+  sports: "Sports",
   music: "Music",
   addons: "Addons",
   settings: "Settings"

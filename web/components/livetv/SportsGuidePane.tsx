@@ -4,24 +4,25 @@ import { useTranslation } from "@/lib/i18n";
 
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { X, Tv, PanelLeft, ChevronRight, Play, RefreshCw, Bell, BellRing, Star, Trophy, LayoutGrid } from "lucide-react";
+import { X, Tv, ChevronRight, ExternalLink, Play, Puzzle, RefreshCw, Bell, BellRing, Star, Trophy, LayoutGrid } from "lucide-react";
 import { MultiviewOverlay } from "@/components/livetv/MultiviewOverlay";
 import { addMultiviewTile, multiviewCapacity, type MultiviewTile } from "@/lib/multiview";
+import { SportsEventCard, EventArtwork } from "@/components/livetv/SportsEventCard";
 import { useAppPick } from "@/lib/store";
-import { guideSports, isOnAir, isConfirmedLive, hasSportsChannels, availableEventChannels, sportsPresentationRows, sportsChannelSummary, type SportsGuideEvent } from "@/lib/sportsGuide";
+import { isIllustrated, isPlayableSportsStream, sportsAddonChannel, sportsOverviewRows, sportsStartPlan, sportsWatchChannels, SPORTS_COMING_DAYS, SPORTS_PAST_DAYS, startsOnClick } from "@/lib/sportsPage";
+import { guideSports, isOnAir, isConfirmedLive, hasSportsChannels, availableEventChannels, sportsChannelSummary, type SportsGuideEvent } from "@/lib/sportsGuide";
 import { sportsChannelKey, sportsBroadcasterKeys } from "@/lib/sportsCatalogue";
 import { channelListName } from "@/lib/iptvChannelEdits";
 import type { InstalledAddon, IptvChannel, IptvNowNext } from "@/lib/types";
 import { cachedSportsMetadata, loadSportsDay, loadSportsGame, loadSportsMetadata, type SportsEventArtwork } from "@/lib/sportsArtwork";
-import { channelMemoryKeys, gameDetailsEmpty, isNetworkEvent, parseSportsGameDetails, SPORTS_ROW_NETWORKS, sportsNetworkEvents, standingsAround, withRememberedFirst, type SportsGameDetails } from "@/lib/sportsExtras";
-import { eventTeams, followKey, followOptions, followsTeam, isFinished, isReminded, localDateKey, localDayStart, matchesSportsFilter, mySportsEvents, SPORTS_DAY_OFFSETS, SPORTS_ROW_MINE, sportsDayRows, sportsEventsForDay, sportsFilterOptions, utcDaysFor, withAutoReminders, withReminder, type SportsFilter } from "@/lib/sportsFollows";
+import { channelMemoryKeys, gameDetailsEmpty, isNetworkEvent, parseSportsGameDetails, sportsNetworkEvents, standingsAround, withRememberedFirst, type SportsGameDetails } from "@/lib/sportsExtras";
+import { eventTeams, followKey, followOptions, followsTeam, isFinished, isReminded, localDateKey, localDayStart, matchesSportsFilter, SPORTS_ROW_MINE, sportsDayRows, sportsEventsForDay, sportsFilterOptions, utcDaysFor, withAutoReminders, withReminder, type SportsFilter } from "@/lib/sportsFollows";
 import { setSportsFailover, useSportsPreferences } from "@/lib/sportsPreferences";
 import { authClient } from "@/lib/store/clients";
 import { attachSportsAddonSources, loadSportsAddonEvents, resolveSportsAddon, type SportsAddonEvent, type SportsAddonStream } from "@/lib/sportsAddons";
 import { VirtualList } from "@/components/ui/VirtualList";
 import { ChannelLogo } from "@/components/livetv/ChannelLogo";
 import { channelPlaylistId } from "@/lib/stalkerPortals";
-import { sizedSportsImage } from "@/lib/sportsImageSize";
 import { uiLocales } from "@/lib/uiLocale";
 
 const NO_ADDONS: InstalledAddon[] = [];
@@ -71,9 +72,13 @@ function SportsEventActions({ event, now, reminded, followed, onToggleReminder, 
       <Trophy size={18} />{scoreAlerts ? translateUi("Score alerts on") : translateUi("Score alerts")}</button>}
   </div>;
 }
-export function SportsGuidePane({ channels, guide, onPlay, onEnter, onOpenCategories, providerNames = {}, addons = NO_ADDONS, clockFormat, profileId }: {
+export function SportsGuidePane({ channels, guide, onPlay, onAddSource, sourcesLoading = false, providerNames = {}, addons = NO_ADDONS, clockFormat, profileId }: {
   channels: IptvChannel[]; guide: Record<string, IptvNowNext>;
-  onPlay: (channel: IptvChannel) => void; onEnter: () => void; onOpenCategories: () => void;
+  onPlay: (channel: IptvChannel) => void;
+  /** Opens the place to add channels or add-ons, offered when nothing can be watched. */
+  onAddSource: (kind: "iptv" | "addons") => void;
+  /** The channel list is still on its way. */
+  sourcesLoading?: boolean;
   providerNames?: Record<string, string>;
   addons?: InstalledAddon[];
   clockFormat?: "12h" | "24h";
@@ -126,6 +131,7 @@ export function SportsGuidePane({ channels, guide, onPlay, onEnter, onOpenCatego
 
   // null = the overview; otherwise days from today (-7..7).
   const [dayOffset, setDayOffset] = useState<number | null>(null);
+  const [showPast, setShowPast] = useState(false);
   const [filter, setFilter] = useState<SportsFilter>("all");
   const [dayFixtures, setDayFixtures] = useState<{ key: string; items: SportsEventArtwork[] } | null>(null);
   const [dayLoading, setDayLoading] = useState(false);
@@ -192,18 +198,14 @@ export function SportsGuidePane({ channels, guide, onPlay, onEnter, onOpenCatego
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dayKey]);
   const dayExtra = dayFixtures && dayFixtures.key === dayKey ? dayFixtures.items : NO_ARTWORK;
-  const labelMine = translateUi("My sports"), labelLiveNow = translateUi("Live now"), labelNetworks = translateUi("League networks");
-  const baseRows = useMemo(() => {
+    const baseRows = useMemo(() => {
     if (dayKey === null) {
       const filtered = filter === "all" ? visibleEvents : visibleEvents.filter(e => matchesSportsFilter(e, filter, now));
-      const mine = mySportsEvents(filtered, follows, now);
       const networks = networkEvents.filter(e => filter === "all" || (filter !== "live" && matchesSportsFilter(e, filter, now)));
-      return [...(mine.length ? [{ id: SPORTS_ROW_MINE, title: labelMine, events: mine }] : []),
-        ...(networks.length ? [{ id: SPORTS_ROW_NETWORKS, title: labelNetworks, events: networks }] : []), ...sportsPresentationRows(filtered, now, failedArtwork)];
+      return sportsOverviewRows(filtered, networks, follows, now, failedArtwork);
     }
-    return sportsDayRows(sportsEventsForDay(visibleEvents, [...artwork, ...dayExtra], dayKey).filter(e => matchesSportsFilter(e, filter, now)), follows, now)
-      .map(row => row.id === SPORTS_ROW_MINE ? { ...row, title: labelMine } : row.id === "day-live" ? { ...row, title: labelLiveNow } : row);
-  }, [dayKey, filter, visibleEvents, follows, now, failedArtwork, artwork, dayExtra, labelMine, labelLiveNow, networkEvents, labelNetworks]);
+    return sportsDayRows(sportsEventsForDay(visibleEvents, [...artwork, ...dayExtra], dayKey).filter(e => matchesSportsFilter(e, filter, now)), follows, now);
+  }, [dayKey, filter, visibleEvents, follows, now, failedArtwork, artwork, dayExtra, networkEvents]);
   const filterSports = useMemo(() => sportsFilterOptions(dayKey === null ? visibleEvents.filter(e => hasSportsChannels(e, now))
     : sportsEventsForDay(visibleEvents, [...artwork, ...dayExtra], dayKey)), [dayKey, visibleEvents, artwork, dayExtra, now]);
   // Games of followed teams get a reminder by themselves.
@@ -238,7 +240,7 @@ export function SportsGuidePane({ channels, guide, onPlay, onEnter, onOpenCatego
   const confirmedChannels = selected ? (isOnAir(selected, now) ? availableEventChannels(selected, now) : selected.channels) : [];
   const possibleChannels = (selected?.possibleChannels ?? []).filter((ch, i, rows) => !confirmedChannels.some(match => match.id === ch.id) && rows.findIndex(other => other.id === ch.id) === i);
   const memoryKeys = selected ? channelMemoryKeys(selected) : [];
-  const sourceChannels = withRememberedFirst([...confirmedChannels, ...possibleChannels], channelMemory, memoryKeys);
+  const sourceChannels = selected ? sportsWatchChannels(selected, channelMemory, now) : [];
   const rememberedId = memoryKeys.map(key => channelMemory[key]).find(Boolean);
   // Multiview: up to four live games at once (each uses one connection of the subscription).
   const { closePlayer } = useAppPick("closePlayer");
@@ -266,14 +268,53 @@ export function SportsGuidePane({ channels, guide, onPlay, onEnter, onOpenCatego
     close();
     setMultiviewOpen(true);
   };
+  // Plays the first; when it fails for good, the next one takes over (SportsLiveHost).
+  const playInOrder = (event: SportsGuideEvent, list: IptvChannel[]) => {
+    const queue = list.slice(0, 8);
+    setSportsFailover(queue.length > 1 ? { eventId: event.id, title: event.title, channels: queue, tried: [] } : null,
+      isNetworkEvent(event) ? null : event.fixture?.id ?? null);
+    onPlay(queue[0]);
+  };
   const playFromSheet = (event: SportsGuideEvent, ch: IptvChannel) => {
     const keys = channelMemoryKeys(event);
     if (keys.length) rememberChannel(keys, ch.id);
-    const others = [ch, ...sourceChannels.filter(other => other.id !== ch.id && accessibleIds.has(other.id))].slice(0, 8);
-    setSportsFailover(others.length > 1 ? { eventId: event.id, title: event.title, channels: others, tried: [] } : null,
-      isNetworkEvent(event) ? null : event.fixture?.id ?? null);
     close();
-    onPlay(ch);
+    playInOrder(event, [ch, ...sourceChannels.filter(other => other.id !== ch.id && accessibleIds.has(other.id))]);
+  };
+  // One click on a live match: its channel, or else the first playable stream of its add-ons.
+  const [startingId, setStartingId] = useState<string | null>(null);
+  const startRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => startRequest.current?.abort(), []);
+  const openSheet = (event: SportsGuideEvent) => {
+    // A match still looking for its stream must not start behind this window.
+    startRequest.current?.abort(); setStartingId(null);
+    setShowScore(false); setShowDetails(false); setSelectedId(event.id);
+  };
+  const startEvent = async (event: SportsGuideEvent) => {
+    if (startingId === event.id) return;
+    if (!premiumAllows("live", () => { void startEvent(event); })) return;
+    startRequest.current?.abort();
+    const controller = new AbortController(); startRequest.current = controller;
+    setStartingId(null);
+    const plan = sportsStartPlan(event, channelMemory, Date.now());
+    const usable = (list: IptvChannel[]) => list.filter(ch => accessibleIds.has(ch.id));
+    const sure = usable(plan.sure), likely = usable(plan.likely);
+    if (sure.length) { playInOrder(event, [...sure, ...likely]); return; }
+    if (plan.addons.length) {
+      setStartingId(event.id);
+      for (const source of plan.addons) {
+        const streams = await resolveSportsAddon(source, addons, controller.signal).then(list => list.filter(isPlayableSportsStream), () => []);
+        if (controller.signal.aborted) return;
+        if (!streams.length) continue;
+        setStartingId(null);
+        playInOrder(event, [...streams.slice(0, 5).map((stream, index) => sportsAddonChannel(source, stream, index)), ...likely]);
+        return;
+      }
+      setStartingId(null);
+    }
+    if (likely.length) playInOrder(event, likely);
+    // Nothing the browser can play by itself: show what there is.
+    else openSheet(event);
   };
   const close = () => { dialog.current?.close(); setSelectedId(null); origin.current?.focus({ preventScroll: true }); };
   useEffect(() => {
@@ -295,79 +336,94 @@ export function SportsGuidePane({ channels, guide, onPlay, onEnter, onOpenCatego
   }, [selectedId]);
   const stamp = (event: SportsGuideEvent) => {
     if (isFinished(event)) return translateUi("Finished");
-    if (isConfirmedLive(event, now) || (event.channelOnly && isOnAir(event, now))) return "LIVE";
-    if (isOnAir(event, now)) return "ON AIR";
+    if (isConfirmedLive(event, now) || (event.channelOnly && !isNetworkEvent(event) && isOnAir(event, now))) return "LIVE";
+    if (isOnAir(event, now)) return isNetworkEvent(event) ? null : "ON AIR";
     const date = new Date(event.programme.startUtcMillis);
     const today = new Date(now), tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
-    const day = date.toDateString() === today.toDateString() ? "Today" : date.toDateString() === tomorrow.toDateString() ? "Tomorrow" : new Intl.DateTimeFormat(uiLocales(), { weekday: "short", day: "numeric", month: "short" }).format(date);
+    const day = date.toDateString() === today.toDateString() ? translateUi("Today") : date.toDateString() === tomorrow.toDateString() ? translateUi("Tomorrow") : new Intl.DateTimeFormat(uiLocales(), { weekday: "short", day: "numeric", month: "short" }).format(date);
     return `${day} ${new Intl.DateTimeFormat(uiLocales(), { hour: "numeric", minute: "2-digit", ...(clockFormat ? { hour12: clockFormat === "12h" } : {}) }).format(date)}`;
   };
+  /** Where a click plays it: the channel or add-on, and how many more there are. */
+  const playsOn = (event: SportsGuideEvent) => {
+    if (isNetworkEvent(event)) return String(event.channels.length);
+    if (!isOnAir(event, now)) return "";
+    const plan = sportsStartPlan(event, channelMemory, now);
+    const names = [...plan.sure.map(channelListName), ...plan.addons.map(source => source.addonName), ...plan.likely.map(channelListName)];
+    return names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0] ?? "";
+  };
   return <section ref={root} className="tv-sports" aria-label={translateUi("Sports")}>
-    <h2><button className="tv-sports-drawer" type="button" aria-label={translateUi("Categories")} onClick={onOpenCategories}><PanelLeft size={22} /></button>{translateUi("Sports")}</h2>
-    {(rows.length > 0 || dayOffset !== null || filter !== "all") && <div className="tv-sports-chips">
+    <h2>{translateUi("Sports")}</h2>
+    {(rows.length > 0 || visibleEvents.length > 0 || dayOffset !== null || filter !== "all") && <div className="tv-sports-chips">
       <div className="tv-sports-chip-row" role="tablist" aria-label={translateUi("Days")}>
-        {[null, ...SPORTS_DAY_OFFSETS].map(offset => {
+        {[null, ...SPORTS_COMING_DAYS, ...(showPast ? SPORTS_PAST_DAYS : [])].map(offset => {
           const label = offset === null ? translateUi("Overview") : offset === 0 ? translateUi("Today") : offset === 1 ? translateUi("Tomorrow") : offset === -1 ? translateUi("Yesterday")
             : new Intl.DateTimeFormat(uiLocales(), { weekday: "short", day: "numeric" }).format(new Date(localDayStart(now, offset)));
           return <button type="button" role="tab" key={offset ?? "overview"} aria-selected={dayOffset === offset} className={`tv-sports-chip${dayOffset === offset ? " is-selected" : ""}`}
             onKeyDown={chipKeys} onClick={() => { setDayOffset(offset); setFocusedOrder(null); }}>{label}</button>;
         })}
+        {!showPast && <button type="button" className="tv-sports-chip" onKeyDown={chipKeys} onClick={() => { setShowPast(true); setDayOffset(-1); setFocusedOrder(null); }}>{translateUi("Earlier")}</button>}
       </div>
       <div className="tv-sports-chip-row" role="tablist" aria-label={translateUi("Filter")}>
         {multiview.length > 0 && <button type="button" className="tv-sports-chip" onKeyDown={chipKeys} onClick={() => { closePlayer(); setMultiviewOpen(true); }}>
           <LayoutGrid size={14} /> {translateUi("Multiview")} ({multiview.length})</button>}
-        {[["all", translateUi("All sports")], ["live", translateUi("Live now")], ...filterSports.map(sport => [sport.id, sport.title])].map(([id, label]) =>
+        {[["all", translateUi("All sports")], ["live", translateUi("Live now")], ...filterSports.map(sport => [sport.id, translateUi(sport.title)])].map(([id, label]) =>
           <button type="button" role="tab" key={id} aria-selected={filter === id} className={`tv-sports-chip${filter === id ? " is-selected" : ""}`}
             onKeyDown={chipKeys} onClick={() => { setFilter(id); setFocusedOrder(null); }}>{label}</button>)}
       </div>
     </div>}
     {!rows.length && (dayOffset !== null || filter !== "all") && <p className="tv-sports-none" role="status">{dayLoading || loading ? translateUi("Loading fixtures…") : translateUi("No games for this day and filter.")}</p>}
-    {!rows.length && dayOffset === null && filter === "all" && <div className="tv-sports-empty" role="status"><Tv size={32} /><p>{loading || metadataLoading || addonLoading ? translateUi("Reading sports schedule") : failed ? translateUi("Schedule unavailable") : visibleEvents.some(e => hasSportsChannels(e, now) && (isOnAir(e, now) || e.programme.startUtcMillis > now)) ? translateUi("Event artwork unavailable") : translateUi("No sources found yet.")}</p>
-      {!loading && !metadataLoading && <button type="button" className="secondary" onClick={() => setRetry(value => value + 1)}><RefreshCw size={18} />{translateUi("Retry")}</button>}
-      <button type="button" className="secondary" onClick={onOpenCategories}><PanelLeft size={18} />{translateUi("Categories")}</button></div>}
-    {rows.map((row, rowIndex) => <section className={`tv-sports-section${row.id === "more" ? " is-compact" : ""}`} key={row.id} data-row={row.id} aria-label={row.title}>
-      <div className="tv-sports-row-heading"><h3 title={row.id === "featured" ? translateUi("Ranked by competition priority and broadcast reach, not measured viewers") : undefined}>{row.title}</h3></div>
+    {!rows.length && dayOffset === null && filter === "all" && <div className="tv-sports-empty" role="status"><Trophy size={32} /><p>{loading || metadataLoading || addonLoading || sourcesLoading ? translateUi("Reading sports schedule") : failed ? translateUi("Schedule unavailable") : translateUi("No sources found yet.")}</p>
+      {!loading && !metadataLoading && !addonLoading && !sourcesLoading && <div className="tv-sports-empty-actions">
+        <button type="button" className="secondary" onClick={() => setRetry(value => value + 1)}><RefreshCw size={18} />{translateUi("Retry")}</button>
+        <button type="button" className="secondary" onClick={() => onAddSource("iptv")}><Tv size={18} />{translateUi("Add IPTV")}</button>
+        <button type="button" className="secondary" onClick={() => onAddSource("addons")}><Puzzle size={18} />{translateUi("Add an addon")}</button></div>}</div>}
+    {rows.map((row, rowIndex) => <section className="tv-sports-section" key={row.id} data-row={row.id} aria-label={translateUi(row.title)}>
+      <div className="tv-sports-row-heading"><h3>{translateUi(row.title)}</h3></div>
       <div className="tv-sports-row" onScroll={e => {
         const element = e.currentTarget;
         if (element.scrollWidth - element.clientWidth - Math.abs(element.scrollLeft) < 600 && (rowLimits[row.id] ?? 16) < row.events.length)
           setRowLimits(current => ({ ...current, [row.id]: Math.min(row.events.length, (current[row.id] ?? 16) + 12) }));
       }}>{row.events.slice(0, rowLimits[row.id] ?? 16).map((event, index) => {
-        const sport = guideSports.find((s) => s.id === event.sportId)!;
-        // My sports and day rows mix games with and without artwork; the latter use the compact card.
-        const scheduleOnly = row.id.endsWith("-schedule") || ((row.id === SPORTS_ROW_MINE || row.id === SPORTS_ROW_NETWORKS || row.id.startsWith("day-"))
-          && (failedArtwork.has(event.id) || !(event.artwork || (event.teamArtwork?.homeBadge && event.teamArtwork.awayBadge))));
-        return <button type="button" className={`tv-event-card${scheduleOnly ? " is-schedule" : ""}${isNetworkEvent(event) ? " is-network" : ""}`} key={event.id} onFocus={() => {
-          onEnter();
-          if (focusedOrder?.row !== row.id) setFocusedOrder({ row: row.id, ids: row.events.map(e => e.id) });
-          if (index >= (rowLimits[row.id] ?? 16) - 3 && (rowLimits[row.id] ?? 16) < row.events.length)
-            setRowLimits(current => ({ ...current, [row.id]: Math.min(row.events.length, (current[row.id] ?? 16) + 12) }));
-        }}
-          onKeyDown={(key) => {
+        const starts = startsOnClick(event, now);
+        return <SportsEventCard key={event.id} event={event} now={now} stamp={stamp(event)} playsOn={playsOn(event)} starts={starts} starting={startingId === event.id}
+          compact={!isIllustrated(event, failedArtwork)} showArtwork={nearRows.has(row.id) || rowIndex < 2} reminded={isReminded(reminders, event.id)}
+          onArtworkUnavailable={() => setFailedArtwork(current => current.has(event.id) ? current : new Set([...current, event.id]))}
+          onPress={() => { if (startsOnClick(event, Date.now())) void startEvent(event); else openSheet(event); }}
+          onOptions={() => openSheet(event)}
+          onFocus={card => {
+            origin.current = card;
+            // Keep the row in place under a remote or keyboard; with a mouse new live matches may move in.
+            if (focusedOrder?.row !== row.id && card.matches(":focus-visible")) setFocusedOrder({ row: row.id, ids: row.events.map(e => e.id) });
+            if (index >= (rowLimits[row.id] ?? 16) - 3 && (rowLimits[row.id] ?? 16) < row.events.length)
+              setRowLimits(current => ({ ...current, [row.id]: Math.min(row.events.length, (current[row.id] ?? 16) + 12) }));
+          }}
+          onMove={(key) => {
             if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(key.key)) return;
             key.preventDefault(); key.stopPropagation();
             const rtl = getComputedStyle(key.currentTarget).direction === "rtl";
             const backward = key.key === (rtl ? "ArrowRight" : "ArrowLeft");
             const horizontal = key.key === "ArrowLeft" || key.key === "ArrowRight";
-            if (horizontal && backward && index === 0) { onOpenCategories(); return; }
             const nextRow = horizontal ? rowIndex : rowIndex + (key.key === "ArrowUp" ? -1 : 1);
-            if (nextRow < 0) { root.current?.querySelector<HTMLButtonElement>(".tv-sports-chip-row:last-child .is-selected")?.focus(); return; }
+            if (nextRow < 0) {
+              const chip = root.current?.querySelector<HTMLButtonElement>(".tv-sports-chip-row:last-child .is-selected");
+              chip?.focus({ preventScroll: true }); chip?.scrollIntoView({ block: "center", inline: "nearest" });
+              return;
+            }
             const section = root.current?.querySelectorAll(".tv-sports-row")[nextRow];
             const cards = section?.querySelectorAll<HTMLButtonElement>(".tv-event-card");
             const nextIndex = horizontal ? index + (backward ? -1 : 1) : Math.min(index, (cards?.length ?? 1) - 1);
             const next = cards?.[nextIndex];
             next?.focus({ preventScroll: true });
-            next?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
-          }}
-          onClick={(click) => { origin.current = click.currentTarget; setShowScore(false); setShowDetails(false); setSelectedId(event.id); }}>
-          {scheduleOnly ? <span className="tv-event-schedule-time">{stamp(event)}{isReminded(reminders, event.id) && <BellRing size={12} aria-label={translateUi("Reminder on")} />}</span> : <div className="tv-event-art">{(nearRows.has(row.id) || rowIndex < 2) && <EventArtwork event={event} onUnavailable={() => setFailedArtwork(current => current.has(event.id) ? current : new Set([...current, event.id]))} />}<span className={`tv-event-stamp${isOnAir(event, now) ? " is-on-air" : ""}`}>{stamp(event)}{isReminded(reminders, event.id) && <BellRing size={12} aria-label={translateUi("Reminder on")} />}</span></div>}
-          <strong>{event.title}</strong><small className="tv-event-meta"><span className="tv-event-competition">{[sport.title, event.competition].filter(Boolean).join(" · ")}</span>{isOnAir(event, now) && <span><Tv size={16} />{sportsChannelSummary(event, now)}</span>}</small>
-        </button>;
+            next?.scrollIntoView({ block: horizontal ? "nearest" : "center", inline: "nearest", behavior: "instant" });
+          }} />;
       })}</div>
     </section>)}
     <dialog ref={dialog} className="tv-event-picker" style={{ "--source-count": Math.max(1, sourceChannels.length) } as CSSProperties}
       onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === event.currentTarget) close(); }}
       // TV Back arrives as a synthetic Escape, which never fires "cancel".
-      onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); } }}>
+      onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); }
+        // OK is still held from opening this window: that must not press what is focused now.
+        else if (event.key === "Enter" && event.repeat) event.preventDefault(); }}>
       <header>{selected && !failedArtwork.has(selected.id) && (selected.artwork || selected.teamArtwork) && <div className="tv-event-picker-art"><EventArtwork event={selected} /></div>}<div><p>{selected ? `${stamp(selected)} · ${guideSports.find(s => s.id === selected.sportId)!.title}` : translateUi("This event is no longer in the available guide.")}</p><h2>{selected?.title ?? translateUi("Schedule changed")}</h2></div><button type="button" onClick={close} aria-label={translateUi("Close")}><X /></button></header>
       {selected?.fixture && <div className="tv-event-details"><span>{[selected.competition, selected.fixture.venue, selected.fixture.round ? `Round ${selected.fixture.round}` : undefined].filter(Boolean).join(" · ")}</span>
         {selected.fixture.homeScore !== undefined && selected.fixture.awayScore !== undefined && (isConfirmedLive(selected, now) || isFinished(selected)) && <button type="button" className="secondary" onClick={() => setShowScore(value => !value)}>{showScore ? `${selected.fixture.homeScore} : ${selected.fixture.awayScore}` : translateUi("Show score")}</button>}
@@ -391,7 +447,7 @@ export function SportsGuidePane({ channels, guide, onPlay, onEnter, onOpenCatego
       {selected?.addonSources?.map(source => <AddonSourceRow key={`${selected.id}:${source.key}`} event={source} addons={addons} canPlay={isOnAir(selected, now) && (source.startsAt === undefined || source.startsAt <= now)} onPlay={stream => {
         if (!addons.some(a => a.enabled !== false && a.manifestUrl === source.installation)) return;
         if (stream.external) { if (premiumAllows("external")) window.open(stream.url, "_blank", "noopener,noreferrer"); }
-        else onPlay({ id: `sports-addon:${source.addonId}:${source.type}:${source.eventId}`, name: source.title, group: source.addonName, streamUrl: stream.url, requestHeaders: stream.headers });
+        else onPlay(sportsAddonChannel(source, stream));
         close();
       }} />)}
       </>}
@@ -439,6 +495,11 @@ function SportsGameInfo({ fixtureId, teams, showScore, spoilerSensitive }: { fix
   </div>;
 }
 
+/** A tip, locked teaser or settings link an add-on lists between its streams: readable, not something to play. */
+function SportsStreamNotice({ stream }: { stream: SportsAddonStream }) {
+  return <p className="tv-event-notice"><strong>{stream.name}</strong>{stream.description && <small>{stream.description}</small>}</p>;
+}
+
 function AddonSourceRow({ event, addons, canPlay, onPlay }: { event: SportsAddonEvent; addons: InstalledAddon[]; canPlay: boolean; onPlay: (stream: SportsAddonStream) => void }) {
   const translateUi = useTranslation();
   const [sources, setSources] = useState<SportsAddonStream[] | null>(null);
@@ -457,42 +518,8 @@ function AddonSourceRow({ event, addons, canPlay, onPlay }: { event: SportsAddon
     <button type="button" className="tv-event-source" aria-busy={loading} onClick={() => { if (!loading) void load(); }}>
       <Tv size={24} /><span><strong>{event.addonName}</strong><small>{loading ? translateUi("Loading…") : sources?.length === 0 ? `${translateUi("No sources found yet.")} ${translateUi("Retry")}` : translateUi("Addons")}</small></span><ChevronRight size={22} />
     </button>
-    {sources?.map((stream, i) => <button type="button" className="tv-event-source" key={i} disabled={loading || !canPlay && !stream.external} onClick={() => onPlay(stream)}>
-      <Play size={20} /><span><strong>{stream.name}</strong><small>{[event.addonName, stream.description].filter(Boolean).join(" · ")}{stream.external ? " ↗" : ""}</small></span>
+    {sources?.map((stream, i) => !stream.external && !isPlayableSportsStream(stream) ? <SportsStreamNotice key={i} stream={stream} /> : <button type="button" className="tv-event-source" key={i} disabled={loading || !canPlay && !stream.external} onClick={() => onPlay(stream)}>
+      {stream.external ? <ExternalLink size={20} /> : <Play size={20} />}<span><strong>{stream.name}</strong><small>{[event.addonName, stream.description].filter(Boolean).join(" · ")}</small></span>
     </button>)}
-  </div>;
-}
-
-
-// Ask TheSportsDB for a resized copy first; fall back to the original if the
-// resized one is missing.
-function useSizedImage(url: string | undefined, size: "medium" | "small") {
-  const [fallback, setFallback] = useState<string | null>(null);
-  const sized = sizedSportsImage(url, size);
-  const src = fallback === url ? url : sized;
-  return { src, canFallBack: src !== url, fallBack: () => setFallback(url ?? null) };
-}
-
-function EventArtwork({ event, onUnavailable }: { event: SportsGuideEvent; onUnavailable?: () => void }) {
-  const translateUi = useTranslation();
-  const banner = useSizedImage(event.artwork, "medium");
-  const home = useSizedImage(event.teamArtwork?.homeBadge, "small");
-  const away = useSizedImage(event.teamArtwork?.awayBadge, "small");
-  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
-  const [badges, setBadges] = useState<string[]>([]);
-  const loaded = Boolean(event.artwork) && loadedUrl === event.artwork;
-  const pair = event.teamArtwork;
-  const [bannerFailed, setBannerFailed] = useState(false);
-  const [pairFailed, setPairFailed] = useState(false);
-  useEffect(() => { setBannerFailed(false); setPairFailed(false); }, [event.artwork, pair?.homeBadge, pair?.awayBadge]);
-  useEffect(() => { if ((!event.artwork || bannerFailed) && (!pair || pairFailed)) onUnavailable?.(); }, [event.artwork, bannerFailed, pair, pairFailed, onUnavailable]);
-  const pairLoaded = pair && badges.includes(pair.homeBadge) && badges.includes(pair.awayBadge);
-  return <div className="tv-event-image">
-    {!loaded && pair && <div className="tv-event-teams" style={{ opacity: pairLoaded ? 1 : 0 }}>
-      <img src={home.src} alt={pair.homeTeam ?? ""} loading="lazy" decoding="async" onLoad={() => setBadges(current => [...current, pair.homeBadge])} onError={() => home.canFallBack ? home.fallBack() : setPairFailed(true)} />
-      <strong>{translateUi("VS")}</strong>
-      <img src={away.src} alt={pair.awayTeam ?? ""} loading="lazy" decoding="async" onLoad={() => setBadges(current => [...current, pair.awayBadge])} onError={() => away.canFallBack ? away.fallBack() : setPairFailed(true)} />
-    </div>}
-    {event.artwork && <img src={banner.src} alt="" loading="lazy" decoding="async" style={{ opacity: loaded ? 1 : 0 }} onLoad={() => setLoadedUrl(event.artwork!)} onError={() => { setLoadedUrl(null); if (banner.canFallBack) banner.fallBack(); else setBannerFailed(true); }} />}
   </div>;
 }

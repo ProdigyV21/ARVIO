@@ -1,7 +1,8 @@
 import { loadStored, saveStored } from "./storage";
 
 // "news" is an Android-only tab; listing it keeps a web save from dropping the synced choice.
-export const OPTIONAL_NAVIGATION_SECTIONS = ["search", "watchlist", "tv", "news", "music"] as const;
+// "sports" is a tab only the web app has.
+export const OPTIONAL_NAVIGATION_SECTIONS = ["search", "watchlist", "tv", "news", "music", "sports"] as const;
 export type OptionalNavigationSection = typeof OPTIONAL_NAVIGATION_SECTIONS[number];
 
 export function normalizedHiddenNavigationSections(value: unknown): OptionalNavigationSection[] {
@@ -9,7 +10,7 @@ export function normalizedHiddenNavigationSections(value: unknown): OptionalNavi
 }
 
 export function navigationSectionVisible(section: string, hidden: unknown, isKids = false): boolean {
-  return !normalizedHiddenNavigationSections(hidden).includes(section as OptionalNavigationSection) && !(isKids && (section === "tv" || section === "music"));
+  return !normalizedHiddenNavigationSections(hidden).includes(section as OptionalNavigationSection) && !(isKids && ["tv", "sports", "music"].includes(section));
 }
 
 export function withNavigationSectionVisible(hidden: unknown, section: OptionalNavigationSection, visible: boolean): OptionalNavigationSection[] {

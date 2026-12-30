@@ -3,7 +3,7 @@ import { premiumAllows } from "@/lib/premiumGate";
 import { useTranslation } from "@/lib/i18n";
 import "./livetv.css";
 
-import { ArrowDown, ArrowUp, PanelLeft, CalendarClock, ChevronDown, ExternalLink, Eye, EyeOff, Folder, GanttChart, History, LayoutGrid, List, ListVideo, Pencil, Play, Plus, RefreshCw, Search, Star, Trophy, Tv, X } from "lucide-react";
+import { ArrowDown, ArrowUp, PanelLeft, CalendarClock, ChevronDown, ExternalLink, Eye, EyeOff, Folder, GanttChart, History, LayoutGrid, List, ListVideo, Pencil, Play, Plus, RefreshCw, Search, Star, Tv, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { externalLaunchMode, openExternalPlayer } from "@/lib/externalPlayers";
 import { applyChannelOrder, groupNameOf, isFavoriteGroup, toggleFavoriteGroup } from "@/lib/iptvGroups";
@@ -11,8 +11,6 @@ import { applyChannelNames, numberedInFolder, withChannelInFolder, withChannelMo
 import { channelPlaylistId, liveTvStalkerPortals, referencedStalkerPortalIds, stalkerPortalsOf, stalkerPortalsPatch, stalkerSourceSignature } from "@/lib/stalkerPortals";
 import { accessibleChannels, groupKey, loadXtreamCatchup, type CatchupProgram } from "@/lib/iptv";
 import { VirtualList } from "@/components/ui/VirtualList";
-import { SportsGuidePane } from "@/components/livetv/SportsGuidePane";
-import { sportsEventCatalogs } from "@/lib/sportsAddons";
 import { isAddonChannelId } from "@/lib/addonLiveChannels";
 import { knownAddonChannel, prefetchAddonChannel, resolveAddonChannel } from "@/lib/addonLiveStreams";
 import { ChannelLogo } from "@/components/livetv/ChannelLogo";
@@ -117,10 +115,6 @@ export function LiveTvScreen() {
   const hiddenGroups = settings.hiddenGroupIds;
 
   const [activeCategory, setActiveCategory] = useState("all");
-  const hasSportsAddons = addons.some(addon => sportsEventCatalogs(addon).length > 0);
-  useEffect(() => {
-    if (hasSportsAddons && !settings.iptvPlaylists.length && !portals.length && !addonTv.sources.length) setActiveCategory("sports");
-  }, [hasSportsAddons, settings.iptvPlaylists.length, portals.length, addonTv.sources.length]);
   const [queryInput, setQueryInput] = useState("");
   const [categoryQuery, setCategoryQuery] = useState("");
   const [query, setQuery] = useState("");
@@ -240,7 +234,6 @@ export function LiveTvScreen() {
       { id: "favorites", label: "Favorites", custom: false, count: favoriteChannels.length, favorite: true, hidden: false },
       { id: "recent", label: "Recently Watched", custom: false, count: recentChannels.length, favorite: false, hidden: false },
       { id: "all", label: "All Channels", custom: false, count: channels.length, favorite: false, hidden: false },
-      { id: "sports", label: "Sports", custom: false, count: 0, favorite: false, hidden: false },
       ...folders.map((folder) => ({ id: folderCategoryId(folder.id), label: folder.name, custom: true,
         count: folderChannels.get(folderCategoryId(folder.id))?.length ?? 0, favorite: false, hidden: false })),
       ...groupRows
@@ -583,12 +576,12 @@ export function LiveTvScreen() {
       setActiveCategory(category.id); setSelectedChannelId(null);
       if (window.matchMedia("(max-width: 760px)").matches) setGroupsOpen(false);
     }}>
-    {category.id === "favorites" ? <Star size={20} /> : category.id === "recent" ? <History size={20} /> : category.id === "sports" ? <Trophy size={20} /> : category.id.startsWith("folder:") ? <Folder size={20} /> : <LayoutGrid size={20} />}
-    <span>{category.id.startsWith("group:") ? withoutCategoryPrefix(categoryText(category), groupPrefix) : categoryText(category)}</span>{category.id !== "sports" && <em>{resolvingSavedChannels && ["favorites", "recent"].includes(category.id) && !category.count ? <RefreshCw size={14} className="is-spinning" aria-label={translateUi("Loading saved channels")} /> : category.count.toLocaleString(uiLocales())}</em>}
+    {category.id === "favorites" ? <Star size={20} /> : category.id === "recent" ? <History size={20} /> : category.id.startsWith("folder:") ? <Folder size={20} /> : <LayoutGrid size={20} />}
+    <span>{category.id.startsWith("group:") ? withoutCategoryPrefix(categoryText(category), groupPrefix) : categoryText(category)}</span><em>{resolvingSavedChannels && ["favorites", "recent"].includes(category.id) && !category.count ? <RefreshCw size={14} className="is-spinning" aria-label={translateUi("Loading saved channels")} /> : category.count.toLocaleString(uiLocales())}</em>
   </button>;
   const openCategories = () => { setGroupsOpen(true); requestAnimationFrame(() => document.querySelector<HTMLElement>(".livetv-cats button.is-active")?.focus()); };
   const hasSources = playlists.length > 0 || portals.length > 0 || addonTv.sources.length > 0;
-  const hasContent = channels.length > 0 || hasSportsAddons;
+  const hasContent = channels.length > 0;
   const activeFolder = folders.find((folder) => folderCategoryId(folder.id) === activeCategory);
   const activeFolderChannels = folderChannels.get(activeCategory) ?? [];
   const menuFolderIndex = menu ? activeFolderChannels.findIndex((channel) => channel.id === menu.channel.id) : -1;
@@ -629,7 +622,7 @@ export function LiveTvScreen() {
 
       <PlaylistErrors errors={playlistErrors} retrying={isLoadingTv} onEdit={openEditor} onRetry={() => void refreshIptv({ fresh: true })} onOpenSettings={openSettings} />
 
-      {!hasSources && !channels.length && !managing && !hasSportsAddons && (
+      {!hasSources && !channels.length && !managing && (
         <section className="livetv-empty">
           <Tv size={44} />
           <h3>{translateUi("Add your IPTV playlist")}</h3>
@@ -639,14 +632,14 @@ export function LiveTvScreen() {
       )}
 
       {hasContent && (
-        <div className={`livetv-columns tv-guide-workspace ${activeCategory === "sports" ? "sports-active" : ""} ${groupsOpen ? "" : "groups-collapsed"}`}>
+        <div className={`livetv-columns tv-guide-workspace ${groupsOpen ? "" : "groups-collapsed"}`}>
           {groupsOpen && <button className="tv-drawer-scrim" type="button" aria-label={translateUi("Close categories")} onClick={() => setGroupsOpen(false)} />}
           <nav className="livetv-cats" aria-label={translateUi("Channel categories")} inert={!groupsOpen} onKeyDown={event => {
             const target = event.target as HTMLElement;
             if (target.matches("input, select, textarea")) return;
             if (event.key === "ArrowRight") {
               const first = listRef.current?.querySelector<HTMLElement>(`.is-selected ${CHANNEL_BUTTON}`)
-                ?? listRef.current?.querySelector<HTMLElement>(`${CHANNEL_BUTTON}, .tv-event-card`);
+                ?? listRef.current?.querySelector<HTMLElement>(`${CHANNEL_BUTTON}`);
               if (first) { event.preventDefault(); event.stopPropagation(); first.focus({ preventScroll: true }); }
             } else if (event.key === "ArrowLeft") {
               // The categories are the left edge of Live TV: stay here instead
@@ -704,7 +697,7 @@ export function LiveTvScreen() {
           </nav>
 
           <section ref={listRef} className="livetv-list" aria-label={translateUi(activeCategoryLabel)} onFocusCapture={event => {
-            if (!pointerNavigation.current && !categoriesOpenByDefault(window.innerWidth) && (event.target as HTMLElement).closest(".livetv-guide-channel, .livetv-guide-block, .livetv-row-main, .livetv-tile-main, .tv-event-card")) setGroupsOpen(false);
+            if (!pointerNavigation.current && !categoriesOpenByDefault(window.innerWidth) && (event.target as HTMLElement).closest(".livetv-guide-channel, .livetv-guide-block, .livetv-row-main, .livetv-tile-main")) setGroupsOpen(false);
           }} onKeyDown={(event) => {
             const target = event.target as HTMLElement;
             // The fullscreen player and dialogs own their keys.
@@ -713,10 +706,6 @@ export function LiveTvScreen() {
               if (!groupsOpen || event.key === "ArrowLeft") { event.preventDefault(); event.stopPropagation(); openCategories(); }
             }
           }}>
-            {activeCategory === "sports" ? <SportsGuidePane key={activeProfile?.id ?? "local"} profileId={activeProfile?.id} clockFormat={settings.clockFormat} channels={channels} guide={nowNext} addons={addons}
-              providerNames={sourceNames}
-              onPlay={channel => channel.id.startsWith("sports-addon:") ? void playChannel(channel) : watchChannel(channel)} onEnter={() => { if (!pointerNavigation.current && !categoriesOpenByDefault(window.innerWidth)) setGroupsOpen(false); }}
-              onOpenCategories={openCategories} /> : <>
             <div className="livetv-list-head">
               <button type="button" className="livetv-chipbtn" title={translateUi("Toggle categories")} aria-label={translateUi("Toggle categories")} aria-expanded={groupsOpen} onClick={() => setGroupsOpen(!groupsOpen)}><PanelLeft size={20} /></button>
               <h3>{translateUi(activeCategoryLabel)}</h3>
@@ -790,10 +779,9 @@ export function LiveTvScreen() {
                 reminded={remindedProgrammes}
               />
             )}
-            </>}
           </section>
 
-          {activeCategory !== "sports" && showDetail && <aside className="livetv-detail" aria-label={translateUi("Channel details")}>
+          {showDetail && <aside className="livetv-detail" aria-label={translateUi("Channel details")}>
             {heroChannel ? (
               <>
                 <div id="live-tv-player-dock" className={`livetv-detail-art ${activeChannel ? "has-live-playback" : ""}`} aria-label={translateUi("Live player")}>
@@ -853,8 +841,7 @@ export function LiveTvScreen() {
         </div>
       )}
 
-      {/* With sports addons the full layout is already up and its channel list says it is loading. */}
-      {hasSources && !channels.length && !hasWarnings && activeCategory !== "sports" && !(hasContent && isLoadingTv) && (
+      {hasSources && !channels.length && !hasWarnings && (
         <section className="livetv-empty">
           <ChevronDown size={36} className={isLoadingTv ? "is-spinning" : ""} />
           <h3>{isLoadingTv ? translateUi("Loading channels…") : translateUi("No channels yet")}</h3>

@@ -2,7 +2,7 @@
 import { useTranslation } from "@/lib/i18n";
 
 
-import { ArrowRight, BadgeCheck, Bookmark, Home, LogIn, Music2, Search, Settings, Tv } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bookmark, Home, LogIn, Music2, Search, Settings, Trophy, Tv } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAppPick } from "@/lib/store";
 import { kidsLevelOf } from "@/lib/kids";
@@ -21,6 +21,7 @@ const nav = [
   { id: "search", label: "Search", icon: Search },
   { id: "watchlist", label: "Library", icon: Bookmark },
   { id: "tv", label: "TV", icon: Tv },
+  { id: "sports", label: "Sports", icon: Trophy },
   { id: "music", label: "Music", icon: Music2 }
 ] satisfies Array<{ id: NavSection; label: string; icon: typeof Home }>;
 

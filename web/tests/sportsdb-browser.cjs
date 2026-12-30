@@ -32,14 +32,14 @@ const path = require('node:path');
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `No overflow ${width}`);
         const container = await page.locator('.tv-event-art').first().boundingBox();
         assert.ok(Math.abs(container.width / container.height - 16 / 9) < .02, `16:9 match artwork ${width}`);
-        if (width === 1672) assert.ok(container.width < 350, 'Desktop match cards stay compact');
+        if (width === 1672) assert.ok(container.width < 540, 'Desktop match cards stay compact');
         const images = await page.locator(`${selector} img`).first().count();
         if (badgesOnly && images) {
           const rect = await page.locator(`${selector} img`).first().boundingBox();
           assert.ok(rect.width > 25 && rect.x >= container.x && rect.x + rect.width <= container.x + container.width, 'Crest fits the card');
         }
         await page.screenshot({path: path.join(out, `${badgesOnly ? 'crests' : 'banners'}-${width}.png`)});
-        await page.locator('.tv-event-card').first().click();
+        await page.locator('.tv-event-card').first().click({button: 'right'});
         await page.locator('dialog[open]').waitFor();
         await page.waitForFunction(() => {
           const images = [...document.querySelectorAll('.tv-event-picker-art img')];
