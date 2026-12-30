@@ -135,7 +135,7 @@ function Film() {
   useEffect(() => {
     const on = (type: string, run: () => void) => { engine.addEventListener(type, run); return () => engine.removeEventListener(type, run); };
     const off = [
-      on("playing", () => { setStarted(true); setStalled(false); setPaused(false); setLength(engine.duration || 0); }), on("play", () => setPaused(false)), on("pause", () => setPaused(true)),
+      on("playing", () => { setFailure(null); setStarted(true); setStalled(false); setPaused(false); setLength(engine.duration || 0); }), on("play", () => setPaused(false)), on("pause", () => setPaused(true)),
       on("loadedmetadata", () => setLength(engine.duration || 0)), on("waiting", () => setStalled(true)), on("seeked", () => { setAt(Math.floor(engine.currentTime)); setStalled(false); }),
       on("timeupdate", () => { setAt(Math.floor(engine.currentTime)); setStalled(false); setLength((old) => Math.abs(old - (engine.duration || 0)) > 1 ? engine.duration || 0 : old); }),
       on("error", () => failed(/FORMAT|SUPPORT|CODEC/i.test(engine.error) ? "Video format not supported by this device" : "Source failed to play")), on("ended", () => { if (engine.currentTime > 5 && startedRef.current) setEnded(true); else { engine.currentTime = 0; void engine.play(); } })
