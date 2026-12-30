@@ -152,11 +152,12 @@ internal class PlayerDubbing(
 
     /**
      * Follows the player while it is on the screen, and returns the rows for its menus.
+     * [setups]: one for each dub to offer, none when this film cannot be dubbed.
      * [title]: which film or episode it is.
      */
     @Composable
     fun menu(
-        offer: DubbingOffer,
+        setups: List<DubbingSetup>,
         title: String,
         hasStarted: Boolean,
         menuOpen: Boolean,
@@ -173,9 +174,9 @@ internal class PlayerDubbing(
         }.collectAsState()
         // Not the language the film is in already.
         val filmLanguage = audioLanguage?.let(::normalizeLanguageCode)
-        val offered = offer.setups.filter { it.key == spokenNow || !isSpokenIn(filmLanguage, it.languageCode) }
+        val offered = setups.filter { it.key == spokenNow || !isSpokenIn(filmLanguage, it.languageCode) }
         val keys = offered.map { it.key }
-        labels = offer.languages.associate { it.name to localizeLanguageLabel(it.name) }
+        labels = setups.associate { it.languageName to localizeLanguageLabel(it.languageName) }
         // Counts how often the disk was looked at, for the sizes in the rows.
         val checked by produceState(0, menuOpen) {
             withContext(Dispatchers.IO) { LocalDub.check(context) }
@@ -205,24 +206,8 @@ internal class PlayerDubbing(
             onDispose { player.removeListener(listener) }
         }
         DisposableEffect(controller) { onDispose { controller.release() } }
-        val rows = offered.flatMap { setup -> key(setup.key) { rows(setup, spokenNow, checked, context) } } +
-            listOfNotNull(refusal(languagesWithoutLocalDub(offer.languages, filmLanguage, LocalDub.languages)))
+        val rows = offered.flatMap { setup -> key(setup.key) { rows(setup, spokenNow, checked, context) } }
         return if (rows.isEmpty()) null else DubbingMenu(rows)
-    }
-
-    /** The row that says why there is no free dub into the user's [languages]. */
-    @Composable
-    private fun refusal(languages: List<DubLanguage>): DubbingMenu.Row? {
-        if (languages.isEmpty()) return null
-        val asked = languages.map { labels[it.name] ?: it.name }.joinToString(", ")
-        val spoken = LocalDub.languages.map { localizeLanguageLabel(Locale.forLanguageTag(it).getDisplayLanguage(Locale.ENGLISH)) }.joinToString(", ")
-        return DubbingMenu.Row(
-            label = stringResource(R.string.player_dubbing_local_none),
-            detail = stringResource(R.string.player_dubbing_local_none_hint, asked),
-            isOn = false,
-            isAction = true,
-            onClick = { ending = DubMessage(R.string.player_dubbing_local_none_languages, asked, spoken) },
-        )
     }
 
     /** The row of one dub, and under it the one to dub again when it is kept. */

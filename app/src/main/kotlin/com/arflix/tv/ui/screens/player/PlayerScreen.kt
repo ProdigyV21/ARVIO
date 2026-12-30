@@ -2490,11 +2490,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         }
     }
     val dubbingMenu = playerDubbing.menu(
-        offer = if (args.isLiveStream || isCasting || audioTracks.isEmpty() || iptvVodGate.session != null) {
-            com.arflix.tv.ui.screens.player.dubbing.DubbingOffer.NONE
-        } else {
-            viewModel.dubbingOffer()
-        },
+        setups = if (args.isLiveStream || isCasting || audioTracks.isEmpty() || iptvVodGate.session != null) emptyList() else viewModel.dubbingSetups(),
         title = "${args.mediaType}/${args.mediaId}/${args.seasonNumber}/${args.episodeNumber}",
         hasStarted = hasPlaybackStarted,
         menuOpen = showSubtitleMenu,

@@ -2438,9 +2438,6 @@
     <string name="player_dubbing_local_loading">Downloading the free dubbing, once: %1$d%%</string>
     <string name="player_dubbing_local_loading_cancel">Downloading, once: %1$d%%. Press again to cancel</string>
     <string name="player_dubbing_local_hint">Reads the %1$s subtitles aloud on this device, at no cost</string>
-    <string name="player_dubbing_local_none">AI dubbing (free, on this device)</string>
-    <string name="player_dubbing_local_none_hint">Not available in your subtitle languages: %1$s. Choose this to see which it has</string>
-    <string name="player_dubbing_local_none_languages">The free dubbing is not available in: %1$s. It speaks: %2$s. You can choose one of these as your subtitle language in Settings</string>
     <string name="player_dubbing_local_kept">The part that was already dubbed is kept on this device</string>
     <string name="player_dubbing_local_again">Free dubbing: dub into %1$s again</string>
     <string name="player_dubbing_local_again_hint">Deletes the free dub kept for this video and makes a new one</string>

@@ -72,26 +72,6 @@ internal fun dubEngines(languageCode: String, hasGoogle: Boolean): List<DubEngin
     DubEngine.GOOGLE.takeIf { hasGoogle },
 )
 
-/** A language the user reads subtitles in. [name]: in English, as the player's menus use it. */
-internal data class DubLanguage(val code: String, val name: String)
-
-/** What a film can be dubbed with: [setups], one for each dub, into the [languages] of the user. */
-internal class DubbingOffer(val languages: List<DubLanguage>, val setups: List<DubbingSetup>) {
-    companion object {
-        /** For what cannot be dubbed at all. */
-        val NONE = DubbingOffer(emptyList(), emptyList())
-    }
-}
-
 /** Whether a film whose sound is in [filmLanguage] ("en", "en-us", or null when it is not known) is in the language [code] already. */
 internal fun isSpokenIn(filmLanguage: String?, code: String): Boolean =
     filmLanguage != null && subtitleLanguageServes(filmLanguage, normalizeLanguageCode(code))
-
-/**
- * Those of the user's [languages] to name when the free dub [speaks] none of them; empty when it
- * does, and where there is nothing to dub because the film is in that language ([filmLanguage]).
- */
-internal fun languagesWithoutLocalDub(languages: List<DubLanguage>, filmLanguage: String?, speaks: List<String>): List<DubLanguage> {
-    val wanted = languages.filterNot { isSpokenIn(filmLanguage, it.code) }
-    return if (speaks.isEmpty() || wanted.any { it.code in speaks }) emptyList() else wanted
-}

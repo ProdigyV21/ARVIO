@@ -1,6 +1,8 @@
 package com.arflix.tv.ui.screens.player.dubbing
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
 
@@ -36,5 +38,13 @@ class DubbingMenuTest {
         for (index in -1..2) menu.choose(index)
         assertEquals(listOf("one", "two"), chosen)
         assertEquals(true, menu.isOn)
+    }
+
+    @Test
+    fun `there is nothing to dub into the language the film is in`() {
+        assertTrue(isSpokenIn("en", "en"))
+        assertTrue(isSpokenIn("en-us", "en"))
+        assertFalse(isSpokenIn("en", "he"))
+        assertFalse(isSpokenIn(null, "en"))
     }
 }
