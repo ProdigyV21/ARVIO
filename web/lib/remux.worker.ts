@@ -222,7 +222,7 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
   acknowledgements.clear();
   const previous = output;
   output = undefined;
-  await previous?.cancel();
+  await previous?.cancel().catch(() => undefined);
   if (run !== generation) return;
   let failed = false;
   const active = () => run === generation && !failed;
@@ -248,7 +248,9 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
   const unmarkCuts = createCutUnmarker(cuts);
   const target = new StreamTarget(new WritableStream({
     async write(chunk: { data: Uint8Array }) {
-      if (!active()) throw new Error("Cancelled");
+      // A stopped run (a jump) drops what it still had. An error here would break
+      // the stream, and with it the cancel() that the next run waits for.
+      if (!active()) return;
       const piece = chunk.data.slice();
       unmarkCuts(piece);
       const data = piece.buffer;
