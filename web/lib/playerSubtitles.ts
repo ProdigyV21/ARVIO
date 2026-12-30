@@ -18,7 +18,7 @@ const MAX_SUBTITLE_BYTES = 2 * 1024 * 1024;
 type CodePage = { label: string; frequent: Set<string> | null; script: RegExp | null };
 const CENTRAL_EUROPEAN = new Set("ąćęłńśźżčďěňřšťůžőűăşţáéíóöúüýäôĄĆĘŁŃŚŹŻČĎĚŇŘŠŤŮŽŐŰĂŞŢÁÉÍÓÖÚÜÝÄÔ");
 const CODE_PAGES: CodePage[] = [
-  { label: "windows-1252", frequent: new Set("àâäçèéêëîïôöùûüßñáíóúãõœæÀÂÄÇÈÉÊËÎÏÔÖÙÛÜÑÁÍÓÚÃÕ"), script: null },
+  { label: "windows-1252", frequent: new Set("àâäçèéêëîïôöùûüßñáíóúãõœæåøÀÂÄÇÈÉÊËÎÏÔÖÙÛÜÑÁÍÓÚÃÕÆÅØ"), script: null },
   { label: "windows-1250", frequent: CENTRAL_EUROPEAN, script: null },
   { label: "windows-1251", frequent: new Set("оеаинтсрвлкмдп"), script: /[Ѐ-ӿ]/ },
   { label: "windows-1256", frequent: null, script: /[؀-ۿ]/ },
