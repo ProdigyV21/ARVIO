@@ -31,6 +31,13 @@ function httpFailureMessage(status: number) {
   return `The host rejected the request (HTTP ${status})`;
 }
 
+let aacEncoder: Promise<unknown> | undefined;
+/** The converter for the sound (about 1 MB each): fetched while the file is being read, not after it. */
+const loadAacEncoder = () => aacEncoder ??= import("@mediabunny/aac-encoder").then((module) => {
+  if (!aacEncoderRegistered) module.registerAacEncoder();
+  aacEncoderRegistered = true;
+}).catch((error) => { aacEncoder = undefined; throw error; });
+
 async function probeInput(command: Extract<RemuxCommand, { type: "probe" }>) {
   surroundOutput = !!command.surround;
   // Text subtitles inside an MKV, read from the same downloaded bytes (mkvSubtitles).
@@ -135,28 +142,47 @@ async function probeInput(command: Extract<RemuxCommand, { type: "probe" }>) {
   if (!video) throw new Error("No supported video track found");
   let videoReason: string | undefined;
   dolbyVision = undefined;
-  if (video.codec === "hevc") {
-    // The demuxer otherwise discards dvcC/dvvC and incorrectly labels profile 5
-    // as ordinary HEVC. Probe only the chosen file, never every source in a list.
-    const dolbyVisionUrl = redirected ?? command.url;
-    dolbyVision = await probeDolbyVision(dolbyVisionUrl, { headers: command.headers, trackId: video.id });
-    if (dolbyVision.status === "unknown" && dolbyVisionUrl !== command.url) dolbyVision = await probeDolbyVision(command.url, { headers: command.headers, trackId: video.id });
-    if (dolbyVision.status === "present" && !canExtractHdr10BaseLayer(dolbyVision)) {
-      videoReason = `Dolby Vision profile ${dolbyVision.config.profile} has no verified browser-safe HDR10 conversion. Choose a non-DV source or an external player.`;
-    } else if (dolbyVision.status === "unknown" || (command.expectDolbyVision && dolbyVision.status === "absent")) {
-      const reason = dolbyVision.status === "unknown" ? dolbyVision.reason : "missing-dv-configuration";
-      videoReason = `The file's Dolby Vision compatibility could not be verified (${reason}). Use provider conversion or an external player to avoid incorrect colours.`;
+  // The picture check, the sound's decoder and the length need separate reads
+  // or downloads: at the same time, except on IPTV panels (one connection).
+  const checkVideo = async () => {
+    if (video.codec === "hevc") {
+      // The demuxer otherwise discards dvcC/dvvC and incorrectly labels profile 5
+      // as ordinary HEVC. Probe only the chosen file, never every source in a list.
+      const dolbyVisionUrl = redirected ?? command.url;
+      dolbyVision = await probeDolbyVision(dolbyVisionUrl, { headers: command.headers, trackId: video.id });
+      if (dolbyVision.status === "unknown" && dolbyVisionUrl !== command.url) dolbyVision = await probeDolbyVision(command.url, { headers: command.headers, trackId: video.id });
+      if (dolbyVision.status === "present" && !canExtractHdr10BaseLayer(dolbyVision)) {
+        videoReason = `Dolby Vision profile ${dolbyVision.config.profile} has no verified browser-safe HDR10 conversion. Choose a non-DV source or an external player.`;
+      } else if (dolbyVision.status === "unknown" || (command.expectDolbyVision && dolbyVision.status === "absent")) {
+        const reason = dolbyVision.status === "unknown" ? dolbyVision.reason : "missing-dv-configuration";
+        videoReason = `The file's Dolby Vision compatibility could not be verified (${reason}). Use provider conversion or an external player to avoid incorrect colours.`;
+      }
+    } else if (command.expectDolbyVision) {
+      videoReason = "This Dolby Vision format cannot be safely repackaged in this browser.";
     }
-  } else if (command.expectDolbyVision) {
-    videoReason = "This Dolby Vision format cannot be safely repackaged in this browser.";
-  }
-  const tracks = await input.getAudioTracks();
-  if (tracks.some((track) => /ac3|eac3/.test(track.codec ?? ""))) {
-    (await import("@mediabunny/ac3")).registerAc3Decoder();
-  }
-  if (tracks.some((track) => /dts/.test(track.codec ?? ""))) {
-    (await import("@mediabunny/dts")).registerDtsDecoder();
-  }
+  };
+  const loadDecoders = async () => {
+    const tracks = await input.getAudioTracks();
+    const has = (pattern: RegExp) => tracks.some((track) => pattern.test(track.codec ?? ""));
+    // Ahead of time only; produce() loads it again if this fails.
+    if (has(/ac3|eac3|dts/) && !aacEncoderRegistered) void loadAacEncoder().catch(() => undefined);
+    await Promise.all([
+      has(/ac3|eac3/) ? import("@mediabunny/ac3").then((module) => module.registerAc3Decoder()) : null,
+      has(/dts/) ? import("@mediabunny/dts").then((module) => module.registerDtsDecoder()) : null
+    ]);
+    return tracks;
+  };
+  // The length written in the file is enough for the time bar; without it the end of the file is read.
+  const readDuration = async () => {
+    const written = await input.getDurationFromMetadata().catch(() => null);
+    return written && Number.isFinite(written) && written > 0 ? written : input.computeDuration();
+  };
+  let tracks: Awaited<ReturnType<typeof loadDecoders>>;
+  let duration: number;
+  if (command.iptv) { await checkVideo(); tracks = await loadDecoders(); duration = await readDuration(); }
+  else [, tracks, duration] = await Promise.all([checkVideo(), loadDecoders(), readDuration()]);
+  // Set inside checkVideo, which the compiler cannot see.
+  const picture = dolbyVision as DolbyVisionProbeResult | undefined;
   const audioTracks = [];
   for (const [index, track] of tracks.entries()) {
     const codec = await track.getCodecParameterString().catch(() => null) ?? track.codec ?? "unknown";
@@ -171,10 +197,10 @@ async function probeInput(command: Extract<RemuxCommand, { type: "probe" }>) {
   // Advertise the output sample entry to MSE, not the source container label.
   const videoCodec = (await video.getCodecParameterString())?.replace(/^hev1\./, "hvc1.");
   probe = { container: format.name, videoCodec: videoCodec ?? undefined,
-    videoPlayable: !videoReason, videoReason, hdr10BaseLayer: !!dolbyVision && canExtractHdr10BaseLayer(dolbyVision),
-    videoProbeStatus: dolbyVision?.status === "unknown" ? dolbyVision.reason : dolbyVision?.status,
+    videoPlayable: !videoReason, videoReason, hdr10BaseLayer: !!picture && canExtractHdr10BaseLayer(picture),
+    videoProbeStatus: picture?.status === "unknown" ? picture.reason : picture?.status,
     audioTracks, chosenAudioIndex: preferredAudioIndex(audioTracks, command.language),
-    duration: await input.computeDuration() };
+    duration };
   port.postMessage({ type: "probe", probe });
 }
 
@@ -207,10 +233,7 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
   if (!first) throw new Error("No video keyframe found");
   const audio = (await input.getAudioTracks())[command.audioIndex];
   const transcode = !!audio && !probe.audioTracks[command.audioIndex].passthrough;
-  if (transcode && !aacEncoderRegistered) {
-    (await import("@mediabunny/aac-encoder")).registerAacEncoder();
-    aacEncoderRegistered = true;
-  }
+  if (transcode && !aacEncoderRegistered) await loadAacEncoder();
   if (!active()) return;
   const target = new StreamTarget(new WritableStream({
     async write(chunk: { data: Uint8Array }) {

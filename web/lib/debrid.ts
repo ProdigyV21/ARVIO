@@ -234,10 +234,34 @@ async function torboxApiRetry<T>(path: string, apiKey: string): Promise<TorboxEn
   }
 }
 
-async function findTorboxTorrent(info: DebridStreamInfo): Promise<TorboxTorrent | null> {
-  const list = await torboxApiRetry<TorboxTorrent[]>("/torrents/mylist?bypass_cache=true&limit=1000", info.apiKey);
+// The account's torrents as last read in this tab. The full list is megabytes
+// on a large account, so later plays look here first. Anything taken from here
+// that turns out wrong is looked up again in a fresh list, once.
+const TORBOX_LIST_TTL_MS = 10 * 60 * 1000;
+const torboxLists = new Map<string, { at: number; torrents: TorboxTorrent[] }>();
+
+/** Null: not in the list. Undefined: no recent list to look in. */
+function knownTorboxTorrent(info: DebridStreamInfo): TorboxTorrent | null | undefined {
+  const known = torboxLists.get(info.apiKey);
+  if (!known || Date.now() < known.at || Date.now() - known.at >= TORBOX_LIST_TTL_MS) { torboxLists.delete(info.apiKey); return undefined; }
+  return known.torrents.find((entry) => entry.hash?.toLowerCase() === info.infoHash) ?? null;
+}
+
+/** [fresh] makes TorBox rebuild the list, which takes twice as long as its own saved copy. */
+async function findTorboxTorrent(info: DebridStreamInfo, fresh: boolean): Promise<TorboxTorrent | null> {
+  const list = await torboxApiRetry<TorboxTorrent[]>(`/torrents/mylist?${fresh ? "bypass_cache=true&" : ""}limit=1000`, info.apiKey);
   if (!list.success) throw new Error(torboxError(list));
-  return (list.data ?? []).find((entry) => entry.hash?.toLowerCase() === info.infoHash) ?? null;
+  torboxLists.set(info.apiKey, { at: Date.now(), torrents: list.data ?? [] });
+  return knownTorboxTorrent(info) ?? null;
+}
+
+/** One torrent by id: small and quick, also when it falls outside the first 1000 of the list. */
+async function torboxTorrentById(info: DebridStreamInfo, id: number): Promise<TorboxTorrent | null> {
+  const reply = await torboxApiRetry<TorboxTorrent | TorboxTorrent[]>(`/torrents/mylist?bypass_cache=true&id=${id}`, info.apiKey);
+  const torrent = reply.success ? Array.isArray(reply.data) ? reply.data.find((entry) => entry.id === id) : reply.data : null;
+  if (!torrent?.files?.length || torrent.hash?.toLowerCase() !== info.infoHash) return null;
+  torboxLists.get(info.apiKey)?.torrents.unshift(torrent);
+  return torrent;
 }
 
 type TorboxFile = { id: number; name?: string; short_name?: string; size?: number };
@@ -245,8 +269,11 @@ type TorboxFileResolution =
   | { ok: false; error: string }
   | { ok: true; torrent: TorboxTorrent; file: TorboxFile };
 
-async function resolveTorboxTorrentAndFile(info: DebridStreamInfo): Promise<TorboxFileResolution> {
-  let torrent = await findTorboxTorrent(info);
+async function resolveTorboxTorrentAndFile(info: DebridStreamInfo, fresh = false): Promise<TorboxFileResolution> {
+  const known = fresh ? undefined : knownTorboxTorrent(info);
+  // A recent list without it goes straight to adding, which answers for a torrent already there too.
+  let torrent = known === undefined ? await findTorboxTorrent(info, fresh) : known;
+  const listed = !!torrent;
   let sawTransportFailure = false;
   if (!torrent) {
     // Cached torrents attach instantly, so add it on the user's behalf — they
@@ -255,7 +282,14 @@ async function resolveTorboxTorrentAndFile(info: DebridStreamInfo): Promise<Torb
       magnet: `magnet:?xt=urn:btih:${info.infoHash}`,
       add_only_if_cached: "true"
     }).catch(() => { sawTransportFailure = true; return null; });
-    if (added?.success) torrent = await findTorboxTorrent(info).catch(() => { sawTransportFailure = true; return null; });
+    if (added?.success) {
+      const id = added.data?.torrent_id;
+      torrent = (id === undefined ? null : await torboxTorrentById(info, id).catch(() => null))
+        ?? await findTorboxTorrent(info, true).catch(() => { sawTransportFailure = true; return null; });
+    } else if (!fresh) {
+      // Refused, or no answer: the saved list may have missed it (added a moment ago).
+      torrent = await findTorboxTorrent(info, true).catch(() => null);
+    }
   }
   if (!torrent) {
     // Only claim "not cached" when TorBox actually said so — a failed proxy
@@ -270,17 +304,21 @@ async function resolveTorboxTorrentAndFile(info: DebridStreamInfo): Promise<Torb
 
   const files = (torrent.files ?? []).filter((file) => VIDEO_FILE.test(file.short_name ?? file.name ?? ""));
   const file = pickDebridFile(files, info.fileName, (candidate) => candidate.name ?? candidate.short_name ?? "", (candidate) => candidate.size ?? 0);
+  // An older copy of the list may predate the torrent's files.
+  if (!file && listed && !fresh) return resolveTorboxTorrentAndFile(info, true);
   if (!file) return { ok: false, error: SELECTED_FILE_UNAVAILABLE };
   return { ok: true, torrent, file };
 }
 
-async function torboxDirectUrl(info: DebridStreamInfo): Promise<TranscodeResult> {
-  const resolved = await resolveTorboxTorrentAndFile(info);
+async function torboxDirectUrl(info: DebridStreamInfo, fresh = false): Promise<TranscodeResult> {
+  const resolved = await resolveTorboxTorrentAndFile(info, fresh);
   if (!resolved.ok) return { error: resolved.error };
   const params = new URLSearchParams({ token: info.apiKey, torrent_id: String(resolved.torrent.id), redirect: "false" });
   params.set("file_id", String(resolved.file.id));
   const dl = await torboxApi<string>(`/torrents/requestdl?${params.toString()}`, info.apiKey);
   if (!dl.success || typeof dl.data !== "string" || !/^https?:\/\//i.test(dl.data)) {
+    // Refused for a torrent from an older list (removed since): look it up again.
+    if (!fresh) { torboxLists.delete(info.apiKey); return torboxDirectUrl(info, true); }
     return { error: torboxError(dl) };
   }
   return { url: dl.data };

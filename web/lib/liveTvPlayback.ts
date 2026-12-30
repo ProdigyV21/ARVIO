@@ -557,7 +557,7 @@ export function classifyLiveFailure(faults: LiveFault[], context: LiveFailureCon
   }
   if (context.played) return { kind: "stopped", title: translateUi("The channel stopped"),
     message: translateUi("The channel stopped sending video and could not be reconnected. Retry, or try again later.") };
-  if (faults.length && faults.every(({ fault }) => fault?.code === "STARTUP_TIMEOUT")) return { kind: "no-data", title: translateUi("No video from the provider"),
+  if (faults.length && faults.every(({ fault }) => fault?.code === "STARTUP_TIMEOUT" || fault?.code === "SEGMENTS_REFUSED")) return { kind: "no-data", title: translateUi("No video from the provider"),
     message: translateUi("The provider accepted the connection but sent no video. The channel may be offline or overloaded; try again in a minute.") };
   if (context.insecureSource && !context.relayAvailable) return classifyLiveFailure([], context, "insecure");
   return { kind: "network", title: translateUi("Connection problem"),

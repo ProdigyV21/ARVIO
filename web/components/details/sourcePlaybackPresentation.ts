@@ -1,3 +1,4 @@
+import { releaseResolution } from "@/lib/releaseName";
 import type { PlaybackPlan } from "@/lib/streamCompatibility";
 import type { StreamSource } from "@/lib/types";
 
@@ -78,19 +79,9 @@ export function sourcePlaybackPresentation(
 
 export type SourceBadge = { label: string; tone?: "gold" | "ok" | "warn" | "" };
 
-function detectQuality(text: string) {
-  if (/\b(?:4320p|8k)\b/.test(text)) return "8K";
-  if (/2160|\b4k\b|\buhd\b/.test(text)) return "4K";
-  if (/1440/.test(text)) return "1440p";
-  if (/1080/.test(text)) return "1080p";
-  if (/720/.test(text)) return "720p";
-  if (/480|\bsd\b/.test(text)) return "480p";
-  return "";
-}
-
 /** Normalised resolution bucket for the quality filters. */
-export function sourceQuality(stream: Pick<StreamSource, "quality" | "source" | "description">) {
-  return detectQuality(`${stream.quality ?? ""} ${stream.source ?? ""} ${stream.description ?? ""}`.toLowerCase());
+export function sourceQuality(stream: Pick<StreamSource, "quality" | "source" | "description" | "behaviorHints">) {
+  return releaseResolution(`${stream.behaviorHints?.filename ?? ""} ${stream.quality ?? ""} ${stream.source ?? ""} ${stream.description ?? ""}`);
 }
 
 /** Cached on a debrid service (plays without a provider-side download). */

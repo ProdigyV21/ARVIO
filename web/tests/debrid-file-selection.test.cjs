@@ -226,6 +226,41 @@ test('TorBox creates only on explicit playback, and concurrent callers create/mi
   assert.equal(h.calls.filter((call) => call.url.pathname.endsWith('/torrents/requestdl')).length, 1);
 });
 
+const OTHER = 'b'.repeat(40);
+const listCalls = (h) => h.calls.filter((call) => call.url.pathname.endsWith('/torrents/mylist')).map((call) => call.url.searchParams);
+
+test('TorBox: a second film in the same tab does not read the whole account list again', async () => {
+  const h = setup('torbox', { handler: (call) => {
+    const path = call.url.pathname;
+    if (path.endsWith('/torrents/mylist')) return call.url.searchParams.has('id')
+      ? { success: true, data: { id: 43, hash: OTHER, files: [{ id: 9, name: 'Film.mkv', size: 1 }] } } : undefined;
+    if (path.endsWith('/torrents/createtorrent')) return { success: true, data: { torrent_id: 43 } };
+  } });
+  assert.equal((await h.resolveDebridDirectUrl(info('torbox'))).url, direct(77));
+  assert.equal((await h.resolveDebridDirectUrl(info('torbox', { fileName: 'Episode02.mkv' }))).url, direct(1));
+  assert.equal(listCalls(h).length, 1);
+  assert.equal(listCalls(h)[0].has('bypass_cache'), false, 'the saved copy is twice as fast');
+  // Not in the list: added, then read back on its own.
+  assert.equal((await h.resolveDebridDirectUrl(info('torbox', { infoHash: OTHER, fileName: 'Film.mkv' }))).url, direct(9));
+  assert.deepEqual(listCalls(h).slice(1).map((query) => query.get('id')), ['43']);
+});
+
+test('TorBox: an outdated list entry is looked up again in a fresh list, once', async () => {
+  let removed = false;
+  const h = setup('torbox', { handler: (call) => {
+    const path = call.url.pathname;
+    if (path.endsWith('/torrents/mylist') && removed) return { success: true, data: [{ id: 50, hash: HASH, files: FILES }] };
+    if (path.endsWith('/torrents/requestdl') && removed && call.url.searchParams.get('torrent_id') === '42') return { success: false, error: 'ITEM_NOT_FOUND' };
+  } });
+  await h.resolveDebridDirectUrl(info('torbox'));
+  removed = true;
+  assert.equal((await h.resolveDebridDirectUrl(info('torbox', { fileName: 'Episode02.mkv' }))).url, direct(1));
+  assert.equal(listCalls(h).at(-1).get('bypass_cache'), 'true');
+  const refused = setup('torbox', { handler: (call) => call.url.pathname.endsWith('/torrents/requestdl') ? { success: false, error: 'NOPE' } : undefined });
+  assert.equal((await refused.resolveDebridDirectUrl(info('torbox'))).error, 'NOPE');
+  assert.equal(refused.calls.filter((call) => call.url.pathname.endsWith('/torrents/requestdl')).length, 2);
+});
+
 for (const endpoint of ['/torrents/createtorrent', '/torrents/requestdl']) {
   test(`TorBox does not retry uncertain mutating request ${endpoint}`, async () => {
     const h = setup('torbox', { handler: (call) => {

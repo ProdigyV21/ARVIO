@@ -7,10 +7,51 @@ import { isSameStream, type PlayerPanel } from "./helpers";
 import type { StreamSource, AppSettings } from "@/lib/types";
 import type { ExternalPlayerOption } from "@/lib/externalPlayers";
 import type { RemuxAudioTrack } from "@/lib/remux";
-import type { PlaybackGroups } from "@/lib/sourceRank";
+import { pickSources, withoutOtherTitles, type PlaybackGroups } from "@/lib/sourceRank";
 import type { PlaybackHandle, PlaybackTracks } from "@/lib/player";
 import { useTranslation } from "@/lib/i18n";
-import type { Dispatch, SetStateAction, RefObject } from "react";
+import { useState, type Dispatch, type SetStateAction, type RefObject } from "react";
+
+/** The picker's list beside the film: a few good picks and the source that plays, the rest after "All sources". */
+function PlayerSourceList({ copyUrl, externalOptions, onPlay, openExternalOption, sourceGroups, stream }: { copyUrl: (selectedStream: StreamSource) => Promise<void>; externalOptions: ExternalPlayerOption[]; onPlay: (candidate: StreamSource) => void; openExternalOption: (option: ExternalPlayerOption, selectedStream: StreamSource) => void; sourceGroups: PlaybackGroups; stream: StreamSource }) {
+  const translateUi = useTranslation();
+  const [showAll, setShowAll] = useState(false);
+  const playing = (candidate: StreamSource) => isSameStream(candidate, stream) || Boolean(candidate.url && (candidate.url === stream.url || candidate.url === stream.originalUrl));
+  const all = [...sourceGroups.here, ...sourceGroups.external];
+  const own = withoutOtherTitles(all);
+  const listed = all.filter((candidate) => own.includes(candidate) || playing(candidate));
+  const picks = showAll ? [] : pickSources(listed, true);
+  const shown = picks.length ? all.filter((candidate) => picks.includes(candidate) || playing(candidate)) : listed;
+  const firstExternal = shown.findIndex((candidate) => sourceGroups.external.includes(candidate));
+  return (
+    <div className="player-panel-list src-list player-source-list">
+      {firstExternal !== 0 && <h4 className="src-group-head">{translateUi("Plays here")}</h4>}
+      {shown.map((candidate, index) => {
+        const facts = sourceFacts(candidate);
+        return (
+          <div key={`${facts.key}-${index}`} className="player-source-entry">
+            {index === firstExternal ? <h4 className="src-group-head">{translateUi("External player")}</h4> : null}
+            <SourceRow
+              rank={index + 1}
+              title={facts.title}
+              provider={candidate.addonName}
+              presentation={facts.presentation}
+              badges={facts.badges}
+              externalOptions={externalOptions}
+              locked={facts.locked}
+              active={playing(candidate)}
+              compact
+              onPlay={() => onPlay(candidate)}
+              onExternal={(option) => openExternalOption(option, candidate)}
+              onCopy={() => void copyUrl(candidate)}
+            />
+          </div>
+        );
+      })}
+      {picks.length ? <button type="button" className="src-show-all" onClick={() => setShowAll(true)}>{translateUi("All sources")} <small>{listed.length}</small></button> : null}
+    </div>
+  );
+}
 
 /** The side panel: sources, audio, subtitles and playback settings. */
 export function PlayerSidePanel({ activePanel, activeSubtitle, aiAvailable, aiError, aiSubsActive, aiTargetName, aiTranslating, audioProbeState, bufferAheadSec, buffering, changeSubtitleDelay, copyUrl, embeddedChoice, embeddedTracks, error, externalOptions, onSelectStream, onToast, openExternalOption, playbackRate, probeAudioTracks, remuxAudioIndex, remuxTracks, selectEmbedded, selectSubtitle, setActivePanel, setAiSubsActive, setPlaybackRate, setSubtitleRetry, settings, sourceGroups, stream, subtitleDelayMs, subtitleGroups, subtitleState, switchRemuxAudio, transportRef, transportTracks, updateSettings, videoRef }: { activePanel: PlayerPanel; activeSubtitle: number; aiAvailable: boolean; aiError: string | null; aiSubsActive: boolean; aiTargetName: string; aiTranslating: boolean; audioProbeState: "failed" | "idle" | "probing" | "done"; bufferAheadSec: number; buffering: boolean; changeSubtitleDelay: (next: number) => void; copyUrl: (selectedStream: StreamSource) => Promise<void>; embeddedChoice: TextTrack | null; embeddedTracks: TextTrack[]; error: boolean; externalOptions: ExternalPlayerOption[]; onSelectStream: (next: StreamSource, options?: { forceTranscode?: boolean; forceRemux?: boolean; forceBrowser?: boolean; }) => void; onToast: (message: string) => void; openExternalOption: (option: ExternalPlayerOption, selectedStream: StreamSource) => void; playbackRate: number; probeAudioTracks: () => void; remuxAudioIndex: number; remuxTracks: RemuxAudioTrack[]; selectEmbedded: (track: TextTrack) => void; selectSubtitle: (index: number) => void; setActivePanel: Dispatch<SetStateAction<PlayerPanel>>; setAiSubsActive: Dispatch<SetStateAction<boolean>>; setPlaybackRate: (rate: number) => void; setSubtitleRetry: Dispatch<SetStateAction<number>>; settings: AppSettings; sourceGroups: PlaybackGroups; stream: StreamSource; subtitleDelayMs: number; subtitleGroups: SubtitleGroup[]; subtitleState: SubtitleLoadState; switchRemuxAudio: (index: number) => void; transportRef: RefObject<PlaybackHandle | null>; transportTracks: PlaybackTracks; updateSettings: (patch: Partial<AppSettings>) => void; videoRef: RefObject<HTMLVideoElement | null> }) {
@@ -27,32 +68,8 @@ export function PlayerSidePanel({ activePanel, activeSubtitle, aiAvailable, aiEr
           </div>
 
           {activePanel === "sources" && (
-            <div className="player-panel-list src-list player-source-list">
-              {sourceGroups.here.length > 0 && <h4 className="src-group-head">{translateUi("Plays here")}</h4>}
-              {[...sourceGroups.here, ...sourceGroups.external].map((candidate, index) => {
-                const facts = sourceFacts(candidate);
-                const isActive = isSameStream(candidate, stream) || Boolean(candidate.url && (candidate.url === stream.url || candidate.url === stream.originalUrl));
-                return (
-                  <div key={`${facts.key}-${index}`} className="player-source-entry">
-                    {index === sourceGroups.here.length && sourceGroups.external.length > 0 ? <h4 className="src-group-head">{translateUi("External player")}</h4> : null}
-                    <SourceRow
-                      rank={index + 1}
-                      title={facts.title}
-                      provider={candidate.addonName}
-                      presentation={facts.presentation}
-                      badges={facts.badges}
-                      externalOptions={externalOptions}
-                      locked={facts.locked}
-                      active={isActive}
-                      compact
-                      onPlay={() => { onSelectStream(candidate, { forceBrowser: true }); setActivePanel(null); }}
-                      onExternal={(option) => openExternalOption(option, candidate)}
-                      onCopy={() => void copyUrl(candidate)}
-                    />
-                  </div>
-                );
-              })}
-            </div>
+            <PlayerSourceList copyUrl={copyUrl} externalOptions={externalOptions} openExternalOption={openExternalOption} sourceGroups={sourceGroups} stream={stream}
+              onPlay={(candidate) => { onSelectStream(candidate, { forceBrowser: true }); setActivePanel(null); }} />
           )}
 
           {activePanel === "audio" && (

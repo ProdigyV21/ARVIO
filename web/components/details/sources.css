@@ -530,6 +530,23 @@
 .src-filters button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .src-filters .src-filter-sep { flex: 0 0 1px; background: rgba(255, 255, 255, 0.16); margin: 6px 2px; }
 
+.src-show-all {
+  flex: 0 0 auto;
+  min-height: 48px;
+  margin-top: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.src-show-all small { margin-inline-start: 6px; font-size: 13px; font-weight: 650; color: var(--soft); }
+@media (hover: hover) and (pointer: fine) { .src-show-all:hover { background: rgba(255, 255, 255, 0.07); } }
+.src-show-all:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+
 .src-panel .source-addon-tabs { height: auto; flex: 0 0 auto; }
 .src-panel .source-addon-tabs button { min-height: 34px; font-size: 13px; padding: 0 12px; }
 

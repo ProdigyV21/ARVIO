@@ -17,7 +17,7 @@ import {
 } from "@/lib/externalPlayers";
 import { fetchSubtitlesForItem } from "@/lib/addons";
 import { cachedDebridDirectUrl, isUncachedDebridStream, parseDebridStream, prefetchDebridDirectUrl, resolveDebridDirectUrl } from "@/lib/debrid";
-import { groupSourcesForPlayback, sourcePickerScore } from "@/lib/sourceRank";
+import { groupSourcesForPlayback, pickSources, sourcePickerScore, withoutOtherTitles, withoutRepeats } from "@/lib/sourceRank";
 import { playbackCompatibilityRevision, playbackPlan, subscribePlaybackCompatibility } from "@/lib/streamCompatibility";
 import { claimEscape, isTopmostLayer, trapTab } from "@/lib/playerKeys";
 import { authClient, useAppPick } from "@/lib/store";
@@ -116,6 +116,8 @@ export function SourcePickerModal({
     try { window.localStorage.setItem(SOURCE_SORT_KEY, mode); } catch { /* storage unavailable */ }
   };
   const [query, setQuery] = useState("");
+  // A few good picks first; everything else after "All sources", or by searching.
+  const [showAll, setShowAll] = useState(false);
   const compact = useCompactSources();
   // Why a connected home server is missing from the list.
   const [homeServerProblems, setHomeServerProblems] = useState<HomeServerProblem[]>([]);
@@ -171,6 +173,7 @@ export function SourcePickerModal({
     setAddonFilter("all");
     setFilter("all");
     setQuery("");
+    setShowAll(false);
     if (document.activeElement instanceof HTMLElement && !document.activeElement.closest(".source-modal")) openerRef.current = document.activeElement;
     const focusTimer = window.setTimeout(() => {
       const panel = panelRef.current;
@@ -209,6 +212,7 @@ export function SourcePickerModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, item?.id, selectedEpisode?.season, selectedEpisode?.episode]);
 
+  const listed = useMemo(() => withoutOtherTitles(streams), [streams]);
   const addons = useMemo(() => {
     // Only surface addons that actually returned sources for this title. Seeding a
     // chip for every installed stream-capable addon meant subtitle providers
@@ -217,7 +221,7 @@ export function SourcePickerModal({
     // installed list keeps the pretty addon names.
     const nameById = new Map(installedAddons.map((addon) => [addon.id, addon.name]));
     const unique = new Map<string, { id: string; name: string; count: number }>();
-    streams.forEach((stream) => {
+    listed.forEach((stream) => {
       const id = stream.addonId || stream.addonName;
       const existing = unique.get(id);
       unique.set(id, {
@@ -227,16 +231,17 @@ export function SourcePickerModal({
       });
     });
     return Array.from(unique.values());
-  }, [installedAddons, streams]);
+  }, [installedAddons, listed]);
 
   const searched = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return streams.filter((stream) => {
+    // A search looks through everything the addons returned.
+    return (needle ? streams : listed).filter((stream) => {
       if (addonFilter !== "all" && (stream.addonId || stream.addonName) !== addonFilter) return false;
       if (!needle) return true;
-      return `${stream.source} ${stream.addonName} ${stream.description ?? ""} ${stream.quality ?? ""} ${stream.size ?? ""}`.toLowerCase().includes(needle);
+      return `${stream.behaviorHints?.filename ?? ""} ${stream.source} ${stream.addonName} ${stream.description ?? ""} ${stream.quality ?? ""} ${stream.size ?? ""}`.toLowerCase().includes(needle);
     });
-  }, [addonFilter, query, streams]);
+  }, [addonFilter, listed, query, streams]);
   const facts = useMemo(() => new Map(searched.map((stream) => [stream, sourceFacts(stream)])), [searched]);
   const counts = useMemo(() => {
     const all = [...facts.values()];
@@ -245,15 +250,19 @@ export function SourcePickerModal({
   }, [facts]);
   // One order for every list: what plays in this browser first (direct, then
   // conversion), then external-only sources — the same order the player uses.
+  const searching = query.trim() !== "";
   const groups = useMemo(() => {
     const visibleStreams = searched.filter((stream) => matchesSourceFilter(filter, facts.get(stream)!));
-    return groupSourcesForPlayback(visibleStreams);
-  }, [facts, filter, searched]);
+    const found = groupSourcesForPlayback(visibleStreams);
+    return searching ? found : { here: withoutRepeats(found.here), external: withoutRepeats(found.external) };
+  }, [facts, filter, searched, searching]);
   // "Quality" lists the best releases first, whatever this browser can decode:
   // what a VLC/Infuse viewer wants (4K remuxes were buried under "External player").
   const qualityOrder = useMemo(() => sortMode !== "quality" ? null
     : [...groups.here, ...groups.external].sort((a, b) => sourcePickerScore(b, "external") - sourcePickerScore(a, "external")), [groups, sortMode]);
   const ordered = useMemo(() => qualityOrder ?? [...groups.here, ...groups.external], [groups, qualityOrder]);
+
+  const picks = useMemo(() => showAll || searching ? [] : pickSources(ordered, !qualityOrder), [ordered, qualityOrder, searching, showAll]);
 
   // Warm the direct CDN URLs of the top debrid picks while the user is still
   // looking at the list — pressing Play then skips the resolver round-trips
@@ -401,6 +410,16 @@ export function SourcePickerModal({
     onToast(started ? "Download started — check your browser downloads." : "Could not start this download.");
   };
 
+  // The button that had the focus is gone then: go on where the picks ended.
+  const openAll = () => {
+    const next = picks.length;
+    setShowAll(true);
+    window.setTimeout(() => {
+      const rows = panelRef.current?.querySelectorAll<HTMLElement>(".src-row-main:not([disabled])");
+      rows?.[Math.min(next, rows.length - 1)]?.focus({ preventScroll: true });
+    }, 0);
+  };
+
   if (!visible || typeof document === "undefined") return null;
   const filterChips: Array<[SourceFilter, string]> = [["all", "All"], ["here", "Plays here"], ["4k", "4K"], ["1080p", "1080p"], ["cached", "Cached"]];
   const renderRow = (stream: StreamSource, index: number) => {
@@ -433,7 +452,7 @@ export function SourcePickerModal({
             <p className="eyebrow">{translateUi("Sources")}</p>
             <h2>{title}</h2>
             <span>
-              {translateUi("{value0} sources · {value1} play in this browser", { value0: streams.length, value1: counts.here })}
+              {translateUi("{value0} sources · {value1} play in this browser", { value0: counts.all, value1: counts.here })}
             </span>
           </div>
           <button type="button" className="person-close" onClick={onClose} aria-label={translateUi("Close source picker")}><X size={24} /></button>
@@ -460,7 +479,7 @@ export function SourcePickerModal({
           </div>
         </div>
 
-        <div className="src-filters" role="group" aria-label={translateUi("Filter sources")}>
+        {picks.length ? null : <div className="src-filters" role="group" aria-label={translateUi("Filter sources")}>
           {filterChips.filter(([value]) => value === "all" || value === "here" || counts[value] > 0).map(([value, label]) => (
             <button type="button" key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>
               {translateUi(label)} {counts[value]}
@@ -472,7 +491,7 @@ export function SourcePickerModal({
               {addon.name} {addon.count}
             </button>
           )) : null}
-        </div>
+        </div>}
 
         <div className="src-list">
           {homeServerProblems.map((problem) => (
@@ -493,7 +512,12 @@ export function SourcePickerModal({
                   : streams.length ? translateUi("No sources match this filter.") : translateUi("Sources will appear here when an installed addon returns results.")}
             </p>
           )}
-          {qualityOrder ? qualityOrder.map((stream, index) => renderRow(stream, index)) : <>
+          {picks.length ? <>
+            {picks.map((stream, index) => renderRow(stream, index))}
+            <button type="button" className="src-show-all" onClick={openAll}>
+              {translateUi("All sources")} <small>{ordered.length}</small>
+            </button>
+          </> : qualityOrder ? qualityOrder.map((stream, index) => renderRow(stream, index)) : <>
             {groups.here.length > 0 && (
               <h3 className="src-group-head">{translateUi("Plays here")} <small>{translateUi("{value0} sources", { value0: groups.here.length })}</small></h3>
             )}
