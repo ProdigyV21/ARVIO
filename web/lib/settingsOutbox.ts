@@ -6,16 +6,27 @@ import type { AppSettings } from "./types";
 type Pending = { id: string; profileId: string; settings: AppSettings; baseline: AppSettings | null; changedAt: number };
 const keyFor = (userId: string) => `arvio.web.settingsOutbox.v1:${userId}`;
 const running = new Map<string, Promise<void>>();
+/** Edits the browser had no room to store. They are still sent; only a reload before that loses them. */
+const unstored = new Map<string, Pending[]>();
+
+const readPending = (key: string): Pending[] => unstored.get(key) ?? loadStored<Pending[]>(key, []);
+
+function writePending(key: string, entries: Pending[]) {
+  saveStored(key, entries);
+  const ids = (list: Pending[]) => list.map((entry) => entry.id).join();
+  if (ids(loadStored<Pending[]>(key, [])) === ids(entries)) unstored.delete(key);
+  else unstored.set(key, entries);
+}
 
 export function hasPendingSettings(auth: AuthClient, profileId?: string | null) {
   if (!auth.session) return false;
-  return loadStored<Pending[]>(keyFor(auth.session.userId), []).some((entry) => !profileId || entry.profileId === profileId);
+  return readPending(keyFor(auth.session.userId)).some((entry) => !profileId || entry.profileId === profileId);
 }
 
 /** Overlay only unsaved edits onto a pull; stale browser defaults are not edits. */
 export function settingsWithPendingEdits(auth: AuthClient, profileId: string | null, remote: AppSettings, beforePull: AppSettings, current: AppSettings): AppSettings {
   const pending = auth.session
-    ? loadStored<Pending[]>(keyFor(auth.session.userId), []).find(entry => entry.profileId === profileId)
+    ? readPending(keyFor(auth.session.userId)).find(entry => entry.profileId === profileId)
     : undefined;
   const baseline = pending?.baseline ?? beforePull;
   const result = { ...remote };
@@ -30,7 +41,7 @@ export function settingsWithPendingEdits(auth: AuthClient, profileId: string | n
 export function queueSettings(auth: AuthClient, profileId: string, settings: AppSettings, baseline: AppSettings | null) {
   if (!auth.session || !baseline) return;
   const key = keyFor(auth.session.userId);
-  const entries = loadStored<Pending[]>(key, []);
+  const entries = readPending(key);
   const previous = entries.find((entry) => entry.profileId === profileId);
   // Keep a reversion explicit even if the earlier edit is already being sent.
   // Comparing only with the original baseline would silently turn it into a no-op.
@@ -49,8 +60,7 @@ export function queueSettings(auth: AuthClient, profileId: string, settings: App
     }
   }
   const next = { id: crypto.randomUUID(), profileId, settings, baseline: pendingBaseline, changedAt: Date.now() };
-  saveStored(key, [...entries.filter((entry) => entry.profileId !== profileId), next]);
-  if (!loadStored<Pending[]>(key, []).some((entry) => entry.id === next.id)) throw new Error("Device storage is full. Keep this page open and retry saving.");
+  writePending(key, [...entries.filter((entry) => entry.profileId !== profileId), next]);
 }
 
 export async function flushSettingsOutbox(auth: AuthClient): Promise<void> {
@@ -61,17 +71,17 @@ export async function flushSettingsOutbox(auth: AuthClient): Promise<void> {
   const promise = (async () => {
     const key = keyFor(userId);
     while (auth.session?.userId === userId) {
-      const entry = loadStored<Pending[]>(key, [])[0];
+      const entry = readPending(key)[0];
       if (!entry) return;
       // Older clients queued full default snapshots before profile hydration.
       // They have no acknowledged baseline, so cannot safely describe user edits.
       if (!entry.baseline) {
-        saveStored(key, loadStored<Pending[]>(key, []).filter(pending => pending.id !== entry.id));
+        writePending(key, readPending(key).filter(pending => pending.id !== entry.id));
         continue;
       }
       await saveCloudSettings(auth, entry.settings, [], entry.profileId, [], entry.baseline, entry.changedAt);
       // Do not acknowledge a newer edit queued while the request was in flight.
-      saveStored(key, loadStored<Pending[]>(key, []).filter((pending) => pending.id !== entry.id));
+      writePending(key, readPending(key).filter((pending) => pending.id !== entry.id));
     }
   })();
   running.set(userId, promise);

@@ -232,3 +232,16 @@ test('a TV Home style chosen on the web reaches updated and older apps', async (
   }
   assert.equal(tvHomeStyleOf({}), 'cards_hero', 'the default of the app');
 });
+
+test('a catalog made by the assistant reaches the account, and only the profile it was made for', async () => {
+  const h = cloudHarness({ profileSettingsById: { p1: {}, p2: {} }, catalogsByProfile: { p2: [] } });
+  const { catalogsPatch, mergeCatalogs } = load('lib/catalogs.ts', {});
+  const base = { ...webDefaults(), hiddenCatalogIds: [], hiddenAddonCatalogIds: [], hiddenHomeServerCatalogIds: [], catalogs: mergeCatalogs(undefined).filter(row => row.kind !== 'COLLECTION') };
+  const row = { id: 'custom_assistant_1', name: 'Thrillers', title: 'Thrillers', sourceType: 'tmdb', sourceRef: 'tmdb:titles:m1,m2', enabled: true };
+  await h.cloud.saveCloudSettings(h.auth, { ...base, ...catalogsPatch(base, [row, ...mergeCatalogs(base.catalogs)]) }, [], 'p1', [], base);
+  assert.equal(h.remote().catalogsByProfile.p1[0].id, row.id);
+  assert.equal(h.remote().catalogsByProfile.p2.length, 0);
+  const pulled = await h.cloud.pullCloudPayload(h.auth, 'p1');
+  assert.equal(pulled.settings.catalogs[0].sourceRef, row.sourceRef);
+  assert.equal(pulled.settings.catalogs.length, base.catalogs.length + 1);
+});
