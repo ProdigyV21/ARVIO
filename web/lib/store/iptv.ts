@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { accessibleChannels, iptvPlaylistSignature, loadIptvChannelIdentities, loadIptvGuideForChannels, loadIptvSnapshot } from "../iptv";
 import { addonLiveSources, addonSourceSignature, isAddonChannelId, withAddonChannels } from "../addonLiveChannels";
 import { ADDON_LIST_TTL_MS, knownWithoutChannels, loadAddonLiveChannels, type AddonListError } from "../addonLiveLoader";
+import { loadPublicGuide } from "../publicGuideLoader";
 import { cachedFavoriteChannels, favoriteCopyIsStale, resolveFavoriteChannels, saveFavoriteChannels } from "../favoriteTv";
 import { applyChannelNames } from "../iptvChannelEdits";
 import { isCurrentIptvSnapshot, normalizeTvSession } from "../iptvSession";
@@ -191,7 +192,14 @@ export function useIptvState(store: StoreCore) {
   const addonChannels = addonTv.channels;
   const visibleAddonChannels = useMemo(() => accessibleChannels(addonChannels, settings.hiddenGroupIds ?? []), [addonChannels, settings.hiddenGroupIds]);
   const playlistSnapshot = isCurrentIptvSnapshot(iptvSnapshot, iptvScopeKey, iptvSourceSignature) ? iptvSnapshot : emptyIptv;
-  const liveSnapshot = useMemo(() => withAddonChannels(playlistSnapshot, addonChannels, visibleAddonChannels), [playlistSnapshot, addonChannels, visibleAddonChannels]);
+  // The public guide of add-on channels. Apart from the playlists' snapshot, which someone with add-ons alone never gets.
+  const [publicGuide, setPublicGuide] = useState<IptvSnapshot["nowNext"]>({});
+  const publicGuideRef = useRef(publicGuide);
+  publicGuideRef.current = publicGuide;
+  const liveSnapshot = useMemo(() => {
+    const snapshot = withAddonChannels(playlistSnapshot, addonChannels, visibleAddonChannels);
+    return addonChannels.length && Object.keys(publicGuide).length ? { ...snapshot, nowNext: { ...publicGuide, ...snapshot.nowNext } } : snapshot;
+  }, [playlistSnapshot, addonChannels, visibleAddonChannels, publicGuide]);
 
   const loadIptvGuide = useCallback(async (channels: IptvChannel[]) => {
     if (!channels.length) return;
@@ -203,7 +211,7 @@ export function useIptvState(store: StoreCore) {
     // A guide entry whose "now" programme already ended is stale — refetch it so
     // the rows keep showing what is actually on air.
     const isFresh = (channelId: string) => {
-      const entry = iptvSnapshot.nowNext[channelId];
+      const entry = iptvSnapshot.nowNext[channelId] ?? publicGuideRef.current[channelId];
       if (!entry) return false;
       if (entry.now) return entry.now.endUtcMillis > Date.now();
       return true;
@@ -214,15 +222,18 @@ export function useIptvState(store: StoreCore) {
     if (guideRetryAfter.current.size > 2000) for (const [key, expiry] of guideRetryAfter.current) if (expiry < Date.now()) guideRetryAfter.current.delete(key);
     try {
       const guide = await loadIptvGuideForChannels(currentSettings.iptvPlaylists, missing);
-      if (activeProfileIdRef.current !== profileId || authClient.session?.userId !== account || iptvPlaylistSignature(settingsRef.current.iptvPlaylists) + stalkerSourceSignature(settingsRef.current) !== signature) return;
-      if (!Object.keys(guide).length) return;
-      setIptvSnapshot((current) => ({
+      // A guide the user added themselves goes first; the public one fills what is left.
+      const publicLoad = loadPublicGuide(missing.filter((channel) => channel.addonTv && !guide[channel.id]), (found) => setPublicGuide((current) => ({ ...current, ...found })));
+      const unchanged = activeProfileIdRef.current === profileId && authClient.session?.userId === account
+        && iptvPlaylistSignature(settingsRef.current.iptvPlaylists) + stalkerSourceSignature(settingsRef.current) === signature;
+      if (unchanged && Object.keys(guide).length) setIptvSnapshot((current) => ({
         ...current,
         nowNext: {
           ...current.nowNext,
           ...guide
         }
       }));
+      await publicLoad;
     } catch {
       // Guide is helpful but should never block channel browsing/playback.
     } finally {

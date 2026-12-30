@@ -32,7 +32,7 @@ export type GuideCallbacks = {
  * Long-press (touch/mouse hold or a held remote OK) opens the channel menu,
  * a short press plays — Android's channel row behaviour.
  */
-function usePressHandlers(channel: IptvChannel, callbacks: Pick<GuideCallbacks, "onPlay" | "onMenu">) {
+export function usePressHandlers(channel: IptvChannel, callbacks: Pick<GuideCallbacks, "onPlay" | "onMenu">) {
   const timer = useRef<number | null>(null);
   const opened = useRef(false);
   const keyDownAt = useRef(0);
@@ -72,7 +72,7 @@ function usePressHandlers(channel: IptvChannel, callbacks: Pick<GuideCallbacks, 
   };
 }
 
-function useVisibility(ref: React.RefObject<HTMLElement | null>, id: string, onVisible: () => void, margin: string) {
+export function useVisibility(ref: React.RefObject<HTMLElement | null>, id: string, onVisible: () => void, margin: string) {
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") { onVisible(); return undefined; }
