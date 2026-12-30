@@ -127,6 +127,18 @@ test("a wrong device clock neither loses nor wins edits", () => {
   assert.equal(fast.fieldUpdatedAt["g:dnsProvider"], now);
 });
 
+test("an edit on top of a stored time ahead of the clock is newer than it", () => {
+  const now = 10_000_000;
+  const stored = { fieldUpdatedAt: { ahead: now + 20_000, past: 9_000_000 } };
+  const stamps = (fieldUpdatedAt, clientNow) => correctClock(stored, { fieldUpdatedAt }, clientNow, now).fieldUpdatedAt;
+  // Also after several edits before one upload, and from a device whose own clock is wrong.
+  assert.deepEqual(stamps({ ahead: now + 20_001 }, now), { ahead: now + 20_001 });
+  assert.deepEqual(stamps({ ahead: now + 20_007 }, now), { ahead: now + 20_001 });
+  assert.deepEqual(stamps({ past: 9_000_001 }, now * 2), { past: 9_000_001 });
+  // Without knowing the stored time it stays an ordinary edit.
+  assert.deepEqual(stamps({ ahead: now - 5 }, now), { ahead: now - 5 });
+});
+
 test("a save without news is recognised, whatever its save time", () => {
   const snapshot = { updatedAt: new Date().toISOString(), payload: { updatedAt: 1, accentColor: "Red", profiles: [{ id: "p1" }] } };
   assert.equal(savesNothingNew(snapshot, { profiles: [{ id: "p1", pin: undefined }], accentColor: "Red", updatedAt: 9, userId: "u" }), true);

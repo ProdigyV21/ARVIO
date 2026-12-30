@@ -255,6 +255,10 @@ function mergeItemChanges(storedPayload, incoming, output, now = Date.now()) {
  * Puts the upload's own change times on the server's clock. A device whose clock is slow would
  * otherwise lose every edit, and one whose clock is fast would win every later one. Times the
  * device merely got back from the account are left alone.
+ *
+ * A device that edits on top of a stored time that is later than its own clock sends that time plus
+ * one. It stays that: put back to now it would lose to the stored value, and every edit of that
+ * field would be dropped until the stored time had passed.
  */
 function correctClock(storedPayload, incoming, clientNow, now = Date.now()) {
   const reported = Number(clientNow);
@@ -264,6 +268,8 @@ function correctClock(storedPayload, incoming, clientNow, now = Date.now()) {
   const fix = (value, storedValue) => {
     const time = Number(value);
     if (!Number.isFinite(time) || !time || time === Number(storedValue)) return value;
+    const before = Math.abs(Number(storedValue)) || 0;
+    if (before && Math.abs(time) > before && (before > now || Math.abs(time) === before + 1)) return Math.sign(time) * (before + 1);
     const corrected = Math.min(Math.abs(time) + skew, now);
     return corrected > 0 ? Math.sign(time) * corrected : value;
   };

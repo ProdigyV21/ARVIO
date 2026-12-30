@@ -214,11 +214,15 @@ function setScopedValue<T>(root: RawPayload, key: string, profileId: string, val
 // under `fieldUpdatedAt` ("g:accentColor", "p:<profileId>:autoPlayNext"). Only the fields this web
 // session actually changed get their timestamp bumped, so the web can't revert a phone's newer
 // change and its own changes are respected by the Android merge.
-function bumpFieldTs(root: RawPayload, key: string, changedAt = Date.now()) {
+// `merged`: the value was built on the stored one, so it is newer whatever time the stored one carries.
+// A stored time ahead of the clock (a device with a wrong clock) is passed too, as the app does;
+// otherwise the server would keep the old value until that time comes.
+function bumpFieldTs(root: RawPayload, key: string, changedAt = Date.now(), merged = false) {
   const map = (root.fieldUpdatedAt && typeof root.fieldUpdatedAt === "object"
     ? root.fieldUpdatedAt
     : {}) as Record<string, number>;
-  map[key] = changedAt;
+  const stored = Number(map[key]) || 0;
+  map[key] = stored >= changedAt && (merged || stored > Date.now()) ? stored + 1 : changedAt;
   root.fieldUpdatedAt = map;
 }
 
@@ -1542,7 +1546,7 @@ export async function saveCloudSettings(
       Object.assign(catalogValues, { [setting]: value });
       if (changed && profileId) {
         setScopedValue(root, field, profileId, value);
-        bumpFieldTs(root, `c:${profileId}:${field}`, changedAt);
+        bumpFieldTs(root, `c:${profileId}:${field}`, changedAt, Boolean(baseline && existing));
       }
     }
     root.catalogs = catalogValues.catalogs;
