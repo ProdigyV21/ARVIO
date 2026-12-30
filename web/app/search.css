@@ -311,3 +311,6 @@
   .search-screen .search-assistant-offer, .search-screen .search-assistant { width: auto; margin-inline: var(--phone-gutter, 14px); }
   .search-assistant .st-assistant { padding: 16px; }
 }
+
+/* Computer layout: the field is in the menu bar, the page starts with its filters. */
+.search-screen.is-pc { padding-top: 96px; }

@@ -1,12 +1,13 @@
 "use client";
 
-import { Info, Pause, Play } from "lucide-react";
+import { Check, Info, Pause, Play, Plus } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "@/lib/i18n";
-import { HERO_ROTATE_MS, heroOverview, type HeroController } from "@/lib/homeHero";
+import { HERO_ROTATE_MS, HERO_THUMBS, heroOverview, type HeroController } from "@/lib/homeHero";
 import { getImdbRating, peekImdbRating } from "@/lib/imdbRatings";
 import { formatRuntime } from "@/lib/mediaFormat";
-import { tmdbSrcSet } from "@/lib/mediaImages";
+import { useAppPick } from "@/lib/store";
+import { tmdbSized, tmdbSrcSet } from "@/lib/mediaImages";
 import { genreNamesFromIds, getCardExtras, peekCardExtras } from "@/lib/tmdb";
 import { useKidsFilter } from "@/lib/useKids";
 import type { CardExtras } from "@/lib/cardExtras";
@@ -34,12 +35,14 @@ const extrasFor = (item: MediaItem | null) => item && item.id > 0 && !item.isHom
  * rotation or a card hover re-renders only this component. Its box is
  * reserved from the first paint (no layout shift when the first title lands).
  */
-export function HomeHero({ controller, fallback, loading = true, onOpen, onPlay }: {
+export function HomeHero({ controller, fallback, loading = true, onOpen, onPlay, pc = false }: {
   controller: HeroController;
   fallback: MediaItem | null;
   loading?: boolean;
   onOpen: (item: MediaItem) => void;
   onPlay: (item: MediaItem) => void;
+  /** Computer layout: a lower billboard with a few titles to pick from. */
+  pc?: boolean;
 }) {
   const translateUi = useTranslation();
   const kids = useKidsFilter();
@@ -51,9 +54,9 @@ export function HomeHero({ controller, fallback, loading = true, onOpen, onPlay 
   const rotating = state.pool.length >= 2 && !state.pinned && !state.paused && !state.holding;
   useEffect(() => {
     if (!rotating) return undefined;
-    const timer = window.setInterval(() => controller.advance(), HERO_ROTATE_MS);
+    const timer = window.setInterval(() => controller.advance(pc ? HERO_THUMBS : undefined), HERO_ROTATE_MS);
     return () => window.clearInterval(timer);
-  }, [rotating, controller, state.preview]);
+  }, [rotating, controller, state.preview, pc]);
 
   const target = state.preview ?? fallback;
   // Swap logo, text and artwork together once the title's extras (logo,
@@ -105,6 +108,12 @@ export function HomeHero({ controller, fallback, loading = true, onOpen, onPlay 
   const paused = state.paused || state.pinned;
   const toggleLabel = paused ? translateUi("Resume slideshow") : translateUi("Pause slideshow");
   if (!item && !loading) return null;
+  const thumbs = pc && showToggle ? state.pool.slice(0, HERO_THUMBS).filter((entry) => kids.allows(entry)) : [];
+  const toggle = showToggle && <button type="button" className="hero-rotation-toggle" onClick={() => controller.togglePaused()}
+    aria-pressed={paused} aria-label={toggleLabel}
+    title={toggleLabel}>
+    {paused ? <Play size={16} fill="currentColor" aria-hidden /> : <Pause size={16} fill="currentColor" aria-hidden />}
+  </button>;
 
   return (
     <section className={`hero home-hero ${item ? "" : "is-empty"}`} aria-roledescription={translateUi("Featured")}
@@ -129,12 +138,10 @@ export function HomeHero({ controller, fallback, loading = true, onOpen, onPlay 
           <p>{heroOverview(item, translateUi("Continue from your ARVIO library."))}</p>
           <div className="hero-actions">
             <button type="button" className="primary" data-autofocus onClick={() => onPlay(item)}><Play size={20} fill="currentColor" aria-hidden /> {translateUi("Play")}</button>
-            <button type="button" className="secondary" onClick={() => onOpen(item)}><Info size={20} aria-hidden /> {translateUi("More Info")}</button>
-            {showToggle && <button type="button" className="hero-rotation-toggle" onClick={() => controller.togglePaused()}
-              aria-pressed={paused} aria-label={toggleLabel}
-              title={toggleLabel}>
-              {paused ? <Play size={16} fill="currentColor" aria-hidden /> : <Pause size={16} fill="currentColor" aria-hidden />}
-            </button>}
+            {pc && <HeroWatchlistButton item={item} />}
+            <button type="button" className={`secondary ${pc ? "is-icon" : ""}`} onClick={() => onOpen(item)} {...(pc ? { title: translateUi("More Info"), "aria-label": translateUi("More Info") } : {})}>
+              <Info size={20} aria-hidden /> {!pc && translateUi("More Info")}</button>
+            {!pc && toggle}
             <AddSourceChip />
           </div>
         </> : <>
@@ -145,6 +152,25 @@ export function HomeHero({ controller, fallback, loading = true, onOpen, onPlay 
           <div className="hero-actions" aria-hidden><span className="hero-skeleton hero-skeleton-button" /><span className="hero-skeleton hero-skeleton-button" /></div>
         </>}
       </div>
+      {thumbs.length > 1 && <div className="hero-thumbs">
+        {toggle}
+        {thumbs.map((entry) => {
+          const current = entry.id === target?.id && entry.mediaType === target.mediaType;
+          return <button key={`${entry.mediaType}-${entry.id}`} type="button" className={`hero-thumb ${current ? "is-current" : ""}`}
+            aria-label={entry.title} title={entry.title} aria-current={current ? "true" : undefined} onClick={() => controller.pin(entry)}>
+            <img src={tmdbSized(entry.backdrop!, 300)} alt="" decoding="async" />
+          </button>;
+        })}
+      </div>}
     </section>
   );
+}
+
+function HeroWatchlistButton({ item }: { item: MediaItem }) {
+  const translateUi = useTranslation();
+  const { watchlist, toggleWatchlist } = useAppPick("watchlist", "toggleWatchlist");
+  const listed = watchlist.some((entry) => entry.mediaType === item.mediaType && entry.id === item.id);
+  return <button type="button" className="secondary" aria-pressed={listed} onClick={() => void toggleWatchlist(item)}>
+    {listed ? <Check size={20} aria-hidden /> : <Plus size={20} aria-hidden />} {translateUi("Watchlist")}
+  </button>;
 }

@@ -12,6 +12,7 @@ import { dedupeReleases } from "@/lib/releaseName";
 import { HOME_ROW_LIMIT, loadCatalog } from "@/lib/tmdb";
 import type { CatalogConfig, Category, MediaItem } from "@/lib/types";
 import { isRankedRow, MediaRail } from "./MediaRail";
+import { usePcHome } from "./PcCard";
 
 // v3: v2 entries were poisoned by collection rails colliding on a cache key
 // that omitted collectionSources (all service rows shared one entry).
@@ -24,7 +25,7 @@ type CatalogRowCache = Record<string, { at: number; category: Category }>;
 
 export type LazyRailOutcome = "loading" | "ready" | "empty" | "error";
 
-export function LazyRail({ catalog, eager = false, posterMode, onOpen, onFocus, onLoaded, onSettled, emptyContent, onViewAll, limit: shownLimit = HOME_ROW_LIMIT, hideKeys, onShown }: {
+export function LazyRail({ catalog, eager = false, posterMode, onOpen, onFocus, onLoaded, onSettled, emptyContent, onViewAll, limit: shownLimit = HOME_ROW_LIMIT, hideKeys, onShown, heading, tabs }: {
   catalog: CatalogConfig;
   eager?: boolean;
   posterMode?: boolean;
@@ -40,7 +41,11 @@ export function LazyRail({ catalog, eager = false, posterMode, onOpen, onFocus, 
   hideKeys?: ReadonlySet<string>;
   /** Reports the titles this row shows, so rows below can skip them. */
   onShown?: (catalogId: string, keys: string[]) => void;
+  /** See MediaRail: the title and tabs of a row that several lists share. */
+  heading?: string;
+  tabs?: ReactNode;
 }) {
+  const pc = usePcHome();
   const { addons, settings, isSeen } = useAppPick("addons", "settings", "isSeen");
   const unseenOnly = hidesWatched(catalog);
   // A row without the titles someone has seen starts from more of them, so it still fills up.
@@ -56,7 +61,7 @@ export function LazyRail({ catalog, eager = false, posterMode, onOpen, onFocus, 
   const [category, setCategory] = useState<Category | null>(() => readCachedCatalog(cacheKey, limit));
   const categoryRef = useRef(category);
   categoryRef.current = category;
-  const effectivePosterMode = catalog.layout === "poster" || category?.layout === "poster" || (posterMode ?? (settings.cardLayoutMode === "poster"));
+  const effectivePosterMode = Boolean(pc) || catalog.layout === "poster" || category?.layout === "poster" || (posterMode ?? (settings.cardLayoutMode === "poster"));
   const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [attempt, setAttempt] = useState(0);
 
@@ -148,17 +153,24 @@ export function LazyRail({ catalog, eager = false, posterMode, onOpen, onFocus, 
     if (shown) shownRef.current?.(catalog.id, shown.items.map(homeItemKey));
   }, [shown, catalog.id]);
 
-  const title = catalog.isPreinstalled ? translateUi(catalog.name) : catalog.name;
+  const title = heading ?? (catalog.isPreinstalled ? translateUi(catalog.name) : catalog.name);
+  // A row with tabs stays when one list is empty, or its other lists would be out of reach.
+  const nothing = emptyContent ?? (tabs ? (
+    <section className="rail rail-error">
+      <div className="rail-head"><h3>{title}</h3>{tabs}</div>
+      <div className="rail-error-body"><p>{translateUi("No matching titles")}</p></div>
+    </section>
+  ) : null);
   // Everything in it has been seen.
-  if (unseenOnly && shown && !shown.items.length) return <>{emptyContent ?? null}</>;
+  if (unseenOnly && shown && !shown.items.length) return <>{nothing}</>;
   if (category && shown) {
-    return <MediaRail category={shown} onOpen={onOpen} onFocus={onFocus} posterMode={effectivePosterMode}
+    return <MediaRail category={shown} onOpen={onOpen} onFocus={onFocus} posterMode={effectivePosterMode} heading={heading} tabs={tabs}
       onViewAll={onViewAll && category.hasMore ? () => onViewAll(catalog, category) : undefined} />;
   }
   if (status === "error") {
     return (
       <section ref={ref} className={`rail rail-error ${effectivePosterMode ? "is-poster" : ""}`} role="group" aria-label={title}>
-        <div className="rail-head"><h3>{title}</h3></div>
+        <div className="rail-head"><h3>{title}</h3>{tabs}</div>
         <div className="rail-error-body">
           <p>{translateUi("This row could not be loaded.")}</p>
           <button type="button" className="secondary rail-retry" onClick={() => { startedRef.current = false; setStatus("idle"); setAttempt((n) => n + 1); }}>
@@ -168,15 +180,16 @@ export function LazyRail({ catalog, eager = false, posterMode, onOpen, onFocus, 
       </section>
     );
   }
-  if (status === "done") return <>{emptyContent ?? null}</>;
+  if (status === "done") return <>{nothing}</>;
 
   return (
-    <section ref={ref} className={`rail rail-skeleton ${effectivePosterMode ? "is-poster" : ""}`} aria-hidden>
+    <section ref={ref} className={`rail rail-skeleton ${effectivePosterMode ? "is-poster" : ""}`} aria-hidden={tabs ? undefined : true}>
       <div className="rail-head">
         <h3>{title}</h3>
+        {tabs}
       </div>
       <div className="rail-strip">
-        {status === "loading" && Array.from({ length: 6 }).map((_, index) => <div key={index} className="card-skeleton" />)}
+        {status === "loading" && Array.from({ length: pc ? 14 : 6 }).map((_, index) => <div key={index} className="card-skeleton" />)}
       </div>
     </section>
   );

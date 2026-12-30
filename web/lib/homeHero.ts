@@ -20,6 +20,8 @@ export type HeroState = {
 
 export const HERO_POOL_LIMIT = 12;
 export const HERO_ROTATE_MS = 8000;
+/** The titles beside the billboard on a computer; there the rotation stays within them. */
+export const HERO_THUMBS = 5;
 
 const itemKey = (item: Pick<MediaItem, "mediaType" | "id">) => `${item.mediaType}-${item.id}`;
 
@@ -55,12 +57,13 @@ export function createHeroController(initial?: Partial<HeroState>) {
     rotating() {
       return state.pool.length >= 2 && !state.pinned && !state.paused && !state.holding;
     },
-    /** One rotation step; a no-op while paused, pinned or held. */
-    advance() {
+    /** One rotation step through the first `limit` titles; a no-op while paused, pinned or held. */
+    advance(limit = HERO_POOL_LIMIT) {
       if (!this.rotating()) return;
-      const current = state.preview ? state.pool.findIndex((item) => itemKey(item) === itemKey(state.preview!)) : -1;
-      index = ((current >= 0 ? current : index) + 1) % state.pool.length;
-      set({ preview: state.pool[index] });
+      const pool = state.pool.slice(0, limit);
+      const current = state.preview ? pool.findIndex((item) => itemKey(item) === itemKey(state.preview!)) : -1;
+      index = ((current >= 0 ? current : index) + 1) % pool.length;
+      set({ preview: pool[index] });
     },
     setHolding(holding: boolean) { set({ holding }); },
     /** The visible pause/resume control. Resuming also releases a pinned card. */

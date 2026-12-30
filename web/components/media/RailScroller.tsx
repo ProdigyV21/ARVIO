@@ -14,11 +14,17 @@ const isRtl = (node: HTMLElement) => getComputedStyle(node).direction === "rtl";
 export function RailScroller({
   children,
   className,
-  ariaLabel
+  ariaLabel,
+  role,
+  fullPages = false
 }: {
   children: ReactNode;
   className: string;
   ariaLabel: string;
+  /** "tablist" for a strip of tabs; it then also carries the label. */
+  role?: "tablist";
+  /** The strip shows whole cards only: an arrow moves exactly one screenful. */
+  fullPages?: boolean;
 }) {
   const translateUi = useTranslation();
   const rtl = useDirection() === "rtl";
@@ -38,8 +44,12 @@ export function RailScroller({
   const scrollByPage = (direction: -1 | 1) => {
     const node = ref.current;
     if (!node) return;
+    const style = getComputedStyle(node);
+    const page = fullPages
+      ? node.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) + (parseFloat(style.columnGap) || 0)
+      : Math.max(220, node.clientWidth * 0.82);
     node.scrollBy({
-      left: towardsEnd(direction * Math.max(220, node.clientWidth * 0.82), isRtl(node)),
+      left: towardsEnd(direction * page, isRtl(node)),
       behavior: "smooth"
     });
   };
@@ -76,7 +86,7 @@ export function RailScroller({
       >
         <ChevronLeft size={24} />
       </button>
-      <div ref={ref} className={className}>
+      <div ref={ref} className={className} role={role} aria-label={role ? ariaLabel : undefined}>
         {children}
       </div>
       <button

@@ -27,7 +27,7 @@ export function CustomCollectionRail({ catalog, folders, onOpen, onCollectionOpe
   </section>;
 }
 
-function CollectionTile({ folder, onOpen }: { folder: CatalogConfig; onOpen: () => void }) {
+export function CollectionTile({ folder, onOpen }: { folder: CatalogConfig; onOpen: () => void }) {
   const [failed, setFailed] = useState(false);
   const artwork = !failed && folder.collectionCoverImageUrl;
   return <button type="button" className={`custom-collection-tile ${String(folder.collectionTileShape).toUpperCase() === "POSTER" ? "is-poster" : ""}`}

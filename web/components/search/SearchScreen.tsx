@@ -4,6 +4,7 @@ import { Check, ChevronDown, History, LoaderCircle, RotateCw, Search, User, X } 
 import { useTranslation } from '@/lib/i18n';
 import { useAppPick } from '@/lib/store';
 import { useKidsFilter } from '@/lib/useKids';
+import { usePcLayout } from '@/lib/pcLayout';
 import { loadStored, saveStored } from '@/lib/storage';
 import { discoverTitlesPage, getPersonDetails, searchTitlesPage, tmdb, mapTmdbItem, type SearchPerson } from '@/lib/tmdb';
 import {
@@ -75,6 +76,8 @@ export function SearchScreen() {
   const { query, setQuery, openDetails, settings, activeProfile } = useAppPick("query", "setQuery", "openDetails", "settings", "activeProfile");
   const kids = useKidsFilter();
   const phone = usePhone();
+  // On a computer the field is in the menu bar (NavSearch).
+  const pc = usePcLayout();
   const assistantOffered = useAssistantOffered();
   const assistant = useSearchAssistant();
   const posterMode = settings.cardLayoutMode === 'poster' || phone;
@@ -90,6 +93,7 @@ export function SearchScreen() {
   const generation = useRef(0);
   const input = useRef<HTMLInputElement>(null);
   const firstChip = useRef<HTMLButtonElement>(null);
+  const focusField = () => (input.current ?? document.querySelector<HTMLInputElement>('[data-nav-search]'))?.focus();
   const searching = Boolean(query.trim());
   const filtered = hasDiscoverFilters(filters) || filters.type !== 'all';
   const showRows = !searching && !filtered;
@@ -119,6 +123,7 @@ export function SearchScreen() {
 
   // "/" focuses the search field (desktop keyboards), unless typing elsewhere.
   useEffect(() => {
+    if (pc) return undefined; // the menu bar's field listens on every page
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
@@ -128,7 +133,23 @@ export function SearchScreen() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [pc]);
+  // What this page does with its own field, for the one in the menu bar.
+  const closeAssistant = useRef(assistant.close);
+  closeAssistant.current = assistant.close;
+  const assistantOpen = useRef(assistant.open);
+  assistantOpen.current = assistant.open;
+  const rememberResults = useRef(() => undefined as void);
+  rememberResults.current = () => { if (results.items.length) remember(query); };
+  useEffect(() => {
+    if (!pc) return undefined;
+    const fromBar = (event: Event) => event.target instanceof HTMLElement && event.target.hasAttribute('data-nav-search');
+    const onInput = (event: Event) => { if (fromBar(event) && assistantOpen.current) closeAssistant.current(); };
+    const onEnter = (event: KeyboardEvent) => { if (event.key === 'Enter' && fromBar(event)) rememberResults.current(); };
+    window.addEventListener('input', onInput);
+    window.addEventListener('keydown', onEnter);
+    return () => { window.removeEventListener('input', onInput); window.removeEventListener('keydown', onEnter); };
+  }, [pc]);
 
   useEffect(() => {
     if (!showRows || discoverRows) return;
@@ -193,7 +214,7 @@ export function SearchScreen() {
     if (patch.type && patch.type !== current.type) next.genre = remapGenreForType(current.genre, patch.type);
     return next;
   });
-  const reset = () => { setFilters(EMPTY_FILTERS); setQuery(''); input.current?.focus(); };
+  const reset = () => { setFilters(EMPTY_FILTERS); setQuery(''); focusField(); };
 
   const visible = { movies: kids.filter(results.movies), shows: kids.filter(results.shows), items: kids.filter(results.items) };
   const decades = useMemo(() => decadeOptions(new Date().getFullYear()), []);
@@ -221,8 +242,8 @@ export function SearchScreen() {
       {value ? <><span className="search-chip-label">{label}:</span> {value}</> : label}<ChevronDown size={16} aria-hidden />
     </button>;
 
-  return <div className={`screen has-search-hero search-screen ${posterMode ? 'poster-results' : ''}`}>
-    <section className="search-hero">
+  return <div className={`screen ${pc ? 'is-pc' : 'has-search-hero'} search-screen ${posterMode ? 'poster-results' : ''}`}>
+    {!pc && <section className="search-hero">
       <span className="search-icon-shell"><Search size={28} aria-hidden /></span>
       <div className="search-field">
         <input ref={input} type="search" value={query} enterKeyHint="search"
@@ -240,7 +261,7 @@ export function SearchScreen() {
           placeholder={translateUi('Search titles and people')} aria-label={translateUi('Search movies, series and people')} />
         {query && <button type="button" className="search-clear" aria-label={translateUi('Clear search')} onClick={() => { setQuery(''); input.current?.focus(); }}><X size={20} /></button>}
       </div>
-    </section>
+    </section>}
 
     {assistant.open ? <SearchAssistant question={assistant.question} onClose={assistant.close} /> : <>
     {assistantOffered && !filtered && <AssistantOffer query={query} onAsk={assistant.ask} />}
@@ -277,7 +298,7 @@ export function SearchScreen() {
     {showRows && recent.length > 0 && <section className="search-recent" aria-label={translateUi('Recent searches')}>
       <h2><History size={18} aria-hidden />{translateUi('Recent searches')}</h2>
       <div className="search-recent-list">
-        {recent.map((entry) => <button key={entry} type="button" className="search-chip" onClick={() => { setQuery(entry); input.current?.focus(); }}>{entry}</button>)}
+        {recent.map((entry) => <button key={entry} type="button" className="search-chip" onClick={() => { setQuery(entry); focusField(); }}>{entry}</button>)}
         <button type="button" className="search-chip search-reset" onClick={clearRecent}>{translateUi('Clear')}</button>
       </div>
     </section>}
