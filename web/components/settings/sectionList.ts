@@ -1,28 +1,41 @@
-// The pages of Settings, in the order of its menu.
-import { Bot, Captions, Cloud, Crown, Database, Info, Languages, Link2, ListVideo, Monitor, Palette, Play, Puzzle, Send, Server, Sparkles, Tv, User } from "lucide-react";
+// The menu of Settings (the same seven entries as the TV app) and the pages in each entry.
+import { Captions, Home, Palette, Play, Puzzle, SlidersHorizontal, User } from "lucide-react";
 import { config, hasResolverConfig } from "@/lib/config";
 import type { SettingsSectionId } from "./settingsIndex";
 
+export const GROUPS = [
+  { id: "accounts", label: "Accounts", icon: User },
+  { id: "sources", label: "Sources", icon: Puzzle },
+  { id: "home", label: "Home", icon: Home },
+  { id: "playback", label: "Playback", icon: Play },
+  { id: "language", label: "Language & Subtitles", icon: Captions },
+  { id: "interface", label: "Interface", icon: Palette },
+  { id: "system", label: "System", icon: SlidersHorizontal },
+] as const;
+
+export type GroupId = (typeof GROUPS)[number]["id"];
+
 export const SECTIONS = [
-  { id: "account", group: "Account", label: "ARVIO account", icon: Cloud },
-  { id: "premium", group: "Account", label: "Premium", icon: Crown },
-  { id: "profiles", group: "Account", label: "Profiles", icon: User },
-  { id: "services", group: "Account", label: "Connected services", icon: Link2 },
-  { id: "playback", group: "Watching", label: "Playback", icon: Play },
-  { id: "language", group: "Watching", label: "Languages", icon: Languages },
-  { id: "subtitles", group: "Watching", label: "Subtitle style", icon: Captions },
-  { id: "ai", group: "Watching", label: "AI subtitles", icon: Bot },
-  { id: "addons", group: "Sources", label: "Addons", icon: Puzzle },
-  { id: "catalogs", group: "Sources", label: "Home rows", icon: ListVideo },
-  { id: "assistant", group: "Sources", label: "Assistant", icon: Sparkles },
-  { id: "tv", group: "Sources", label: "Live TV", icon: Tv },
-  { id: "homeserver", group: "Sources", label: "Home server", icon: Server },
-  { id: "telegram", group: "Sources", label: "Telegram", icon: Send },
-  { id: "metadata", group: "Sources", label: "Metadata and keys", icon: Database },
-  { id: "appearance", group: "Devices", label: "Home and appearance", icon: Palette },
-  { id: "android", group: "Devices", label: "Android and TV", icon: Tv },
-  { id: "browser", group: "Devices", label: "This browser", icon: Monitor },
-  { id: "credits", group: "Devices", label: "About", icon: Info },
+  { id: "account", group: "accounts", label: "ARVIO account" },
+  { id: "premium", group: "accounts", label: "Premium" },
+  { id: "profiles", group: "accounts", label: "Profiles" },
+  { id: "services", group: "accounts", label: "Connected services" },
+  { id: "addons", group: "sources", label: "Addons" },
+  { id: "tv", group: "sources", label: "Live TV" },
+  { id: "homeserver", group: "sources", label: "Home server" },
+  { id: "telegram", group: "sources", label: "Telegram" },
+  { id: "metadata", group: "sources", label: "Metadata and keys" },
+  { id: "catalogs", group: "home", label: "Home rows" },
+  { id: "homestyle", group: "home", label: "Home style" },
+  { id: "assistant", group: "home", label: "Assistant" },
+  { id: "playback", group: "playback", label: "Playback" },
+  { id: "language", group: "language", label: "Languages" },
+  { id: "subtitles", group: "language", label: "Subtitle style" },
+  { id: "ai", group: "language", label: "AI subtitles" },
+  { id: "appearance", group: "interface", label: "Appearance" },
+  { id: "android", group: "system", label: "Android and TV" },
+  { id: "browser", group: "system", label: "This browser" },
+  { id: "credits", group: "system", label: "About" },
 ] as const;
 
 export const VISIBLE_SECTIONS = SECTIONS.filter(section =>
@@ -36,4 +49,9 @@ export function isSection(value: unknown): value is SectionId {
 
 export function labelOf(id: SettingsSectionId) {
   return SECTIONS.find((s) => s.id === id)?.label ?? id;
+}
+
+export function groupOf(id: SettingsSectionId) {
+  const group = SECTIONS.find((s) => s.id === id)?.group;
+  return GROUPS.find((item) => item.id === group) ?? GROUPS[0];
 }

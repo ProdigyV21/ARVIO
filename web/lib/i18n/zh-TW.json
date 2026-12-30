@@ -110,5 +110,6 @@
   "Overview": "簡介",
   "Calendar": "行事曆",
   "{value0} ratings on Trakt": "Trakt 上有 {value0} 個評分",
-  "Translated from {value0}": "譯自{value0}"
+  "Translated from {value0}": "譯自{value0}",
+  "Appearance": "外觀"
 }

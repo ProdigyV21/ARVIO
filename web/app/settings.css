@@ -264,7 +264,8 @@
 /* Settings screen. Scoped to .st-* so the older, layered settings rules in
    globals.css cannot reach it. */
 .st-shell {
-  --st-top: clamp(84px, 10vh, 108px);
+  /* Clear of the top bar, which grows with the window (TopNav publishes where it ends). */
+  --st-top: max(clamp(84px, 10vh, 108px), calc(var(--topnav-bottom, 0px) + 28px));
   --st-card: #101112;
   --st-card-2: #16181a;
   --st-line: rgba(255, 255, 255, 0.08);
@@ -318,11 +319,9 @@
 .st-search input:focus { border-color: var(--st-accent); outline: none; }
 .st-search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--st-muted); display: grid; place-items: center; cursor: pointer; }
 [dir="rtl"] .st-search-clear { left: 6px; right: auto; }
-.st-nav-group + .st-nav-group { margin-top: 14px; }
-.st-nav-heading { margin-top: 0; margin-inline-end: 0; margin-bottom: 6px; margin-inline-start: 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--st-soft); }
 .st-nav-item {
   display: flex; align-items: center; gap: 12px; width: 100%;
-  min-height: 36px; padding: 7px 12px; border: 0; border-radius: 10px;
+  min-height: 44px; padding: 8px 12px; border: 0; border-radius: 10px;
   background: transparent; color: var(--st-muted); font: inherit; font-size: 14.5px; font-weight: 560;
   text-align: start; cursor: pointer; transition: background 0.15s, color 0.15s;
 }
@@ -355,12 +354,21 @@ html.kbd-nav .st-shell .st-nav-item:focus {
 html.is-tv .st-shell .st-nav-item:focus { box-shadow: 0 0 0 3px var(--st-accent) inset; transform: none; }
 .st-nav-item:focus:not(:focus-visible) { outline: none; }
 .st-nav-item .st-nav-label { flex: 1; min-width: 0; }
+.st-nav-item .st-nav-label small { display: none; }
 .st-nav-item .st-nav-summary { display: none; }
 .st-nav-chevron { display: none; }
 
 /* ---------- content column ---------- */
 .st-main { min-width: 0; }
 .st-back { display: none; }
+/* The pages of one menu entry. */
+.st-pages { display: flex; gap: 4px; margin: 0 -3px 22px; padding: 3px; overflow-x: auto; scrollbar-width: none; }
+.st-pages::-webkit-scrollbar { display: none; }
+.st-pages button { flex: 0 0 auto; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--st-muted); font: inherit; font-size: 14.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.st-pages button.is-active { background: rgba(255, 255, 255, 0.1); color: var(--st-text); }
+@media (hover: hover) and (pointer: fine) {
+  .st-pages button:hover { color: var(--st-text); }
+}
 .st-section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 4px 0 20px; }
 .st-section-head h2 { margin: 0; font-size: 24px; font-weight: 740; letter-spacing: -0.015em; }
 .st-section-head p { margin: 6px 0 0; color: var(--st-muted); font-size: 14px; line-height: 1.5; max-width: 680px; }
@@ -584,14 +592,14 @@ html.is-tv .st-shell .st-nav-item:focus { box-shadow: 0 0 0 3px var(--st-accent)
   .st-shell.is-searching .st-nav { display: none; }
 }
 @media (max-width: 760px) {
-  .st-nav-group { background: var(--st-card); border: 1px solid var(--st-line); border-radius: var(--st-radius); overflow: hidden; }
-  .st-nav-heading { margin: 0; padding: 14px 16px 6px; }
+  .st-nav { background: var(--st-card); border: 1px solid var(--st-line); border-radius: var(--st-radius); overflow: hidden; }
   .st-nav-item { border-radius: 0; min-height: 56px; padding: 10px 16px; color: var(--st-text); font-size: 15.5px; }
   .st-nav-item + .st-nav-item { border-top: 1px solid var(--st-line); }
   .st-nav-item.is-active { background: transparent; box-shadow: none; font-weight: 560; }
   .st-nav-item.is-active::before { display: none; }
   .st-nav-item.is-active svg { color: inherit; opacity: 0.85; }
-  .st-nav-item .st-nav-summary { display: block; color: var(--st-soft); font-size: 13px; font-weight: 500; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-nav-item .st-nav-label small { display: block; margin-top: 3px; color: var(--st-muted); font-size: 13px; font-weight: 450; line-height: 1.35; }
+  .st-nav-item .st-nav-summary { display: block; color: var(--st-warn); font-size: 13px; font-weight: 500; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .st-nav-chevron { display: block; color: var(--st-soft); }
   .st-back { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; margin-inline-end: 0; margin-bottom: 8px; margin-inline-start: -6px; height: 36px; padding-top: 0; padding-inline-end: 10px; padding-bottom: 0; padding-inline-start: 4px; border: 0; background: transparent; color: var(--st-text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
   .st-section-head { flex-direction: column; gap: 14px; }

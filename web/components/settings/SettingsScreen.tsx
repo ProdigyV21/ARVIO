@@ -8,10 +8,6 @@ import { ChevronLeft, ChevronRight, Cloud, Search, X } from "lucide-react";
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { config } from "@/lib/config";
-import { stalkerPortalsOf } from "@/lib/stalkerPortals";
-import { trackLanguageName } from "@/lib/languages";
-import { useEntitlement } from "@/lib/entitlementContext";
-import { premiumAiOffered } from "@/lib/premiumAi";
 import { useAppPick } from "@/lib/store";
 import { clearSourceSettingsRequest, requestedSetting, requestedSourceSettings, SOURCE_SETTINGS_EVENT } from "@/lib/sourceSetup";
 import { SETTINGS_INDEX, type SettingsSectionId } from "./settingsIndex";
@@ -19,13 +15,12 @@ import { AccountSection, PremiumSection, ProfilesSection, ServicesSection } from
 import { AiSubtitlesSection, LanguageSection, PlaybackSection, SubtitlesSection } from "./sections/Watching";
 import { AddonsSection, CatalogsSection, HomeServerSection, LiveTvSection, MetadataSection } from "./sections/Sources";
 import { TelegramSection } from "./sections/Telegram";
-import { AndroidTvSection, AppearanceSection, BrowserSection } from "./sections/Devices";
+import { AndroidTvSection, AppearanceSection, BrowserSection, HomeStyleSection } from "./sections/Devices";
 import { AboutSection } from "./sections/About";
 import { AssistantSection } from "./sections/Assistant";
-import { VISIBLE_SECTIONS, isSection, labelOf, type SectionId } from "./sectionList";
+import { GROUPS, VISIBLE_SECTIONS, groupOf, isSection, labelOf, type GroupId, type SectionId } from "./sectionList";
 import { ScopeBadge } from "./ui";
 
-const GROUPS = ["Account", "Watching", "Sources", "Devices"] as const;
 const PHONE = "(max-width: 760px)";
 
 function isPhone() {
@@ -44,27 +39,11 @@ function reveal(settingId: string) {
   return true;
 }
 
-/** One-line current value shown next to a section on phones. */
-function useSummaries(): Partial<Record<SectionId, string>> {
+/** Shown next to a menu entry on phones when something in it needs attention. */
+function useSummaries(): Partial<Record<GroupId, string>> {
   const translateUi = useTranslation();
-  const { auth, settings, addons, traktConnected, traktReconnect, simklConnected, mdblistConnected, activeProfile } = useAppPick("auth", "settings", "addons", "traktConnected", "traktReconnect", "simklConnected", "mdblistConnected", "activeProfile");
-  const entitlement = useEntitlement();
-  return useMemo(() => {
-    const services = [traktConnected && "Trakt", simklConnected && "Simkl", mdblistConnected && "MDBList"].filter(Boolean).join(", ");
-    const subtitle = trackLanguageName(settings.defaultSubtitle);
-    const tvCount = settings.iptvPlaylists.length + stalkerPortalsOf(settings).length;
-    return {
-      account: auth?.email ?? translateUi(config.selfHosted ? "This browser" : "Not signed in"),
-      premium: !auth ? undefined : entitlement?.entitled ? translateUi("Active") : translateUi("Not a member"),
-      profiles: activeProfile?.name,
-      services: traktReconnect ? translateUi("Reconnect Trakt") : services || translateUi("None"),
-      language: subtitle ? `${translateUi("Subtitles")}: ${subtitle}` : undefined,
-      ai: settings.aiSubtitlesEnabled ? `${translateUi("On")} · ${settings.aiPremium && premiumAiOffered() ? "Premium" : settings.aiSubtitleModel === "gemini" ? "Gemini" : "Groq"}` : translateUi("Off"),
-      addons: String(addons.length),
-      tv: tvCount ? String(tvCount) : undefined,
-      homeserver: settings.homeServers.length ? String(settings.homeServers.length) : undefined,
-    };
-  }, [translateUi, auth, settings, addons.length, traktConnected, traktReconnect, simklConnected, mdblistConnected, activeProfile, entitlement]);
+  const { traktReconnect } = useAppPick("traktReconnect");
+  return traktReconnect ? { accounts: translateUi("Reconnect Trakt") } : {};
 }
 
 export function SettingsScreen() {
@@ -81,6 +60,7 @@ export function SettingsScreen() {
   const [searchLocked, setSearchLocked] = useState(true);
   const pushedHistory = useRef(false);
   const mainRef = useRef<HTMLDivElement>(null);
+  const pagesRef = useRef<HTMLElement>(null);
   const summaries = useSummaries();
 
   const open = useCallback((id: string, settingId?: string) => {
@@ -139,7 +119,15 @@ export function SettingsScreen() {
     }).slice(0, 40);
   }, [query, translateUi, sections]);
 
+  // Narrow screens: the open page's tab stays in view in its scrolling row.
+  useEffect(() => {
+    const row = pagesRef.current;
+    const tab = row?.querySelector<HTMLElement>(".is-active");
+    if (row && tab) row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: "instant" });
+  }, [section, detail, results]);
+
   const active = sections.find((s) => s.id === section) ?? sections[0];
+  const pages = sections.filter((s) => s.group === active.group);
   const sync = !auth ? { tone: "", text: config.selfHosted ? "Saved in this browser" : "Not signed in — changes stay in this browser" }
     : settingsSyncState === "saved" ? { tone: "is-saved", text: "Synced with your ARVIO apps" }
     : settingsSyncState === "pending" ? { tone: "is-pending", text: "Saving…" }
@@ -165,25 +153,20 @@ export function SettingsScreen() {
         </div>
         <nav className="st-nav">
           {GROUPS.map((group) => {
-            const items = sections.filter((s) => s.group === group);
+            const items = sections.filter((s) => s.group === group.id);
             if (!items.length) return null;
+            const Icon = group.icon;
+            const current = active.group === group.id && !results;
+            const summary = summaries[group.id];
             return (
-              <div className="st-nav-group" key={group} role="group" aria-label={translateUi(group)}>
-                <p className="st-nav-heading">{translateUi(group)}</p>
-                {items.map((s) => {
-                  const Icon = s.icon;
-                  const summary = summaries[s.id];
-                  return (
-                    <button type="button" key={s.id} className={`st-nav-item ${section === s.id && !results ? "is-active" : ""}`}
-                      aria-current={section === s.id && !results ? "page" : undefined} onClick={() => open(s.id)}>
-                      <Icon size={18} aria-hidden="true" />
-                      <span className="st-nav-label">{translateUi(s.label)}</span>
-                      {summary && <span className="st-nav-summary">{summary}</span>}
-                      <ChevronRight size={16} className="st-nav-chevron" aria-hidden="true" />
-                    </button>
-                  );
-                })}
-              </div>
+              <button type="button" key={group.id} className={`st-nav-item ${current ? "is-active" : ""}`}
+                aria-current={current ? "page" : undefined} onClick={() => open(items[0].id)}>
+                <Icon size={18} aria-hidden="true" />
+                <span className="st-nav-label">{translateUi(group.label)}
+                  {items.length > 1 && <small>{items.map((item) => translateUi(item.label)).join(", ")}</small>}</span>
+                {summary && <span className="st-nav-summary">{summary}</span>}
+                <ChevronRight size={16} className="st-nav-chevron" aria-hidden="true" />
+              </button>
             );
           })}
         </nav>
@@ -212,7 +195,7 @@ export function SettingsScreen() {
                     <button type="button" className="st-result" key={`${entry.section}:${entry.id ?? entry.label}`} onClick={() => open(entry.section, entry.id)}>
                       <span>
                         <strong>{translateUi(entry.label)}</strong>
-                        <small>{translateUi(labelOf(entry.section))}</small>
+                        <small>{[...new Set([translateUi(groupOf(entry.section).label), translateUi(labelOf(entry.section))])].join(" › ")}</small>
                       </span>
                       {entry.scope && <ScopeBadge scope={entry.scope} />}
                     </button>
@@ -224,6 +207,14 @@ export function SettingsScreen() {
         ) : (
           <>
             <button type="button" className="st-back" onClick={closeDetail}><ChevronLeft size={20} /> {translateUi("Settings")}</button>
+            {pages.length > 1 && (
+              <nav className="st-pages" aria-label={translateUi(groupOf(active.id).label)} ref={pagesRef}>
+                {pages.map((page) => (
+                  <button type="button" key={page.id} className={page.id === active.id ? "is-active" : ""}
+                    aria-current={page.id === active.id ? "page" : undefined} onClick={() => open(page.id)}>{translateUi(page.label)}</button>
+                ))}
+              </nav>
+            )}
             <SettingsSectionBoundary section={active.id}>
               <SectionBody section={active.id} open={open} />
             </SettingsSectionBoundary>
@@ -284,6 +275,7 @@ function SectionBody({ section, open }: { section: SectionId; open: (id: string,
     case "telegram":
       return config.telegramEnabled ? <TelegramSection /> : null;
     case "metadata": return <MetadataSection />;
+    case "homestyle": return <HomeStyleSection />;
     case "appearance": return <AppearanceSection />;
     case "android": return <AndroidTvSection />;
     case "browser": return <BrowserSection />;

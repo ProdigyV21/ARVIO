@@ -11,13 +11,15 @@ export function formatRuntime(minutesRaw?: string | number | null): string {
   return h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
 }
 
-export function formatReleaseDate(raw?: string | null, language?: string): string {
+/** Date under a card: the year, or the day for a title that is still to come ("1 Mar", "1 Mar 2028"). */
+export function formatCardDate(raw?: string | null, language?: string, now = new Date()): string {
   if (!raw) return "";
   const date = new Date(`${raw}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return raw.slice(0, 4);
+  if (Number.isNaN(date.getTime()) || date <= now) return raw.slice(0, 4);
+  const sameYear = date.getFullYear() === now.getFullYear();
   try {
-    return new Intl.DateTimeFormat(language, { day: "numeric", month: "short", year: "numeric" }).format(date);
+    return new Intl.DateTimeFormat(language, { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) }).format(date);
   } catch {
-    return raw;
+    return raw.slice(0, 4);
   }
 }

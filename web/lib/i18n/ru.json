@@ -16,5 +16,6 @@
   "Full time": "Матч окончен",
   "This channel has no playable stream right now.": "У этого канала сейчас нет доступного для воспроизведения потока.",
   "{value0} ratings on Trakt": "Оценок на Trakt: {value0}",
-  "Translated from {value0}": "Язык оригинала: {value0}"
+  "Translated from {value0}": "Язык оригинала: {value0}",
+  "Appearance": "Внешний вид"
 }

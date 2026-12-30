@@ -127,9 +127,8 @@ test('settings navigation and direct render hide Telegram only in disabled build
   const settings = source('components/settings/SettingsScreen.tsx');
   const declarations = source('components/settings/sectionList.ts').match(/const SECTIONS = [\s\S]*?const VISIBLE_SECTIONS = [^;]+;/)?.[0].replace('export const VISIBLE', 'const VISIBLE');
   assert.ok(declarations);
-  const icons = ['Cloud','Crown','User','Link2','Play','Languages','Captions','Bot','Puzzle','ListVideo','Sparkles','Tv','Server','Send','Database','Palette','Monitor','Info'];
   for (const enabled of [true, false]) {
-    const context = { config: { telegramEnabled: enabled }, hasResolverConfig: () => true, module: { exports: null }, ...Object.fromEntries(icons.map(name => [name, {}])) };
+    const context = { config: { telegramEnabled: enabled }, hasResolverConfig: () => true, module: { exports: null } };
     const js = ts.transpileModule(declarations + '\nmodule.exports = VISIBLE_SECTIONS.map(section => section.id);', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
     vm.runInNewContext(js, context);
     assert.equal(context.module.exports.includes('telegram'), enabled);
@@ -137,7 +136,7 @@ test('settings navigation and direct render hide Telegram only in disabled build
   }
   assert.doesNotMatch(settings, /[^_]SECTIONS\.(map|filter)\(\(s\)/, 'navigation and search must use the filtered list');
   assert.match(settings, /const sections = useMemo\(\(\) => VISIBLE_SECTIONS\.filter\(/);
-  assert.match(settings, /const items = sections\.filter\(\(s\) => s\.group === group\)/);
+  assert.match(settings, /const items = sections\.filter\(\(s\) => s\.group === group\.id\)/);
   assert.match(settings, /case "telegram":\s*return config\.telegramEnabled \? <TelegramSection \/> : null/);
   const telegram = source('components/settings/sections/Telegram.tsx');
   assert.match(telegram, /useEffect\(\(\) => \{\s*if \(!config\.telegramEnabled\) return;\s*let unsub/);
