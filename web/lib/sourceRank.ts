@@ -203,17 +203,29 @@ function methodTier(stream: StreamSource, planOf: PlanOf): number {
 }
 
 /**
+ * Sorted lowest first, with each source's scores worked out once. A sort compares a
+ * source with many others, and with hundreds of sources that took a second.
+ */
+function sortedByScores(streams: StreamSource[], scores: (stream: StreamSource) => number[]) {
+  return streams.map((stream) => ({ stream, keys: scores(stream) }))
+    .sort((a, b) => {
+      for (let i = 0; i < a.keys.length; i++) if (a.keys[i] !== b.keys[i]) return a.keys[i] - b.keys[i];
+      return 0;
+    })
+    .map((entry) => entry.stream);
+}
+
+/**
  * Best-first order for playing in THIS browser: sources that play as they are
  * with audio this browser is known to decode, then direct files with unnamed
  * audio, then in-browser conversion, then disc releases with unnamed audio,
  * then provider conversion (see browserPlaybackTier); quality and
  * debrid preference decide within each method. Autoplay, the details source
- * picker and the in-player source list all use this one comparator, so "the
- * next source" means the same thing everywhere.
+ * picker and the in-player source list all use this one order, so "the next
+ * source" means the same thing everywhere. `first` goes before it (lowest first).
  */
-export function compareForBrowser(a: StreamSource, b: StreamSource, planOf: PlanOf = playbackPlan) {
-  return browserPlaybackTier(a, planOf) - browserPlaybackTier(b, planOf)
-    || sourcePickerScore(b, "browser") - sourcePickerScore(a, "browser");
+export function sortForBrowser(streams: StreamSource[], planOf: PlanOf = playbackPlan, first: (stream: StreamSource) => number = () => 0) {
+  return sortedByScores(streams, (stream) => [first(stream), browserPlaybackTier(stream, planOf), -sourcePickerScore(stream, "browser")]);
 }
 
 export type PlaybackGroups = {
@@ -231,9 +243,7 @@ export function groupSourcesForPlayback(streams: StreamSource[], planOf: PlanOf 
     if (stream.url && planOf(stream).route === "here") here.push(stream);
     else external.push(stream);
   }
-  here.sort((a, b) => compareForBrowser(a, b, planOf));
-  external.sort((a, b) => sourcePickerScore(b, "external") - sourcePickerScore(a, "external"));
-  return { here, external };
+  return { here: sortForBrowser(here, planOf), external: sortedByScores(external, (stream) => [-sourcePickerScore(stream, "external")]) };
 }
 
 /** The combined order (plays-here group first) used by every source list. */
