@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { teamQuery, pickTeam, getBadges, fetchTeam, teamKey } = require('../netlify/functions/_sports-team');
+const { teamQuery, pickTeam, getBadges, fetchTeam, teamRefresh, teamKey } = require('../netlify/functions/_sports-team');
 const { createHandler } = require('../netlify/functions/_sports-metadata');
 const now = Date.parse('2026-11-29T10:00:00Z');
 function store() {
@@ -99,4 +99,45 @@ test('handler: team and badges endpoints validate input', async () => {
   const badges = await handler({ httpMethod: 'GET', queryStringParameters: { badges: 'Nobody|FOOTBALL~Ajax' } });
   assert.equal(badges.statusCode, 200);
   assert.deepEqual(JSON.parse(badges.body).badges, { Nobody: null, Ajax: null });
+});
+
+test('a team page refreshes every quarter of an hour, and every five minutes around its own game', () => {
+  const page = { found: true, partial: false, updatedAt: now, next: [{ startsAt: now + 3600_000 }], last: [{ startsAt: now - 86_400_000 }] };
+  assert.equal(teamRefresh(page), 15 * 60_000);
+  assert.equal(teamRefresh({ ...page, next: [{ startsAt: now - 3600_000 }] }), 5 * 60_000, 'being played');
+  assert.equal(teamRefresh({ ...page, last: [{ startsAt: now - 3 * 3600_000 }] }), 5 * 60_000, 'just finished');
+  assert.equal(teamRefresh({ ...page, partial: true }), 5 * 60_000, 'a missing part is asked again soon');
+  assert.equal(teamRefresh({ found: false, updatedAt: now }), 3600_000);
+});
+
+test('handler: a viewer sees the new league table within twenty minutes, on the team page and on a finished game', async () => {
+  const shared = store();
+  let points = '27', clock = now, upstream = 0;
+  const fetcher = async url => {
+    upstream++;
+    if (url.includes('searchteams.php')) return respond({ teams: [{ idTeam: '10', strTeam: 'Alpha', strSport: 'Soccer', idLeague: '4328' }] });
+    if (url.includes('lookupevent.php')) return respond({ events: [{ idEvent: '5', strHomeTeam: 'Alpha', strAwayTeam: 'Beta', idHomeTeam: '10', idAwayTeam: '11',
+      idLeague: '4328', strSeason: '2026-2027', strStatus: 'FT', dateEvent: '2026-11-29' }] });
+    if (url.includes('lookupleague.php')) return respond({ leagues: [{ strCurrentSeason: '2026-2027' }] });
+    if (url.includes('lookuptable.php')) return respond({ table: [{ intRank: '1', idTeam: '10', strTeam: 'Alpha', intPoints: points }] });
+    return respond({ events: null, results: null, event: null });
+  };
+  const handler = createHandler(async () => ({ store: shared, apiKey: 'k', now: clock, fetcher }));
+  const read = async query => {
+    const response = await handler({ httpMethod: 'GET', queryStringParameters: query });
+    const edge = Number(response.headers['cache-control'].match(/s-maxage=(\d+)/)[1]);
+    assert.ok(edge <= 300, 'the CDN adds at most five minutes');
+    return JSON.parse(response.body).standings[0].points;
+  };
+  for (const query of [{ team: 'FOOTBALL~Alpha' }, { game: '5' }]) {
+    points = '27'; clock = now;
+    assert.equal(await read(query), 27);
+    points = '30';
+    const before = upstream;
+    clock = now + 4 * 60_000;
+    assert.equal(await read(query), 27);
+    assert.equal(upstream, before, 'viewers in between cost no upstream request');
+    clock = now + 15 * 60_000 + 1;
+    assert.equal(await read(query), 30);
+  }
 });

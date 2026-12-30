@@ -143,13 +143,25 @@ function teamGame(row, teamId, badges) {
   };
 }
 
+/**
+ * How long a team page is kept. Tables move all match day, so a quarter of an
+ * hour; five minutes from this team's kick-off until its result has settled, or
+ * when a part of the page could not be loaded.
+ */
+function teamRefresh(page) {
+  if (!page.found) return 3600_000;
+  const playing = [...page.next, ...page.last].some(game => game.startsAt <= page.updatedAt && page.updatedAt - game.startsAt < 6 * 3600_000);
+  return page.partial || playing ? 5 * 60_000 : 15 * 60_000;
+}
+
 async function fetchTeam({ fetcher, apiKey, now }, query) {
   const team = await searchTeam({ fetcher, apiKey }, query);
   if (!team) return { version: 1, updatedAt: now, found: false, name: query.name };
   const base = `https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(apiKey)}`;
   const id = String(team.idTeam);
   const leagueId = /^\d+$/.test(String(team.idLeague)) ? String(team.idLeague) : null;
-  const optional = promise => promise.catch(() => null);
+  let partial = false;
+  const optional = promise => promise.catch(() => { partial = true; return null; });
   const [next, last, league] = await Promise.all([
     optional(json(fetcher, `${base}/eventsnext.php?id=${id}`)),
     optional(json(fetcher, `${base}/eventslast.php?id=${id}`)),
@@ -181,11 +193,11 @@ async function fetchTeam({ fetcher, apiKey, now }, query) {
       .sort((a, b) => past ? b.startsAt - a.startsAt : a.startsAt - b.startsAt).slice(0, 5);
   };
   return {
-    version: 1, updatedAt: now, found: true, id, name: text(team.strTeam) || query.name, badge: ownBadge,
+    version: 1, updatedAt: now, found: true, partial, id, name: text(team.strTeam) || query.name, badge: ownBadge,
     sport: text(team.strSport), country: text(team.strCountry), league: text(team.strLeague) || text(leagueRow?.strLeague),
     season, standingsTitle: standings.length ? text(leagueRow?.strLeague) || text(team.strLeague) : null,
     standings, next: games(next?.events, false), last: games(last?.results, true),
   };
 }
 
-module.exports = { SPORTS, teamKey, teamQuery, pickTeam, getBadges, fetchTeam, teamGame };
+module.exports = { SPORTS, teamKey, teamQuery, pickTeam, getBadges, fetchTeam, teamRefresh, teamGame };
