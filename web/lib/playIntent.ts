@@ -34,3 +34,9 @@ export function takePlayOnOpen(item: Pick<MediaItem, "mediaType" | "id">, now = 
 export function clearPlayOnOpen() {
   pending = null;
 }
+
+/** Play on a card or the billboard (Android billboard Play): opens the title, whose page then starts playback through its automatic source choice. */
+export function openAndPlay(item: MediaItem, open: (item: MediaItem) => unknown) {
+  if (item.id > 0) requestPlayOnOpen(item);
+  void open(item);
+}

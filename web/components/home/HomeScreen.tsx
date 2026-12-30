@@ -17,13 +17,13 @@ import { createHeroController } from "@/lib/homeHero";
 import { HOME_WATCHLIST_ROW_ID, homeItemKey, trimRepeatedTitles, withHomeWatchlistRow } from "@/lib/homeRows";
 import { activeTab, isCollectionRail, pcHomeRows } from "@/lib/pcHomeRows";
 import { usePcLayout } from "@/lib/pcLayout";
-import { requestPlayOnOpen } from "@/lib/playIntent";
+import { openAndPlay } from "@/lib/playIntent";
 import { useAppPick } from "@/lib/store";
 import { useKidsFilter } from "@/lib/useKids";
 import { LazyRail, type LazyRailOutcome } from "@/components/media/LazyRail";
 import { CustomCollectionRail } from "@/components/media/CustomCollectionRail";
 import { MediaRail } from "@/components/media/MediaRail";
-import { PcHomeProvider } from "@/components/media/PcCard";
+import { PcHomeProvider, usePcCards } from "@/components/media/PcCard";
 import { CategoryViewAll } from "@/components/media/CategoryViewAll";
 import { FavoriteTvRail } from "@/components/media/FavoriteTvRail";
 import { FAVORITE_TV_CATALOG_ID } from "@/lib/favoriteTv";
@@ -139,13 +139,8 @@ export function HomeScreen({ onCollectionOpenChange }: { onCollectionOpenChange?
       return next;
     });
   }, []);
-  const playFromHero = useCallback((item: MediaItem) => {
-    // Android billboard Play: open the title with play intent; details starts
-    // playback through its automatic source choice (see DetailsView).
-    if (item.id > 0) requestPlayOnOpen(item);
-    void openDetails(item);
-  }, [openDetails]);
-  const pcHome = useMemo(() => pc ? { onPlay: playFromHero } : null, [pc, playFromHero]);
+  const playFromHero = useCallback((item: MediaItem) => openAndPlay(item, openDetails), [openDetails]);
+  const pcHome = usePcCards(openDetails);
   // With a mouse the billboard stays put; its own thumbnails pick a title.
   const onRowFocus = pc ? undefined : onCardFocus;
 
@@ -259,7 +254,7 @@ export function HomeScreen({ onCollectionOpenChange }: { onCollectionOpenChange?
     <PcHomeProvider value={pcHome}>
     {/* has-hero mirrors the CSS :has(.hero) padding rule for TV browsers whose
         engines predate :has() support (Tizen/webOS). */}
-    <div className={`screen ${heroRendered ? "has-hero " : ""}home-screen ${pc ? "pc-home" : ""}`} data-home-ready={heroLoading ? undefined : ""}>
+    <div className={`screen ${heroRendered ? "has-hero " : ""}home-screen ${pc ? "pc-home pc-rows" : ""}`} data-home-ready={heroLoading ? undefined : ""}>
       <HomeHero controller={hero} fallback={hasHeroFallback ? fallbackHero : null}
         loading={heroLoading} onOpen={openDetails} onPlay={playFromHero} pc={pc} />
       {dedupedCategories.map((category) => {

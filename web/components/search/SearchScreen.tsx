@@ -14,6 +14,7 @@ import {
 import type { Category, MediaItem } from '@/lib/types';
 import { AssistantOffer, SearchAssistant, useAssistantOffered, useSearchAssistant } from '@/components/assistant/SearchAssistant';
 import { MediaCard } from '@/components/media/MediaCard';
+import { PcCard, PcHomeProvider, usePcCards } from '@/components/media/PcCard';
 import { MediaRail } from '@/components/media/MediaRail';
 import '@/app/search.css';
 
@@ -80,7 +81,7 @@ export function SearchScreen() {
   const pc = usePcLayout();
   const assistantOffered = useAssistantOffered();
   const assistant = useSearchAssistant();
-  const posterMode = settings.cardLayoutMode === 'poster' || phone;
+  const posterMode = pc || settings.cardLayoutMode === 'poster' || phone;
   const [filters, setFilters] = useState<DiscoverFilters>(readFilters);
   const [results, setResults] = useState<Results>(EMPTY_RESULTS);
   const [page, setPage] = useState(1);
@@ -209,6 +210,7 @@ export function SearchScreen() {
     if (searching) remember(query);
     void openDetails(item);
   };
+  const pcCards = usePcCards(open);
   const update = (patch: Partial<DiscoverFilters>) => setFilters((current) => {
     const next = { ...current, ...patch };
     if (patch.type && patch.type !== current.type) next.genre = remapGenreForType(current.genre, patch.type);
@@ -229,10 +231,13 @@ export function SearchScreen() {
     : id === 'search_popular_tv' ? translateUi('Popular series') : id === 'search_top_movies' ? translateUi('Top rated movies') : fallback;
   const count = results.total;
 
-  const grid = (items: MediaItem[]) => <div className={`search-grid ${posterMode ? 'is-poster' : ''}`}>
-    {items.map((item) => <MediaCard key={`${item.mediaType}:${item.id}`} item={item} onOpen={open} posterMode={posterMode} />)}
+  const grid = (items: MediaItem[]) => <div className={`search-grid ${posterMode ? 'is-poster' : ''} ${pc ? 'pc-grid' : ''}`}>
+    {items.map((item) => {
+      const card = <MediaCard key={`${item.mediaType}:${item.id}`} item={item} onOpen={open} posterMode={posterMode} />;
+      return pc ? <PcCard key={`${item.mediaType}:${item.id}`} item={item}>{card}</PcCard> : card;
+    })}
   </div>;
-  const skeleton = <div className={`search-grid ${posterMode ? 'is-poster' : ''}`} aria-hidden>
+  const skeleton = <div className={`search-grid ${posterMode ? 'is-poster' : ''} ${pc ? 'pc-grid' : ''}`} aria-hidden>
     {Array.from({ length: phone ? 9 : 12 }).map((_, index) => <div key={index} className="search-skeleton-card"><span /><i /><i /></div>)}
   </div>;
 
@@ -242,7 +247,7 @@ export function SearchScreen() {
       {value ? <><span className="search-chip-label">{label}:</span> {value}</> : label}<ChevronDown size={16} aria-hidden />
     </button>;
 
-  return <div className={`screen ${pc ? 'is-pc' : 'has-search-hero'} search-screen ${posterMode ? 'poster-results' : ''}`}>
+  return <PcHomeProvider value={pcCards}><div className={`screen ${pc ? 'is-pc' : 'has-search-hero'} search-screen ${posterMode ? 'poster-results' : ''}`}>
     {!pc && <section className="search-hero">
       <span className="search-icon-shell"><Search size={28} aria-hidden /></span>
       <div className="search-field">
@@ -303,7 +308,7 @@ export function SearchScreen() {
       </div>
     </section>}
 
-    {showRows ? <div className="search-discover-rows">
+    {showRows ? <div className={`search-discover-rows ${pc ? 'pc-rows' : ''}`}>
       {discoverRows === null ? skeleton : discoverRows.map((row) => <MediaRail key={row.id} category={{ ...row, title: rowTitle(row.id, row.title) }} onOpen={open} />)}
     </div> : <>
       <div className="search-results-head">
@@ -336,7 +341,7 @@ export function SearchScreen() {
         : results.hasMore && !error && <button className="secondary" onClick={() => void loadMore()}>{translateUi('Load more')}</button>}</div>
     </>}
     </>}
-  </div>;
+  </div></PcHomeProvider>;
 }
 
 /**

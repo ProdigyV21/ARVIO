@@ -479,20 +479,22 @@
 /* ---- Computer layout (lib/pcLayout.ts) ----------------------------------
    A lower billboard with titles to pick from, rows of posters that fit the
    window exactly, buttons under the mouse, and one block for all collections.
-   Everything is scoped to .pc-home: phones, tablets and TVs never see it. */
-.home-screen.pc-home {
+   Everything is scoped to .pc-home, .pc-rows and .pc-grid: phones, tablets and TVs never see it. */
+.home-screen.pc-home { padding-bottom: 56px; }
+/* Rows (.pc-rows) and full pages (.pc-grid) of posters: Home, Search, collections and "View all" share their sizes. */
+.pc-rows,
+.pc-grid {
   --pc-pad: clamp(20px, 2.8vw, 56px);
   --pc-gap: 16px;
   --pc-posters: 6;
   --pc-wide: 4;
-  padding-bottom: 56px;
 }
-@media (min-width: 1200px) { .home-screen.pc-home { --pc-posters: 7; } }
-@media (min-width: 1360px) { .home-screen.pc-home { --pc-posters: 8; --pc-wide: 5; } }
-@media (min-width: 1680px) { .home-screen.pc-home { --pc-posters: 9; --pc-wide: 6; --pc-gap: 18px; } }
-@media (min-width: 1900px) { .home-screen.pc-home { --pc-posters: 10; } }
-@media (min-width: 2300px) { .home-screen.pc-home { --pc-posters: 12; --pc-wide: 7; } }
-@media (min-width: 3000px) { .home-screen.pc-home { --pc-posters: 15; --pc-wide: 9; } }
+@media (min-width: 1200px) { .pc-rows, .pc-grid { --pc-posters: 7; } }
+@media (min-width: 1360px) { .pc-rows, .pc-grid { --pc-posters: 8; --pc-wide: 5; } }
+@media (min-width: 1680px) { .pc-rows, .pc-grid { --pc-posters: 9; --pc-wide: 6; --pc-gap: 18px; } }
+@media (min-width: 1900px) { .pc-rows, .pc-grid { --pc-posters: 10; } }
+@media (min-width: 2300px) { .pc-rows, .pc-grid { --pc-posters: 12; --pc-wide: 7; } }
+@media (min-width: 3000px) { .pc-rows, .pc-grid { --pc-posters: 15; --pc-wide: 9; } }
 
 .home-screen.pc-home > .home-hero.hero {
   align-items: flex-end;
@@ -596,13 +598,13 @@
   contain-intrinsic-size: auto 380px;
 }
 .home-screen.pc-home > .home-hero.hero + .rail { position: relative; z-index: 2; margin-top: -26px !important; }
-.pc-home > .rail > .rail-head { align-items: center; gap: 18px; min-height: 34px; margin-bottom: 2px; padding-inline-end: 0; }
-.pc-home > .rail > .rail-head h3 { flex: none; font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
-.pc-home > .rail > .rail-head .rail-view-all-link { margin-inline-end: 0; padding: 6px 0; font-size: 14px; font-weight: 550; }
-.pc-home > .rail > .rail-head .rail-view-all-link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }
+.pc-rows > .rail > .rail-head { align-items: center; gap: 18px; min-height: 34px; margin-bottom: 2px; padding-inline-end: 0; }
+.pc-rows > .rail > .rail-head h3 { flex: none; font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
+.pc-rows > .rail > .rail-head .rail-view-all-link { margin-inline-end: 0; padding: 6px 0; font-size: 14px; font-weight: 550; }
+.pc-rows > .rail > .rail-head .rail-view-all-link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }
 
 /* Whole cards only: the columns divide the row exactly, an arrow moves one row further. */
-.pc-home > .rail > .rail-scroll-shell > .rail-strip {
+.pc-rows > .rail > .rail-scroll-shell > .rail-strip {
   --pc-columns: var(--pc-wide);
   display: grid;
   grid-auto-columns: calc((100% - (var(--pc-columns) - 1) * var(--pc-gap)) / var(--pc-columns));
@@ -612,17 +614,17 @@
   scroll-padding-inline: 10px !important;
   scroll-snap-type: x proximity;
 }
-.pc-home > .rail.is-poster > .rail-scroll-shell > .rail-strip { --pc-columns: var(--pc-posters); }
-.pc-home > .rail-skeleton > .rail-strip {
+.pc-rows > .rail.is-poster > .rail-scroll-shell > .rail-strip { --pc-columns: var(--pc-posters); }
+.pc-rows > .rail-skeleton > .rail-strip {
   grid-auto-columns: calc((100% - (var(--pc-posters) - 1) * var(--pc-gap)) / var(--pc-posters));
   gap: var(--pc-gap);
   margin-inline: -10px;
   padding: 10px !important;
 }
-.pc-home > .rail > .rail-scroll-shell > .rail-strip > * { scroll-snap-align: start; min-width: 0; }
-.pc-home > .rail > .rail-scroll-shell::before,
-.pc-home > .rail > .rail-scroll-shell::after { content: none; }
-.pc-home > .rail > .rail-scroll-shell > .rail-arrow {
+.pc-rows > .rail > .rail-scroll-shell > .rail-strip > * { scroll-snap-align: start; min-width: 0; }
+.pc-rows > .rail > .rail-scroll-shell::before,
+.pc-rows > .rail > .rail-scroll-shell::after { content: none; }
+.pc-rows > .rail > .rail-scroll-shell > .rail-arrow {
   top: 42%;
   width: 40px;
   min-width: 40px;
@@ -636,36 +638,36 @@
   pointer-events: none;
 }
 @media (hover: hover) and (pointer: fine) {
-  .pc-home > .rail:hover > .rail-scroll-shell > .rail-arrow:not(:disabled) { opacity: 1; pointer-events: auto; }
-  .pc-home > .rail > .rail-scroll-shell > .rail-arrow:hover { background: #3a3f44; }
+  .pc-rows > .rail:hover > .rail-scroll-shell > .rail-arrow:not(:disabled) { opacity: 1; pointer-events: auto; }
+  .pc-rows > .rail > .rail-scroll-shell > .rail-arrow:hover { background: #3a3f44; }
 }
-.pc-home > .rail > .rail-scroll-shell > .rail-arrow-left { left: -20px; right: auto; }
-[dir="rtl"] .pc-home > .rail > .rail-scroll-shell > .rail-arrow-left { left: auto; right: -20px; }
-.pc-home > .rail > .rail-scroll-shell > .rail-arrow-right { right: -20px; left: auto; }
-[dir="rtl"] .pc-home > .rail > .rail-scroll-shell > .rail-arrow-right { left: -20px; right: auto; }
+.pc-rows > .rail > .rail-scroll-shell > .rail-arrow-left { left: -20px; right: auto; }
+[dir="rtl"] .pc-rows > .rail > .rail-scroll-shell > .rail-arrow-left { left: auto; right: -20px; }
+.pc-rows > .rail > .rail-scroll-shell > .rail-arrow-right { right: -20px; left: auto; }
+[dir="rtl"] .pc-rows > .rail > .rail-scroll-shell > .rail-arrow-right { left: -20px; right: auto; }
 
-.pc-home .pc-card { position: relative; }
-.pc-home > .rail .media-card,
-.pc-home > .rail .media-card.is-poster { display: block; width: 100%; border-radius: 8px; }
-.pc-home > .rail .media-card .poster { border: 0; border-radius: 8px; box-shadow: none; }
-.pc-home > .rail .media-card strong { margin-top: 9px; font-size: 14px; font-weight: 600; line-height: 1.3; }
-.pc-home > .rail .media-card .card-meta-row,
-.pc-home > .rail .media-card .card-episode-line { margin-top: 1px; }
-.pc-home > .rail .media-card .card-meta-row span,
-.pc-home > .rail .media-card .card-episode { font-size: 13px; }
+.pc-card { position: relative; }
+:is(.pc-rows > .rail, .pc-grid) .media-card,
+:is(.pc-rows > .rail, .pc-grid) .media-card.is-poster { display: block; width: 100%; border-radius: 8px; }
+:is(.pc-rows > .rail, .pc-grid) .media-card .poster { border: 0; border-radius: 8px; box-shadow: none; }
+:is(.pc-rows > .rail, .pc-grid) .media-card strong { margin-top: 9px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+:is(.pc-rows > .rail, .pc-grid) .media-card .card-meta-row,
+:is(.pc-rows > .rail, .pc-grid) .media-card .card-episode-line { margin-top: 1px; }
+:is(.pc-rows > .rail, .pc-grid) .media-card .card-meta-row span,
+:is(.pc-rows > .rail, .pc-grid) .media-card .card-episode { font-size: 13px; }
 @media (hover: hover) and (pointer: fine) {
-  .pc-home > .rail .media-card:hover { transform: none !important; filter: none; }
-  .pc-home > .rail .media-card:hover .poster { box-shadow: none !important; }
+  :is(.pc-rows > .rail, .pc-grid) .media-card:hover { transform: none !important; filter: none; }
+  :is(.pc-rows > .rail, .pc-grid) .media-card:hover .poster { box-shadow: none !important; }
 }
-.pc-home > .rail .pc-card.is-hovered .poster .poster-art { transform: scale(1.04) !important; }
+:is(.pc-rows > .rail, .pc-grid) .pc-card.is-hovered .poster .poster-art { transform: scale(1.04) !important; }
 @media (hover: hover) and (pointer: fine) {
-  .pc-home > .rail .favorite-tv-card:hover .poster { background: linear-gradient(135deg, #30343f, #15161c); }
+  .pc-rows > .rail .favorite-tv-card:hover .poster { background: linear-gradient(135deg, #30343f, #15161c); }
 }
-.pc-home > .rail .cw-progress { height: 4px; left: 10px; right: 10px; bottom: 9px; }
-.pc-home > .rail .cw-progress > span { margin: 0; background: #2fe0a0; }
-.pc-home > .rail .media-card .cw-badge { margin: 0; font-size: 12px; }
-.pc-home > .rail .pc-card.is-hovered .card-imdb { visibility: hidden; }
-.pc-home .rail-view-all .rail-view-all-art { border-radius: 8px; }
+.pc-rows > .rail .cw-progress { height: 4px; left: 10px; right: 10px; bottom: 9px; }
+.pc-rows > .rail .cw-progress > span { margin: 0; background: #2fe0a0; }
+:is(.pc-rows > .rail, .pc-grid) .media-card .cw-badge { margin: 0; font-size: 12px; }
+:is(.pc-rows > .rail, .pc-grid) .pc-card.is-hovered .card-imdb { visibility: hidden; }
+.pc-rows .rail-view-all .rail-view-all-art { border-radius: 8px; }
 
 /* The mouse's buttons. The layer itself lets clicks through to the card. */
 .pc-card-overlay {
@@ -770,3 +772,29 @@
 }
 /* Logos on black need an edge to read as a tile. */
 .pc-home .browse-grid .custom-collection-tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); pointer-events: none; }
+
+/* A whole page of posters. */
+.pc-grid { display: grid; grid-template-columns: repeat(var(--pc-posters), minmax(0, 1fr)); gap: 26px var(--pc-gap); align-items: start; }
+.view-all-page .view-all-grid.pc-grid { grid-template-columns: repeat(var(--pc-posters), minmax(0, 1fr)); gap: 26px var(--pc-gap); padding: 4px 0 32px; }
+@media (hover: hover) and (pointer: fine) {
+  .pc-grid .media-card:hover .poster { outline: 0; }
+}
+
+/* Collection pages and "View all": the page is about the list, so its own name and picture stay on top. */
+.collection-page.is-pc .collection-page-body { padding-inline: clamp(20px, 2.8vw, 56px); }
+.collection-page.is-pc .collection-page-header { min-height: 76px; gap: 16px; }
+.collection-page.is-pc .collection-page-header h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+.collection-page.is-pc .collection-page-backdrop { height: 480px; opacity: 0.6; }
+.collection-page.is-pc .collection-page-backdrop::after { background: linear-gradient(0deg, #080808, rgba(8, 8, 8, 0.25) 80%); }
+.collection-page.is-pc .collection-about { max-width: 720px; margin: 0 0 16px; color: rgba(255, 255, 255, 0.78); font-size: 15px; line-height: 1.5; }
+.collection-page.is-pc .collection-tabs { gap: 4px; padding-bottom: 14px; }
+.collection-page.is-pc .collection-tabs button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: none; color: rgba(255, 255, 255, 0.72); font-size: 15px; font-weight: 550; }
+@media (hover: hover) and (pointer: fine) {
+  .collection-page.is-pc .collection-tabs button:hover { color: #fff; }
+}
+.collection-page.is-pc .collection-tabs button[aria-selected="true"] { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.collection-page.is-pc .collection-tabs:has(> button:only-child) { display: none; }
+.collection-page.is-pc .collection-tabs button:focus-visible { outline: 2px solid #fff; outline-offset: -1px; }
+.collection-page.is-pc .collection-grid-viewport { padding: 4px 0 0; }
+.collection-page.is-pc .collection-virtual-grid { display: block; }
+.collection-page.is-pc .collection-grid-row { gap: var(--pc-gap); }
