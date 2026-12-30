@@ -84,6 +84,8 @@ class AvPlayEngine extends Engine {
   private clear = 0;
   private closed = false;
   private hiddenAt = 0;
+  /** Where a live channel's clock stood when it was first heard again after an error. */
+  private heard = -1;
 
   constructor() {
     super();
@@ -155,12 +157,18 @@ class AvPlayEngine extends Engine {
       const reserve = options.live ? { Auto: 0, Large: 8 }[prefsNow().liveBuffer] : { Auto: 0, Large: 10, Maximum: 20 }[prefsNow().vodBuffer];
       if (reserve) quietly(() => { avplay.setTimeoutForBuffering(reserve + 10); avplay.setBufferingParam("PLAYER_BUFFER_FOR_RESUME", "PLAYER_BUFFER_SIZE_IN_SECOND", reserve); }, undefined);
       avplay.setListener({
-        onbufferingstart: () => { if (this.closed) return; this.hold(); this.buffering = true; this.emit("waiting"); },
-        onbufferingcomplete: () => { if (this.closed) return; this.buffering = false; this.sampled = performance.now(); if (this.readyState && !this.paused) { this.readyState = 3; this.emit("playing"); } },
+        onbufferingstart: () => { if (this.closed || this.error) return; this.hold(); this.buffering = true; this.emit("waiting"); },
+        onbufferingcomplete: () => { if (this.closed || this.error) return; this.buffering = false; this.sampled = performance.now(); if (this.readyState && !this.paused) { this.readyState = 3; this.emit("playing"); } },
         oncurrentplaytime: ((ms: number) => {
           if (this.closed || this.target !== null) return;
+          if (this.error && this.options.live) {
+            // The TV's player can report a lost connection and still pick the channel up by itself.
+            if (this.heard < 0 || ms < this.heard) this.heard = ms;
+            if (ms - this.heard < 1000) return;
+            this.error = ""; this.paused = false; this.buffering = true;
+          }
           this.at = ms / 1000; this.sampled = performance.now();
-          if (this.buffering) { this.buffering = false; this.emit("playing"); }
+          if (this.buffering) { this.buffering = false; this.readyState = 3; this.emit("playing"); }
           this.emit("timeupdate");
         }) as never,
         onstreamcompleted: () => { if (this.closed) return; this.hold(); this.paused = true; this.ended = true; this.emit("ended"); },
@@ -210,7 +218,7 @@ class AvPlayEngine extends Engine {
   }
   private fail(kind: string) {
     if (this.closed || this.error) return;
-    this.error = kind; this.buffering = false; this.hold(); this.paused = true;
+    this.error = kind; this.heard = -1; this.buffering = false; this.hold(); this.paused = true;
     this.emit("error");
   }
   play() { this.wanted = true; if (this.readyState && !this.busySeeking) this.begin(); return Promise.resolve(); }
