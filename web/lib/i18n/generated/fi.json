@@ -1669,5 +1669,6 @@
   "Re-enter PIN to confirm": "Vahvista syöttämällä PIN uudelleen",
   "Sign in to your ARVIO account to choose a new PIN.": "Valitse uusi PIN kirjautumalla ARVIO-tilillesi.",
   "That is not the account used on this device.": "Tämä ei ole tällä laitteella käytetty tili.",
-  "Show Sports": "Näytä Urheilu"
+  "Show Sports": "Näytä Urheilu",
+  "Tile view": "Ruutunäkymä"
 }

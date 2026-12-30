@@ -3,7 +3,7 @@ import { premiumAllows } from "@/lib/premiumGate";
 import { useTranslation } from "@/lib/i18n";
 import "./livetv.css";
 
-import { ArrowDown, ArrowUp, PanelLeft, CalendarClock, ChevronDown, ExternalLink, Eye, EyeOff, Folder, History, LayoutGrid, List, ListVideo, Pencil, Play, Plus, RefreshCw, Search, Star, Tv, X } from "lucide-react";
+import { ArrowDown, ArrowUp, PanelLeft, CalendarClock, ChevronDown, ExternalLink, Eye, EyeOff, Folder, GanttChart, History, LayoutGrid, List, ListVideo, Pencil, Play, Plus, RefreshCw, Search, Star, Tv, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { externalLaunchMode, openExternalPlayer } from "@/lib/externalPlayers";
 import { applyChannelOrder, groupNameOf, isFavoriteGroup, toggleFavoriteGroup } from "@/lib/iptvGroups";
@@ -16,6 +16,7 @@ import { knownAddonChannel, prefetchAddonChannel, resolveAddonChannel } from "@/
 import { ChannelLogo } from "@/components/livetv/ChannelLogo";
 import { ChannelProgramInfo } from "@/components/livetv/ChannelProgramInfo";
 import { ChannelRow, GuideGrid, type GuideCallbacks } from "@/components/livetv/GuideGrid";
+import { ChannelTiles } from "@/components/livetv/ChannelTiles";
 import { ChannelMenu, type ChannelMenuState } from "@/components/livetv/ChannelMenu";
 import { ChannelFoldersDialog, FolderDialog, RenameChannelDialog } from "@/components/livetv/ChannelEditDialogs";
 import { GuideFixDialog } from "@/components/livetv/GuideFixDialog";
@@ -34,12 +35,14 @@ import { appendChannelDigit, DIGIT_COMMIT_MS, exactChannelNumber, keepLivePlayer
 import { requestSourceSettings } from "@/lib/sourceSetup";
 import { playerIsOpen } from "@/lib/tvNav";
 import { loadStored, saveStored } from "@/lib/storage";
+import type { TileSection } from "@/lib/channelTiles";
 import { authClient, useAppPick } from "@/lib/store";
 import { trackPremiumEvent } from "@/lib/premiumAnalytics";
 import type { IptvChannel, IptvChannelFolder } from "@/lib/types";
 import { uiLocales } from "@/lib/uiLocale";
 import { matchesCategoryQuery, sharedCategoryPrefix, sharedChannelPrefix, withoutCategoryPrefix } from "@/lib/iptvCategoryFilter";
 
+const VIEW_KEY = "arvio.web.livetv.view";
 const LAST_CHANNEL_KEY = "arvio.web.livetv.lastChannel";
 const GUIDE_BATCH_DELAY_MS = 500;
 const SEARCH_DEBOUNCE_MS = 150;
@@ -48,6 +51,8 @@ const STREAM_PREFETCH_DWELL_MS = 600;
 const NO_FOLDERS: IptvChannelFolder[] = [];
 const folderCategoryId = (id: string) => `folder:${id}`;
 const rowKey = (item: { id: string }) => item.id;
+const CHANNEL_BUTTON = ":is(.livetv-guide-channel, .livetv-row-main, .livetv-tile-main)";
+type ChannelView = "tiles" | "list" | "guide";
 
 /** Categories start collapsed below tablet-landscape width (phones and portrait tablets). */
 export function categoriesOpenByDefault(width: number) {
@@ -121,7 +126,11 @@ export function LiveTvScreen() {
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
   const [managing, setManaging] = useState(false);
   const [editRequest, setEditRequest] = useState<{ id: string; at: number } | null>(null);
-  const [view, setView] = useState<"list" | "guide">("guide");
+  const [chosenView, setChosenView] = useState<ChannelView | null>(() => {
+    const stored = typeof window === "undefined" ? null : loadStored<string | null>(VIEW_KEY, null);
+    return stored === "tiles" || stored === "list" || stored === "guide" ? stored : null;
+  });
+  const setView = (next: ChannelView) => { setChosenView(next); saveStored(VIEW_KEY, next); };
   const [groupsOpen, setGroupsOpen] = useState(() => typeof window === "undefined" || categoriesOpenByDefault(window.innerWidth));
   const [provider, setProvider] = useState("all");
   const [catchup, setCatchup] = useState<{ channelId: string; programs: CatchupProgram[]; loading: boolean } | null>(null);
@@ -139,6 +148,9 @@ export function LiveTvScreen() {
   const folders = settings.iptvChannelFolders ?? NO_FOLDERS;
   const providerChannels = useMemo(() => provider === "all" ? allChannels : allChannels.filter((ch) => channelPlaylistId(ch.id) === provider), [allChannels, provider]);
   const channels = useMemo(() => accessibleChannels(providerChannels, [...hiddenGroups, ...(settings.lockedIptvGroupIds ?? [])]), [providerChannels, hiddenGroups, settings.lockedIptvGroupIds]);
+  // A timeline needs a guide for most channels and room for the hours: add-on channels rarely have the first, phones never the second.
+  const mostlyAddons = useMemo(() => channels.reduce((count, channel) => count + (channel.addonTv ? 1 : 0), 0) * 2 > channels.length, [channels]);
+  const view: ChannelView = chosenView ?? (mostlyAddons || (typeof window !== "undefined" && window.innerWidth <= 700) ? "tiles" : "guide");
   const groups = useMemo(() => {
     const result: Record<string, IptvChannel[]> = {};
     for (const channel of channels) (result[groupKey(channel)] ??= []).push(channel);
@@ -296,8 +308,7 @@ export function LiveTvScreen() {
       const root = listRef.current;
       if (!root) return;
       const row = channelId ? root.querySelector<HTMLElement>(`[data-channel-id="${CSS.escape(channelId)}"]`) : null;
-      (row?.querySelector<HTMLElement>(".livetv-guide-channel, .livetv-row-main")
-        ?? root.querySelector<HTMLElement>(".is-selected .livetv-guide-channel, .is-selected .livetv-row-main, [data-virtual-index] .livetv-guide-channel, [data-virtual-index] .livetv-row-main"))?.focus({ preventScroll: true });
+      (row?.querySelector<HTMLElement>(CHANNEL_BUTTON) ?? root.querySelector<HTMLElement>(`.is-selected ${CHANNEL_BUTTON}`) ?? root.querySelector<HTMLElement>(CHANNEL_BUTTON))?.focus({ preventScroll: true });
     });
   }, []);
 
@@ -541,6 +552,21 @@ export function LiveTvScreen() {
   const filteredGroupCategories = useMemo(() => categoryQuery.trim()
     ? groupCategories.filter((category) => matchesCategoryQuery(category.label, categoryQuery))
     : groupCategories, [groupCategories, categoryQuery]);
+  // The tile view opens on favourites, then what was watched last, then a row of every category.
+  const tileSections = useMemo<TileSection[]>(() => {
+    if (view !== "tiles") return [];
+    if (activeCategory !== "all" || needle || groupCategories.length < 2) return [{ id: activeCategory, title: "", channels: renderedChannels }];
+    return [
+      { id: "favorites", title: translateUi("Favorites"), channels: favoriteChannels, openable: true, rows: 2 },
+      { id: "recent", title: translateUi("Recently Watched"), channels: recentChannels, openable: true, rows: 1 },
+      ...groupCategories.map((category) => category.id.startsWith("folder:")
+        ? { id: category.id, title: category.label, channels: folderChannels.get(category.id) ?? [], openable: true }
+        : { id: category.id, title: withoutCategoryPrefix(category.custom ? category.label : translateUi(category.label), groupPrefix), openable: true,
+          channels: applyChannelOrder(groups[category.id.slice(6)] ?? [], settings.iptvChannelOrder?.[category.id.slice(6)]) })
+    ];
+  }, [view, activeCategory, needle, groupCategories, renderedChannels, favoriteChannels, recentChannels, folderChannels, groups, groupPrefix, settings.iptvChannelOrder, translateUi]);
+  // Tiles have the page to themselves until a channel plays.
+  const showDetail = view !== "tiles" || Boolean(activeChannel);
   // Names the user typed are shown as typed; built-in labels and playlist names go through translation as before.
   const categoryText = (category: { label: string; custom: boolean }) => category.custom ? category.label : translateUi(category.label);
   const activeCategoryLabel = activeCategoryEntry ? categoryText(activeCategoryEntry) : translateUi("All Channels");
@@ -612,8 +638,8 @@ export function LiveTvScreen() {
             const target = event.target as HTMLElement;
             if (target.matches("input, select, textarea")) return;
             if (event.key === "ArrowRight") {
-              const first = listRef.current?.querySelector<HTMLElement>('.is-selected .livetv-guide-channel, .is-selected .livetv-row-main')
-                ?? listRef.current?.querySelector<HTMLElement>('[data-virtual-index] .livetv-guide-channel, [data-virtual-index] .livetv-row-main');
+              const first = listRef.current?.querySelector<HTMLElement>(`.is-selected ${CHANNEL_BUTTON}`)
+                ?? listRef.current?.querySelector<HTMLElement>(`${CHANNEL_BUTTON}`);
               if (first) { event.preventDefault(); event.stopPropagation(); first.focus({ preventScroll: true }); }
             } else if (event.key === "ArrowLeft") {
               // The categories are the left edge of Live TV: stay here instead
@@ -638,7 +664,7 @@ export function LiveTvScreen() {
                     const next = input.closest(".livetv-cats")?.querySelector<HTMLElement>(".tv-sidebar-destinations button, .tv-sidebar-destinations [role='button']");
                     if (next) { event.preventDefault(); event.stopPropagation(); next.focus({ preventScroll: false }); }
                   } else if (event.key === "Enter" || (event.key === "ArrowRight" && atEnd && input.value)) {
-                    const first = listRef.current?.querySelector<HTMLElement>('[data-virtual-index] .livetv-guide-channel, [data-virtual-index] .livetv-row-main, .livetv-guide-channel, .livetv-row-main');
+                    const first = listRef.current?.querySelector<HTMLElement>(CHANNEL_BUTTON);
                     if (first) { event.preventDefault(); event.stopPropagation(); first.focus({ preventScroll: false }); }
                   }
                 }} />
@@ -671,7 +697,7 @@ export function LiveTvScreen() {
           </nav>
 
           <section ref={listRef} className="livetv-list" aria-label={translateUi(activeCategoryLabel)} onFocusCapture={event => {
-            if (!pointerNavigation.current && !categoriesOpenByDefault(window.innerWidth) && (event.target as HTMLElement).closest(".livetv-guide-channel, .livetv-guide-block, .livetv-row-main")) setGroupsOpen(false);
+            if (!pointerNavigation.current && !categoriesOpenByDefault(window.innerWidth) && (event.target as HTMLElement).closest(".livetv-guide-channel, .livetv-guide-block, .livetv-row-main, .livetv-tile-main")) setGroupsOpen(false);
           }} onKeyDown={(event) => {
             const target = event.target as HTMLElement;
             // The fullscreen player and dialogs own their keys.
@@ -685,8 +711,9 @@ export function LiveTvScreen() {
               <h3>{translateUi(activeCategoryLabel)}</h3>
               <span>{visibleChannels.length.toLocaleString(uiLocales())}</span>
               <div className="livetv-view-toggle" role="group" aria-label={translateUi("Channel view")}>
+                <button type="button" className={view === "tiles" ? "is-active" : ""} aria-pressed={view === "tiles"} onClick={() => setView("tiles")} title={translateUi("Tile view")} aria-label={translateUi("Tile view")}><LayoutGrid size={18} /></button>
                 <button type="button" className={view === "list" ? "is-active" : ""} aria-pressed={view === "list"} onClick={() => setView("list")} title={translateUi("List view")} aria-label={translateUi("List view")}><List size={18} /></button>
-                <button type="button" className={view === "guide" ? "is-active" : ""} aria-pressed={view === "guide"} onClick={() => setView("guide")} title={translateUi("Guide view")} aria-label={translateUi("Guide view")}><LayoutGrid size={18} /></button>
+                <button type="button" className={view === "guide" ? "is-active" : ""} aria-pressed={view === "guide"} onClick={() => setView("guide")} title={translateUi("Guide view")} aria-label={translateUi("Guide view")}><GanttChart size={18} /></button>
               </div>
               {activeFolder && <div className="livetv-group-actions">
                 <button type="button" onClick={() => setManagedFolderId(activeFolder.id)} aria-label={`${translateUi("Edit")}: ${activeFolder.name}`} title={translateUi("Edit")}><Pencil size={15} /></button>
@@ -712,7 +739,16 @@ export function LiveTvScreen() {
                 {queryInput.trim() && <button type="button" className="secondary" onClick={() => setQueryInput("")}>{translateUi("Clear search")}</button>}
               </div>
             )}
-            {view === "list" ? (
+            {view === "tiles" ? (renderedChannels.length > 0 && <ChannelTiles
+              key={`${provider}:${activeCategory}:${needle}`}
+              sections={tileSections}
+              favorites={favoriteIds}
+              nowNext={nowNext}
+              selectedId={selectedChannelId}
+              playingId={activeChannel?.id ?? null}
+              callbacks={guideCallbacks}
+              onOpenSection={(id) => { setActiveCategory(id); setSelectedChannelId(null); focusGuideRow(null); }}
+            />) : view === "list" ? (
               <div className="livetv-rows">
                 <VirtualList key={`${provider}:${activeCategory}`} items={renderedChannels} itemKey={rowKey} label={translateUi("Channels")} estimate={86} renderItem={(channel) => (
                   <ChannelRow
@@ -745,7 +781,7 @@ export function LiveTvScreen() {
             )}
           </section>
 
-          <aside className="livetv-detail" aria-label={translateUi("Channel details")}>
+          {showDetail && <aside className="livetv-detail" aria-label={translateUi("Channel details")}>
             {heroChannel ? (
               <>
                 <div id="live-tv-player-dock" className={`livetv-detail-art ${activeChannel ? "has-live-playback" : ""}`} aria-label={translateUi("Live player")}>
@@ -801,7 +837,7 @@ export function LiveTvScreen() {
                 <p>{translateUi("Select a channel to see the guide.")}</p>
               </div>
             )}
-          </aside>
+          </aside>}
         </div>
       )}
 
@@ -823,6 +859,7 @@ export function LiveTvScreen() {
         nextShowTitle={menuNextShow?.title}
         onNextShow={() => { if (menuNextShow) setProgrammeInfo({ channel: menu.channel, program: menuNextShow, anchor: menu.anchor }); }}
         onPlay={() => watchChannel(menu.channel)}
+        onOpenInVlc={() => void openChannelExternally(menu.channel, "vlc")}
         onToggleFavorite={() => toggleFavorite(menu.channel.id)}
         onMove={(direction) => moveFavorite(menu.channel.id, direction)}
         onHideGroup={() => hideChannelGroup(menu.channel)}
