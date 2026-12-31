@@ -77,6 +77,7 @@ function Remote() {
           if (status !== 403 && status !== 401) throw error;
           if (guestLink) removeStored(GUEST_LINK);
           setClosed(guestLink ? "linkEnded" : status === 401 ? "signedOut" : "premium");
+          setDevices([]);
           return null;
         }
       },
