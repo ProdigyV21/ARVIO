@@ -17,6 +17,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import javax.inject.Inject
@@ -35,7 +36,11 @@ class RemoteBrowser @Inject constructor(
         when (what) {
             "home" -> home()
             "search" -> parameter("q")?.trim()?.takeIf { it.length in 2..100 }?.let { query ->
-                JSONObject().put("items", titles(media.get().search(query)))
+                val found = media.get().search(query)
+                // A kids profile hides what it has no age rating for yet. The phone asks only once, so wait for those.
+                kids.get().filter(found)
+                withTimeoutOrNull(4_000) { kids.get().state.first { ages -> found.none(ages::isUnknown) } }
+                JSONObject().put("items", titles(found))
             }
             "episodes" -> episodes(parameter("id")?.toIntOrNull(), parameter("season")?.toIntOrNull())
             "channels" -> channels(parameter("q")?.trim().orEmpty().take(100))

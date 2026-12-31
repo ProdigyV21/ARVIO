@@ -3,6 +3,7 @@ package com.arflix.tv.remote
 import com.arflix.tv.data.model.Category
 import com.arflix.tv.data.model.Episode
 import com.arflix.tv.data.model.IptvChannel
+import com.arflix.tv.data.model.KidsAgeLevel
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.repository.CatalogRepository
@@ -16,12 +17,31 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RemoteBrowserTest {
+    @Test
+    fun `a search on a kids profile waits for the age ratings it does not know yet`() = runBlocking {
+        val films = listOf(MediaItem(id = 1, title = "Paddington"), MediaItem(id = 2, title = "Alien"))
+        val unrated = KidsContentFilter.State(KidsAgeLevel.entries.first(), "US", emptyMap())
+        val ratings = MutableStateFlow(unrated)
+        val kids = mockk<KidsContentFilter> {
+            every { state } returns ratings
+            every { filter(any(), any()) } answers {
+                if (ratings.value === unrated) launch { ratings.value = unrated.copy(ages = mapOf("US/MOVIE/1" to 0, "US/MOVIE/2" to 18)) }
+                firstArg<List<MediaItem>>().filter(ratings.value::allows)
+            }
+        }
+        val media = mockk<MediaRepository> { coEvery { search(any()) } returns films }
+        val browser = RemoteBrowser({ media }, { mockk() }, { mockk() }, { mockk() }, { mockk() }, { kids })
+        val answer = browser.browse("search") { "film" }.toString()
+        assertTrue(answer, "Paddington" in answer && "Alien" !in answer)
+    }
+
     @Test
     fun `no list carries the key to a home server`() = runBlocking {
         val picture = "https://plex.example/library/1?X-Plex-Token=secret"
