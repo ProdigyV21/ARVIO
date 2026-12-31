@@ -103,7 +103,7 @@ test('a separate window is offered for http:// addresses the browser can play by
   const early = page(['tv-guide']);
   assert.equal(await early.separateWindowReady(), false);
   assert.equal(early.separateWindowUrl(['http://p.example/1.m3u8'], '', '', true), null);
-  const { separateWindowReady, separateWindowUrl } = page(['tv-guide', 'play-page']);
+  const { separateWindowReady, separateWindowUrl } = page(['tv-guide', 'play-page', 'play-page-https']);
   assert.equal(await separateWindowReady(), true);
   const link = separateWindowUrl(['http://p.example/1.ts', 'http://p.example/1.m3u8?t=a#b', 'https://p.example/2.m3u8', ''], 'Één & twee', 'x', true);
   assert.equal(new URL(link).origin, 'http://play.arvio.tv');
@@ -111,6 +111,11 @@ test('a separate window is offered for http:// addresses the browser can play by
   assert.deepEqual(JSON.parse(decodeURIComponent(new URL(link).hash.slice(1))).urls, ['http://p.example/1.m3u8?t=a#b']);
   assert.equal(separateWindowUrl(['http://p.example/1.m3u8'], '', '', false), null);
   assert.equal(separateWindowUrl(['https://p.example/1.m3u8'], '', '', true), null);
+  assert.ok(separateWindowUrl(['https://p.example/1.m3u8'], '', '', true, true), 'its pieces lead to http://');
+  assert.equal(separateWindowUrl(['https://p.example/1.ts'], '', '', true, true), null);
+  const older = page(['play-page']);
+  assert.equal(await older.separateWindowReady(), true);
+  assert.equal(older.separateWindowUrl(['https://p.example/1.m3u8'], '', '', true, true), null, 'the page there cannot play it yet');
 });
 
 test('video never goes through ARVIO: without a relay of its own an installation gets no relay address', () => {

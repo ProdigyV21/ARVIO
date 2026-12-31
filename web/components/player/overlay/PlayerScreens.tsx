@@ -36,7 +36,7 @@ export function PlayerStatusLayers({ booted, bootLogo, bootStatus, bufferAheadSe
   const offerHelper = blockedHere && helperSupported();
   // "Could not be reached" can also be a server that answers, but not to a web page.
   const [answering, setAnswering] = useState("");
-  const askServer = offerHelper && liveTv && liveFailure?.kind === "network" && /^https:/i.test(stream.url ?? "") ? stream.url! : "";
+  const askServer = blockedHere && liveTv && liveFailure?.kind === "network" && /^https:/i.test(stream.url ?? "") ? stream.url! : "";
   useEffect(() => {
     if (!askServer) return;
     const asked = new AbortController();
@@ -46,7 +46,9 @@ export function PlayerStatusLayers({ booted, bootLogo, bootStatus, bufferAheadSe
   }, [askServer]);
   const closedToPages = !!askServer && answering === askServer;
   const windowUrl = blockedHere && stream.url ? separateWindowUrl([stream.url, (liveTv && xtreamTwinUrl(stream.url)) || ""], title,
-    translateUi("This could not be played here. Open it in VLC or the ARVIO app."), getMediaCapabilities().nativeHls) : null;
+    translateUi("This could not be played here. Open it in VLC or the ARVIO app."), getMediaCapabilities().nativeHls, closedToPages) : null;
+  // Without the helper to offer, there is only something to say when the window can play it.
+  const explainBlock = closedToPages && (offerHelper || !!windowUrl);
   return (<>
       {playBlocked && !error && <div className="player-start-prompt">
         <button type="button" className="player-error-external" onClick={togglePlay}>
@@ -95,10 +97,11 @@ export function PlayerStatusLayers({ booted, bootLogo, bootStatus, bufferAheadSe
         <div className="player-error" role="alert">
           <div className="player-error-card" data-failure={liveFailure?.kind}>
             <TriangleAlert size={30} aria-hidden="true" />
-            <p>{closedToPages ? translateUi("Blocked by browser security") : liveFailure ? translateUi(liveFailure.title) : liveTv ? translateUi("This channel could not be played right now.") : translateUi("This source could not be played in the browser.")}</p>
+            <p>{explainBlock ? translateUi("Blocked by browser security") : liveFailure ? translateUi(liveFailure.title) : liveTv ? translateUi("This channel could not be played right now.") : translateUi("This source could not be played in the browser.")}</p>
             <span>
-              {liveFailure && !closedToPages ? translateUi(liveFailure.message, failureValues)
+              {liveFailure && !explainBlock ? translateUi(liveFailure.message, failureValues)
                 : offerHelper ? translateUi("This source doesn't let a web page open it. With the free ARVIO Browser Helper it plays right here, straight from its host.")
+                : explainBlock ? translateUi("This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Play it in a separate window, or watch it in the ARVIO app or VLC.")
                 : translateUi(errorDetail) || translateUi("The source could not be opened. Its network access, browser permissions or media format may be unsupported. Try another source or an external player.")}
             </span>
             <div className="player-error-actions">
