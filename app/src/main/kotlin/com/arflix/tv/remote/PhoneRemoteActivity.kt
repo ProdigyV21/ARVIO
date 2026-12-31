@@ -83,7 +83,7 @@ class PhoneRemoteActivity : ComponentActivity() {
                 when (val tv = current) {
                     null -> TvList()
                     else -> {
-                        BackHandler { page?.evaluateJavascript("remoteBack()") { if (it != "true") leave() } ?: leave() }
+                        BackHandler { page?.evaluateJavascript("remoteBack()") { if (it != "true") close() } ?: close() }
                         Page(tv)
                     }
                 }
@@ -114,10 +114,18 @@ class PhoneRemoteActivity : ComponentActivity() {
         return true
     }
 
+    /** Back to the list of TVs. */
     private fun leave() {
         current = null
         page = null
         PhoneRemoteService.stop(this)
+    }
+
+    /** Back to where the remote was opened; what plays on the TV goes on. A TV that is not paired yet came from the list. */
+    private fun close() {
+        if (current?.token.isNullOrEmpty()) return leave()
+        PhoneRemoteService.stop(this)
+        finish()
     }
 
     @Composable
@@ -221,7 +229,16 @@ class PhoneRemoteActivity : ComponentActivity() {
         fun paired(token: String, name: String, id: String) = runOnUiThread { open(tv.copy(name = name.take(80).ifBlank { tv.name }, token = token, id = id.take(64))) }
 
         @JavascriptInterface
-        fun unpaired() = runOnUiThread { current?.let(tvs::forget); PhoneRemoteService.stop(this@PhoneRemoteActivity) }
+        fun unpaired() = runOnUiThread {
+            current?.let { tvs.forget(it); current = it.copy(token = "") }
+            PhoneRemoteService.stop(this@PhoneRemoteActivity)
+        }
+
+        @JavascriptInterface
+        fun close() = runOnUiThread { this@PhoneRemoteActivity.close() }
+
+        @JavascriptInterface
+        fun tvs() = runOnUiThread { leave() }
 
         /** Goes on here with what the TV plays. False when no profile is open on this phone. */
         @JavascriptInterface
