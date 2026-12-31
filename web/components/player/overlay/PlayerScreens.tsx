@@ -34,6 +34,17 @@ export function PlayerStatusLayers({ booted, bootLogo, bootStatus, bufferAheadSe
   const [, setWindowReady] = useState(false);
   useEffect(() => { if (blockedHere) void separateWindowReady().then(setWindowReady); }, [blockedHere]);
   const offerHelper = blockedHere && helperSupported();
+  // "Could not be reached" can also be a server that answers, but not to a web page.
+  const [answering, setAnswering] = useState("");
+  const askServer = offerHelper && liveTv && liveFailure?.kind === "network" && /^https:/i.test(stream.url ?? "") ? stream.url! : "";
+  useEffect(() => {
+    if (!askServer) return;
+    const asked = new AbortController();
+    fetch(askServer, { mode: "no-cors", cache: "no-store", signal: asked.signal })
+      .then(() => { setAnswering(askServer); asked.abort(); }).catch(() => undefined);
+    return () => asked.abort();
+  }, [askServer]);
+  const closedToPages = !!askServer && answering === askServer;
   const windowUrl = blockedHere && stream.url ? separateWindowUrl([stream.url, (liveTv && xtreamTwinUrl(stream.url)) || ""], title,
     translateUi("This could not be played here. Open it in VLC or the ARVIO app."), getMediaCapabilities().nativeHls) : null;
   return (<>
@@ -84,9 +95,9 @@ export function PlayerStatusLayers({ booted, bootLogo, bootStatus, bufferAheadSe
         <div className="player-error" role="alert">
           <div className="player-error-card" data-failure={liveFailure?.kind}>
             <TriangleAlert size={30} aria-hidden="true" />
-            <p>{liveFailure ? translateUi(liveFailure.title) : liveTv ? translateUi("This channel could not be played right now.") : translateUi("This source could not be played in the browser.")}</p>
+            <p>{closedToPages ? translateUi("Blocked by browser security") : liveFailure ? translateUi(liveFailure.title) : liveTv ? translateUi("This channel could not be played right now.") : translateUi("This source could not be played in the browser.")}</p>
             <span>
-              {liveFailure ? translateUi(liveFailure.message, failureValues)
+              {liveFailure && !closedToPages ? translateUi(liveFailure.message, failureValues)
                 : offerHelper ? translateUi("This source doesn't let a web page open it. With the free ARVIO Browser Helper it plays right here, straight from its host.")
                 : translateUi(errorDetail) || translateUi("The source could not be opened. Its network access, browser permissions or media format may be unsupported. Try another source or an external player.")}
             </span>
