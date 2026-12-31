@@ -34,6 +34,11 @@ If applicable, add screenshots or a short screen recording to help explain the p
   - **App Version:** [e.g., v1.9.91 (Found in Settings > App Version)]
   - **Install Source:** [e.g., Google Play Store, GitHub Releases APK]
 
+- [ ] **Samsung TV (Tizen)**
+  - **TV Model and Year:** [e.g., QE55Q80B, 2022]
+  - **App Version:** [e.g., 1.0.0 beta]
+  - **Install Source:** [e.g., Apps2Samsung, ARVIO.wgt from GitHub]
+
 - [ ] **Android Mobile / Tablet**
   - **Device:** [e.g., Google Pixel 8, Samsung Galaxy Tab S9]
   - **Android Version:** [e.g., Android 14]
