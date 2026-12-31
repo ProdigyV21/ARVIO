@@ -424,7 +424,11 @@ async function loadActiveAuthAccount(event, identity, allowPropagationGrace = fa
   const account = await loadAuthAccount(event, identity.email);
   if (account) {
     if (String(account.accountId) !== String(identity.supabaseUserId)) {
-      throw new Error("Account identity no longer matches");
+      throw rejectedAccount("Account identity no longer matches");
+    }
+    // A password set after this token was issued ends it: a reset must lock out whoever else holds one.
+    if (Number(identity.issuedAt || 0) < Math.floor(Date.parse(account.passwordChangedAt || "") / 1000)) {
+      throw rejectedAccount("Password changed; sign in again");
     }
     return account;
   }
@@ -448,7 +452,15 @@ async function loadActiveAuthAccount(event, identity, allowPropagationGrace = fa
       };
     }
   }
-  throw new Error("Account no longer exists");
+  throw rejectedAccount("Account no longer exists");
+}
+
+// Only these mean the session is over. A storage error while loading the account is not a
+// rejection: answered as 401 it made the app give up on a refresh token that was still good.
+function rejectedAccount(message) {
+  const error = new Error(message);
+  error.statusCode = 401;
+  return error;
 }
 
 async function saveAuthAccount(event, account) {
@@ -537,7 +549,8 @@ async function refreshArvioSession(event, refreshToken) {
     let account;
     try {
       account = await loadActiveAuthAccount(event, identity, true);
-    } catch {
+    } catch (cause) {
+      if (cause?.statusCode !== 401) throw unavailable(cause);
       const error = new Error("Invalid refresh token");
       error.statusCode = 401;
       throw error;
@@ -561,7 +574,8 @@ async function refreshArvioSession(event, refreshToken) {
     throw error;
   }
   const account = await loadAuthAccount(event, session.email);
-  if (!account || String(account.accountId) !== String(session.accountId)) {
+  // These tokens are no longer issued, so each one is older than any password set since then.
+  if (!account || String(account.accountId) !== String(session.accountId) || account.passwordChangedAt) {
     await Promise.all([
       store.delete(refreshKey).catch(() => {}),
       store.delete(refreshAccountReferenceKey(session.accountId, refreshToken)).catch(() => {})
@@ -764,6 +778,7 @@ async function completePasswordSetup(event, token, password) {
     accountId: currentAccountId,
     email: pending.email,
     passwordHash: await hashPassword(password),
+    passwordChangedAt: new Date().toISOString(),
     passwordSetupCompletedAt: new Date().toISOString(),
     migrationSource: "password_setup",
     migratedAt: existing?.migratedAt || new Date().toISOString(),
@@ -795,7 +810,25 @@ async function throwPasswordSetupRequired(event, email, message) {
   throw error;
 }
 
+// Slows password guessing and floods of reset emails: a few tries a minute for one account, more
+// for one caller. The daily cleanup empties the store.
+async function enforceAuthRateLimit(event, action, email, emailLimit, callerLimit) {
+  if (process.env.IS_LOCAL_DEV === "true") return;
+  connectLambda(event);
+  const store = getStore("auth-rate-limits");
+  for (const [key, limit] of [[`${action}-email:${email}`, emailLimit], [`${action}-ip:${requestIp(event)}`, callerLimit]]) {
+    const rate = await consumeSimklRateLimit(store, sha256(key), limit);
+    if (rate.exceeded) {
+      const error = new Error("Too many attempts. Try again in a minute.");
+      error.statusCode = 429;
+      error.retryAfter = rate.resetSeconds;
+      throw error;
+    }
+  }
+}
+
 async function authenticateNetlifyPassword(event, email, password) {
+  await enforceAuthRateLimit(event, "login", email, 10, 30);
   const account = await loadAuthAccount(event, email);
   if (requiresExplicitPasswordSetup(account)) {
     await throwPasswordSetupRequired(
@@ -908,6 +941,7 @@ async function handleAuthPasswordStart(event) {
     const email = normalizeEmail(body.email);
     const emailError = validateEmail(email, false);
     if (emailError) return json(400, { error: emailError });
+    await enforceAuthRateLimit(event, "reset", email, 3, 10);
     const setup = await startPasswordSetup(event, email);
     return json(200, {
       ok: true,
@@ -1139,6 +1173,7 @@ async function handleCloudAuthReset(event) {
     const email = normalizeEmail(body.email);
     const emailError = validateEmail(email, true);
     if (emailError) return json(400, { error: emailError });
+    await enforceAuthRateLimit(event, "reset", email, 3, 10);
     const setup = await startPasswordSetup(event, email);
     return json(200, {
       ok: true,
@@ -1439,12 +1474,13 @@ async function handleTmdbProxy(event) {
     assertAppRequest(event);
     const pathParam = event.queryStringParameters?.path || "";
     if (!pathParam) return json(400, { error: "Missing path parameter" });
-    if (!TMDB_ALLOWED_PATHS.some((allowed) => pathParam.startsWith(allowed))) {
+    // Checked as it will be sent: "/movie/../account" starts like an allowed path and is not one.
+    const tmdbUrl = new URL(`https://api.themoviedb.org/3${pathParam}`);
+    if (!TMDB_ALLOWED_PATHS.some((allowed) => tmdbUrl.pathname.startsWith(`/3${allowed}`))) {
       return json(403, { error: "Path not allowed" });
     }
     const tmdbKey = process.env.TMDB_API_KEY || "";
     if (!tmdbKey) throw new Error("TMDB_API_KEY not configured");
-    const tmdbUrl = new URL(`https://api.themoviedb.org/3${pathParam}`);
     tmdbUrl.searchParams.set("api_key", tmdbKey);
     Object.entries(event.queryStringParameters || {}).forEach(([key, value]) => {
       if (key !== "path" && value !== undefined && value !== null) tmdbUrl.searchParams.set(key, String(value));
@@ -1525,13 +1561,14 @@ async function handleTraktProxy(event) {
     const pathParam = event.queryStringParameters?.path || "";
     const method = String(event.queryStringParameters?.method || "GET").toUpperCase();
     if (!pathParam) return json(400, { error: "Missing path parameter" });
-    if (!TRAKT_ALLOWED_PATHS.some((allowed) => pathParam.startsWith(allowed))) {
+    // Checked as it will be sent, like the TMDB path above.
+    const traktUrl = new URL(`https://api.trakt.tv${pathParam}`);
+    if (!TRAKT_ALLOWED_PATHS.some((allowed) => traktUrl.pathname.startsWith(allowed))) {
       return json(403, { error: "Path not allowed" });
     }
     const clientId = process.env.TRAKT_CLIENT_ID || "";
     const clientSecret = process.env.TRAKT_CLIENT_SECRET || "";
     if (!clientId || !clientSecret) throw new Error("Trakt credentials not configured");
-    const traktUrl = new URL(`https://api.trakt.tv${pathParam}`);
     Object.entries(event.queryStringParameters || {}).forEach(([key, value]) => {
       if (key !== "path" && key !== "method" && value !== undefined && value !== null) {
         traktUrl.searchParams.set(key, String(value));
@@ -2326,17 +2363,28 @@ function bearerToken(event) {
 async function resolveIdentity(event) {
   const token = bearerToken(event);
   if (!token) {
-    throw new Error("Missing Authorization bearer token");
+    throw rejectedAccount("Missing Authorization bearer token");
+  }
+  let identity;
+  try {
+    identity = verifyArvioAccessToken(token);
+  } catch (error) {
+    throw rejectedAccount(`Token rejected (${publicError(error)})`);
   }
   try {
-    const identity = verifyArvioAccessToken(token);
     await loadActiveAuthAccount(event, identity, true);
-    return identity;
   } catch (error) {
-    const rejected = new Error(`Token rejected (${publicError(error)})`);
-    rejected.statusCode = 401;
-    throw rejected;
+    if (error?.statusCode !== 401) throw unavailable(error);
+    throw rejectedAccount(`Token rejected (${publicError(error)})`);
   }
+  return identity;
+}
+
+function unavailable(cause) {
+  console.error("account storage unavailable", cause?.message);
+  const error = new Error("Account service temporarily unavailable");
+  error.statusCode = 503;
+  return error;
 }
 
 /**
@@ -2486,29 +2534,6 @@ async function loadSnapshotRevision(event, identity) {
   if (!meta) return null;
   const revision = String(meta.etag || meta.metadata?.updatedAt || "").trim();
   return revision || null;
-}
-
-async function appendSnapshotEvent(event, identity, snapshot) {
-  const stores = snapshotStores(event);
-  const cursor = Date.now();
-  const keys = snapshotKeys(identity);
-  await stores.events.setJSON(`supabase/${identity.supabaseUserId}/${cursor}.json`, {
-    event_id: cursor,
-    scope: "snapshot",
-    profile_id: "",
-    entity_key: "account",
-    operation: "upsert",
-    payload: snapshot.payload,
-    item_version: cursor,
-    created_at: new Date(cursor).toISOString()
-  }, {
-    metadata: {
-      supabaseUserId: identity.supabaseUserId,
-      email: normalizeEmail(identity.email),
-      accountKey: keys.supabase
-    }
-  });
-  return cursor;
 }
 
 async function getOrCreateAccount(client, identity) {
@@ -2718,6 +2743,12 @@ async function deletePremiumDataForAccount(event, email) {
   const linkedEmail = normalizeEmail(entitlementRecord && entitlementRecord.linkedFrom);
   const entitlementKey = `email/${emailHash}.json`;
   const entitlementDeleted = await entitlementStore.delete(entitlementKey).then(() => 1).catch(() => 0);
+  // Free the billing email this account had linked, or no later account can ever link it.
+  if (linkedEmail && linkedEmail !== normalizedEmail) {
+    const ownerKey = `link-owner/${sha256(linkedEmail)}`;
+    const linkOwner = await entitlementStore.get(ownerKey, { type: "json" }).catch(() => null);
+    if (linkOwner?.accountHash === emailHash) await entitlementStore.delete(ownerKey).catch(() => {});
+  }
   // Member emails, invite codes and exit-survey answers (see _member-emails.js,
   // _referrals.js and premium-exit-survey.js; keys are derived the same way).
   const memberEmailStore = getStore("premium-member-emails");
@@ -2852,7 +2883,8 @@ async function purgeAccountData(event, email, accountId) {
     [stores.legacy, keys.supabase],
     [stores.legacy, keys.email]
   ];
-  await Promise.all(fixedKeys.map(([store, key]) => store.delete(key).catch(() => {})));
+  // A failed delete fails the job, which retries: "complete" must mean the copies are gone.
+  await Promise.all(fixedKeys.map(([store, key]) => store.delete(key)));
 
   return {
     syncSnapshots: fixedKeys.length,
@@ -3168,13 +3200,19 @@ async function handleRetentionCleanup(event) {
     revocations++;
   });
 
-  const expiredUsageDate = new Date(now.getTime() - 31 * 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
-  const usageEvents = await deleteBlobPrefix(
-    snapshotStores(event).usage,
-    `date/${expiredUsageDate}/`
-  );
+  // Every day past the limit, not only the one that just crossed it: a run that failed or was
+  // skipped would otherwise leave its day behind for good.
+  const usageCutoff = new Date(now.getTime() - 31 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const usageStore = snapshotStores(event).usage;
+  const usageDays = (await usageStore.list({ prefix: "date/", directories: true })).directories || [];
+  let usageEvents = 0;
+  for (const day of usageDays) {
+    const date = day.split("/")[1] || "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date <= usageCutoff) usageEvents += await deleteBlobPrefix(usageStore, `date/${date}/`);
+  }
+
+  // Windows of one minute; a few still running start again.
+  await deleteBlobPrefix(getStore("auth-rate-limits"), "ip/");
 
   return json(200, {
     ok: true,
@@ -3209,7 +3247,6 @@ module.exports = {
   loadSnapshotForUpdate,
   loadSnapshotRevision,
   saveSnapshotToBlobs,
-  appendSnapshotEvent,
   listBlobKeys,
   deleteBlobPrefix,
   handleAccountDeleteStart,

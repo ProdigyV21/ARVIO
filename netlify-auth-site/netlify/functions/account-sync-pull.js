@@ -40,6 +40,6 @@ exports.handler = async (event) => {
     });
   } catch (error) {
     console.error("account-sync-pull failed", error);
-    return json(401, { error: "sync_pull_failed", message: error.message });
+    return json(error?.statusCode || 500, { error: "sync_pull_failed", message: error.message });
   }
 };

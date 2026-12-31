@@ -139,3 +139,15 @@ test('linking still works when strong Blobs reads are unavailable', async () => 
   assert.equal(linked.statusCode, 200);
   assert.equal(linked.body.linked, true);
 });
+
+test('a linked copy is not a payment: it cannot be linked on to a third account', async () => {
+  const fixture = setup();
+  await fixture.request({ kofiEmail: 'billing@example.test' });
+  assert.equal((await fixture.request({ kofiEmail: 'billing@example.test', code: fixture.code() })).statusCode, 200);
+  assert.equal(fixture.data.get(fixture.hash('account@example.test')).linkedFrom, 'billing@example.test');
+
+  await fixture.request({ kofiEmail: 'account@example.test' }, 'friend@example.test');
+  const onward = await fixture.request({ kofiEmail: 'account@example.test', code: fixture.code() }, 'friend@example.test');
+  assert.equal(onward.statusCode, 404);
+  assert.equal(fixture.data.has(fixture.hash('friend@example.test')), false);
+});

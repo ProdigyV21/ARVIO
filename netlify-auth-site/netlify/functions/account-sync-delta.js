@@ -16,6 +16,6 @@ exports.handler = async (event) => {
     return json(200, { events: [], cursor: Math.max(since, Date.now()) });
   } catch (error) {
     console.error("account-sync-delta failed", error);
-    return json(401, { error: "delta_failed", message: error.message });
+    return json(error?.statusCode || 500, { error: "delta_failed", message: error.message });
   }
 };

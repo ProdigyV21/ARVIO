@@ -105,6 +105,22 @@ test('Hosted proxy rejects private, loopback and mapped addresses and strips uns
   assert.equal(m.safeProxyHeaders({cookie:portalCookie}).get('cookie'),portalCookie);
   assert.equal(m.safeProxyHeaders({cookie:portalCookie+'; session=secret'}).has('cookie'),false);
 });
+test('Proxy request limit counts each hosted caller and leaves a self-hosted install alone', () => {
+  const from = (ip) => new Request('http://app.invalid/api/proxy', { headers: ip ? { 'x-nf-client-connection-ip': ip } : {} });
+  const env = { NETLIFY: 'true' };
+  const m = load('lib/server/safeProxy.ts', {}, { process: { env } });
+  for (let i = 0; i < 180; i++) assert.equal(m.withinProxyBudget(from('203.0.113.1'), 1000), true);
+  assert.equal(m.withinProxyBudget(from('203.0.113.1'), 1000), false);
+  assert.equal(m.withinProxyBudget(from('203.0.113.2'), 1000), true);
+  assert.equal(m.withinProxyBudget(from('203.0.113.1'), 61_000), true);
+  // Self-hosted there is no address to count by: one shared allowance made a busy household lock
+  // itself out, and a client that sent the header got a new allowance on every request.
+  delete env.NETLIFY;
+  for (let i = 0; i < 400; i++) assert.equal(m.withinProxyBudget(from(i % 2 ? '203.0.113.1' : ''), 1000), true);
+  // The hosted functions run on Lambda; there the limit holds even without Netlify's own variable.
+  env.AWS_LAMBDA_FUNCTION_NAME = 'server';
+  assert.equal(Array.from({ length: 181 }, () => m.withinProxyBudget(from('203.0.113.9'), 1000)).pop(), false);
+});
 test('Proxy pins DNS and rejects a redirect into a private network before fetching it', async () => {
   const requested = [];
   const m = load('lib/server/safeProxy.ts', { 'node:dns/promises': { lookup: async (host) => [{ address: host === 'private.invalid' ? '127.0.0.1' : '8.8.8.8', family: 4 }] }, undici: { Agent: class { async destroy() {} }, fetch: async (url) => { requested.push(String(url)); return new Response(null, { status: 302, headers: { location: 'http://private.invalid/data' } }); } } });

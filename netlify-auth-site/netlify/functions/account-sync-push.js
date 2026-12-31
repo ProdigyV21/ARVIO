@@ -8,8 +8,7 @@ const {
   applyAddonWipeGuard,
   resolveIdentity,
   loadSnapshotForUpdate,
-  saveSnapshotToBlobs,
-  appendSnapshotEvent
+  saveSnapshotToBlobs
 } = require("./_backend");
 const { preserveWatchlistChanges } = require("./_watchlist-sync");
 const { mergeProfileList, mergeAccountFields } = require("./_sync-merge");
@@ -267,10 +266,7 @@ exports.handler = async (event) => {
       }, { etag });
       if (!saved) continue;
       const revision = saved.revision || null;
-      await Promise.all([
-        appendSnapshotEvent(event, identity, saved),
-        notifyAccountChanged(event, identity, { revision, origin: body.clientId, peers: body.livePeers })
-      ]);
+      await notifyAccountChanged(event, identity, { revision, origin: body.clientId, peers: body.livePeers });
 
       return json(200, { ...summary, revision });
     }
