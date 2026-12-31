@@ -49,6 +49,8 @@ export function parseCommand(text: string): { to: string; command: string } | nu
   const to = deviceId(body?.to);
   const command = body?.command;
   if (!to || !command || typeof command !== "object" || Array.isArray(command)) return null;
+  // Only the relay itself tells a TV how many remotes listen.
+  if ((command as { type?: unknown }).type === "remotes") return null;
   return { to, command: JSON.stringify(command) };
 }
 

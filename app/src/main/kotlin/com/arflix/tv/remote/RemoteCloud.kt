@@ -22,15 +22,14 @@ class RemoteCloud @Inject constructor(
     private val auth: AuthRepository,
     private val hub: RemoteHub,
 ) {
-    /** The connection, while at least one remote is on the other end of it. */
-    private val listening = MutableStateFlow<WebSocket?>(null)
+    /** Made anew for every count, so that a remote that has just joined is told what plays too. */
+    private class Listeners(val socket: WebSocket)
+
+    /** Null while no remote is on the other end. */
+    private val listening = MutableStateFlow<Listeners?>(null)
 
     suspend fun run(deviceId: String, deviceName: String): Unit = coroutineScope {
-        launch {
-            listening.collectLatest { socket ->
-                if (socket != null) hub.state.collect { socket.send(stateMessage(it, remoteNow())) }
-            }
-        }
+        launch { report() }
         try {
             LiveSyncChannel(
                 client = OkHttpClient.Builder().dns(OkHttpProvider.dns).build(),
@@ -45,20 +44,18 @@ class RemoteCloud @Inject constructor(
         }
     }
 
-    private fun onText(socket: WebSocket, text: String) {
+    internal suspend fun report() = listening.collectLatest { remotes ->
+        if (remotes != null) hub.state.collect { remotes.socket.send(stateMessage(it, remoteNow())) }
+    }
+
+    internal fun onText(socket: WebSocket, text: String) {
         val remotes = remoteCount(text)
-        if (remotes == null) {
-            hub.submit(text)
-            return
-        }
-        // Null first: a remote that has just joined knows nothing yet, so the state goes out again.
-        listening.value = null
-        if (remotes > 0) listening.value = socket
+        if (remotes == null) hub.submit(text) else listening.value = if (remotes > 0) Listeners(socket) else null
     }
 
     companion object {
         internal fun stateMessage(state: RemoteState, now: Long): String =
-            JSONObject().put("type", "state").put("playback", state.playbackJson(now, withSources = false)).toString()
+            JSONObject().put("type", "state").put("playback", state.playbackJson(now, atHome = false)).toString()
 
         /** Null when [text] is not the relay's count of remotes. */
         internal fun remoteCount(text: String): Int? = try {

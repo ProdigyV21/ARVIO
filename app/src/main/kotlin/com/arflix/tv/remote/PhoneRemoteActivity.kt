@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
@@ -76,7 +75,7 @@ class PhoneRemoteActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         // The app's theme is made for a TV and hides the status bar.
         window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-        current = tvOf(intent) ?: if (savedInstanceState == null) tvs.paired().firstOrNull() else null
+        current = intent.tv() ?: if (savedInstanceState == null) tvs.paired().firstOrNull() else null
         setContent {
             ArflixTvTheme {
                 when (val tv = current) {
@@ -92,7 +91,7 @@ class PhoneRemoteActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        tvOf(intent)?.let { current = it }
+        intent.tv()?.let { current = it }
     }
 
     override fun onStart() {
@@ -209,10 +208,10 @@ class PhoneRemoteActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
-        fun paired(token: String, name: String) = runOnUiThread { current = tv.copy(name = name.take(80).ifBlank { tv.name }, token = token).also(::open) }
+        fun paired(token: String, name: String, id: String) = runOnUiThread { open(tv.copy(name = name.take(80).ifBlank { tv.name }, token = token, id = id.take(64))) }
 
         @JavascriptInterface
-        fun unpaired() = runOnUiThread { tvs.forget(tv); PhoneRemoteService.stop(this@PhoneRemoteActivity) }
+        fun unpaired() = runOnUiThread { current?.let(tvs::forget); PhoneRemoteService.stop(this@PhoneRemoteActivity) }
 
         /** Goes on here with what the TV plays. False when no profile is open on this phone. */
         @JavascriptInterface
@@ -229,11 +228,9 @@ class PhoneRemoteActivity : ComponentActivity() {
     }
 
     companion object {
-        private fun tvOf(intent: Intent): RemoteTv? = intent.data?.schemeSpecificPart?.let { name -> intent.getStringExtra("address")?.let { RemoteTv(name, it, intent.getStringExtra("token").orEmpty()) } }
-
         /** Opens the list of TVs, or [tv] at once. */
         fun intent(context: Context, tv: RemoteTv? = null): Intent = Intent(context, PhoneRemoteActivity::class.java).apply {
-            if (tv != null) setData(Uri.fromParts("tv", tv.name, null)).putExtra("address", tv.address).putExtra("token", tv.token)
+            if (tv != null) putTv(tv)
         }
     }
 }

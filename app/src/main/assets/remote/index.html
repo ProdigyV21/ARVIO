@@ -222,7 +222,7 @@ const speed=trail=>{const [a,b]=[trail[0],trail[trail.length-1]],t=b.t-a.t;retur
 const point=e=>({x:e.clientX,y:e.clientY,t:e.timeStamp}),follow=(trail,e)=>{trail.push(point(e));while(trail.length>2&&e.timeStamp-trail[0].t>90)trail.shift()};
 
 // The secret stays out of the address bar and the history once it is remembered.
-let token=localStorage.getItem('arvio-remote')||'',wanted=null;
+let token=phone?'':localStorage.getItem('arvio-remote')||'',wanted=null;
 if(location.hash.length>1){const h=location.hash.slice(1);
  if(h.startsWith('open=')){try{wanted=JSON.parse(decodeURIComponent(h.slice(5)))}catch{}}
  else localStorage.setItem('arvio-remote',token=h);
@@ -243,7 +243,7 @@ $('code').oninput=async()=>{drawCode();const code=digits();if(code.length<6)retu
  try{const r=await fetch('/pair',{method:'POST',body:code,signal:AbortSignal.timeout(8000)});
   if(!r.ok){tap(60);$('code').value='';drawCode();$('cells').className='no';setTimeout(()=>$('cells').className='',420);$('wrong').textContent=T.wrongcode;$('code').focus();return}
   const paired=await r.json();tap(20);$('cells').className='yes';$('wrong').textContent='';token=paired.token;localStorage.setItem('arvio-remote',token);
-  setTimeout(()=>{if(phone)phone.paired(token,paired.device);$('cells').className='';$('code').value='';$('pair').hidden=true;start()},480)}
+  setTimeout(()=>{if(phone)phone.paired(token,paired.device,paired.id);$('cells').className='';$('code').value='';$('pair').hidden=true;start()},480)}
  catch{$('code').value='';drawCode();$('wrong').textContent=T.connecting}};
 
 // ---- Commands. One at a time, so presses arrive in the order they were made; old ones are dropped when the TV is away.
@@ -361,7 +361,7 @@ let drawn='';
 function options(motion){const left=p.sleepLeft?Math.max(1,Math.round(p.sleepLeft/60000)):0,delay=p.subtitleDelay,subs=chosen(p.subtitles),mark=list=>i=>list.forEach((t,j)=>t.selected=i===j);
  const now=JSON.stringify([p.title,p.subtitle,p.subtitles,delay,p.audio,p.sources,p.speed,left]);if(!motion&&now===drawn)return;drawn=now;
  const kept=motion?null:all('.rail',sheet).map(r=>r.scrollLeft),scrolled=motion?0:sheet.querySelector('.body')?.scrollTop||0,focus=motion?-1:all('button',sheet).indexOf(document.activeElement);
- const choose=(title,list,t,first=[])=>row(title,(list[chosen(list)]||{label:T.off}).label,()=>choices(title,[...first,...names(list)],chosen(list),i=>{mark(list)(i);send({t,i})}));
+ const choose=(title,list,t,first=[])=>row(title,(list[chosen(list)]||{label:T.off}).label,()=>choices(title,[...first,...names(list)],chosen(list),i=>{mark(list)(i);send({t,i,label:list[i]?.label})}));
  const step=(sign,by)=>labelled(make('button',{textContent:sign,onclick:()=>{tap();send({t:'subtitledelay',ms:Math.max(-120000,Math.min(120000,p.subtitleDelay+by))})}}),by<0?T.earlier:T.later);
  const here=phone&&p.id&&!p.live&&make('button',{className:'main',onclick:()=>{const {type,id,season,episode}=p;if(!phone.playHere(JSON.stringify({type,id,season,episode,at:Math.round(position())})))return toast(T.failed);if(p.playing)key('playpause');closeSheet()}},icon(PLAY),T.playhere);
  const rows=[p.subtitles.length>0&&choose(T.subtitles,p.subtitles,'subtitle',[[-1,T.off]]),

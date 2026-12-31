@@ -3,6 +3,7 @@ package com.arflix.tv.remote
 import com.arflix.tv.data.model.IptvChannel
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
+import com.arflix.tv.data.repository.CatalogRepository
 import com.arflix.tv.data.repository.IptvRepository
 import com.arflix.tv.data.repository.KidsContentFilter
 import com.arflix.tv.data.repository.MediaRepository
@@ -23,6 +24,7 @@ import javax.inject.Inject
 /** What a phone on the home network can look through: the profile that is open on the TV, nothing else. */
 class RemoteBrowser @Inject constructor(
     private val media: Lazy<MediaRepository>,
+    private val catalogs: Lazy<CatalogRepository>,
     private val trakt: Lazy<TraktRepository>,
     private val watchlist: Lazy<WatchlistRepository>,
     private val iptv: Lazy<IptvRepository>,
@@ -45,8 +47,13 @@ class RemoteBrowser @Inject constructor(
         // One list that cannot be loaded must not take the other with it.
         val watching = async { runCatching { trakt.get().getContinueWatching().map { it.toMediaItem() } }.getOrDefault(emptyList()) }
         val saved = async { runCatching { watchlist.get().getLocalWatchlistItems() }.getOrDefault(emptyList()) }
-        // The rows the TV shows on its own Home, which it has loaded already.
-        val rows = async { runCatching { media.get().getHomeCategories() }.getOrDefault(emptyList()) }
+        // The built-in rows as this profile arranged them on Home, without those it removed.
+        val rows = async {
+            runCatching {
+                val builtIn = media.get().getHomeCategories().associateBy { it.id }
+                catalogs.get().getCatalogs().mapNotNull { row -> builtIn[row.id]?.run { copy(title = row.customTitle ?: title) } }
+            }.getOrDefault(emptyList())
+        }
         JSONObject().put("watching", titles(watching.await())).put("saved", titles(saved.await())).put(
             "rows", JSONArray(rows.await().map { JSONObject().put("title", it.title).put("items", titles(it.items)) }),
         )
@@ -72,7 +79,7 @@ class RemoteBrowser @Inject constructor(
             else -> {
                 val order = favorites.withIndex().associate { (index, id) -> id to index }
                 val first = repository.pagedChannelsByIds(favorites).sortedBy { order[it.id] }
-                first + repository.pagedChannelWindow(null, 0, MAX_CHANNELS).filterNot { it.id in order }
+                first + repository.pagedChannelWindow(null, null, 0, MAX_CHANNELS, shutGroups()).filterNot { it.id in order }
             }
         }
         val list = JSONArray()
@@ -91,16 +98,18 @@ class RemoteBrowser @Inject constructor(
     /** Without hidden, PIN-locked and adult groups; a kids profile has no Live TV at all. */
     private suspend fun visible(channels: List<IptvChannel>): List<IptvChannel> {
         if (kids.get().activeLevel() != null) return emptyList()
-        val shut = iptv.get().run { observeHiddenGroups().first() + observeLockedGroups().first() }.toSet()
+        val shut = shutGroups()
         return channels.filterNot { isAdultGroup(it.group, it.name) || isRestrictedPlaylistGroup(it, shut) }
     }
+
+    private suspend fun shutGroups(): Set<String> = iptv.get().run { observeHiddenGroups().first() + observeLockedGroups().first() }.toSet()
 
     private fun titles(items: List<MediaItem>) = JSONArray().apply {
         // Only what TMDB knows can be opened by its number.
         kids.get().filter(items).filter { it.id > 0 && !it.isPlaceholder }.take(MAX_TITLES).forEach { item ->
             put(JSONObject().put("type", if (item.mediaType == MediaType.TV) "tv" else "movie").put("id", item.id)
                 .put("title", item.title).put("year", item.year).put("overview", item.overview.take(400))
-                .put("image", item.image.ifBlank { null }).put("backdrop", item.backdrop).put("progress", item.progress)
+                .put("image", pictureForRemote(item.image)).put("backdrop", pictureForRemote(item.backdrop)).put("progress", item.progress)
                 .put("season", item.nextEpisode?.seasonNumber).put("episode", item.nextEpisode?.episodeNumber))
         }
     }

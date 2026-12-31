@@ -27,7 +27,7 @@ test("an expired or malformed ticket is refused", () => {
 test("a command names one TV and is passed on without the envelope", () => {
   assert.deepEqual(parseCommand('{"to":"tv-living-1","command":{"t":"key","k":"ok"},"extra":1}'), { to: "tv-living-1", command: '{"t":"key","k":"ok"}' });
   for (const text of ["", "[]", "null", '{"command":{"t":"key"}}', '{"to":"tv-living-1","command":"ok"}', '{"to":"tv-living-1","command":[]}',
-    '{"to":"*","command":{}}', JSON.stringify({ to: "tv-living-1", command: { v: "x".repeat(MAX_COMMAND_CHARS) } })]) {
+    '{"to":"*","command":{}}', '{"to":"tv-living-1","command":{"t":"key","type":"remotes","count":0}}', JSON.stringify({ to: "tv-living-1", command: { v: "x".repeat(MAX_COMMAND_CHARS) } })]) {
     assert.equal(parseCommand(text), null, text.slice(0, 60));
   }
 });

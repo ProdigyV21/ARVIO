@@ -24,6 +24,7 @@ class RemoteServer(
     private val pair: (code: String) -> String?,
     private val browse: suspend (what: String, parameter: (String) -> String?) -> JSONObject?,
     private val canType: suspend () -> Boolean,
+    private val deviceId: String,
     private val deviceName: String,
     private val page: () -> String,
     private val font: () -> InputStream,
@@ -42,10 +43,13 @@ class RemoteServer(
             get && session.uri.startsWith("/browse/") -> browse(session)
             post && session.uri == "/command" -> {
                 val message = body(session)
+                val command = message?.let(RemoteCommand::parse)
                 when {
-                    message == null || RemoteCommand.parse(message) == null -> refuse(Response.Status.BAD_REQUEST, "unknown_command")
+                    command == null -> refuse(Response.Status.BAD_REQUEST, "unknown_command")
+                    // Nobody would open it, and the phone would stop its own film for nothing.
+                    (command is RemoteCommand.Open || command is RemoteCommand.Channel) && !hub.isProfileOpen -> refuse(Response.Status.CONFLICT, "no_profile")
                     // So that the phone can keep what somebody typed, instead of it being lost.
-                    RemoteCommand.parse(message) is RemoteCommand.Text && !runBlocking { canType() } -> refuse(Response.Status.CONFLICT, "no_text_field")
+                    command is RemoteCommand.Text && !runBlocking { canType() } -> refuse(Response.Status.CONFLICT, "no_text_field")
                     else -> json(Response.Status.OK, JSONObject().put("ok", hub.submit(message)))
                 }
             }
@@ -62,7 +66,7 @@ class RemoteServer(
 
     private fun pair(session: IHTTPSession): Response {
         val token = body(session)?.let { pair.invoke(it.trim()) } ?: return refuse(Response.Status.FORBIDDEN, "wrong_code")
-        return json(Response.Status.OK, JSONObject().put("token", token).put("device", deviceName))
+        return json(Response.Status.OK, JSONObject().put("token", token).put("id", deviceId).put("device", deviceName))
     }
 
     private fun isPaired(session: IHTTPSession): Boolean {
@@ -88,7 +92,7 @@ class RemoteServer(
             json(
                 Response.Status.OK,
                 JSONObject().put("v", version()).put("device", deviceName).put("typing", typing)
-                    .put("playback", hub.state.value.playbackJson(remoteNow(), withSources = true)),
+                    .put("playback", hub.state.value.playbackJson(remoteNow(), atHome = true)),
             )
         }
     }

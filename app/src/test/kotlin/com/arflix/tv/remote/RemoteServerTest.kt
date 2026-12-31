@@ -1,5 +1,9 @@
 package com.arflix.tv.remote
 
+import android.os.SystemClock
+import io.mockk.every
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -26,16 +30,21 @@ class RemoteServerTest {
 
     @Before
     fun start() {
+        mockkStatic(SystemClock::class)
+        every { SystemClock.elapsedRealtime() } returns 0
         server = RemoteServer(
             0, hub, { token }, { code -> token.takeIf { code == "123456" } },
             { what, parameter -> if (what == "search") JSONObject().put("q", parameter("q")) else null },
-            { typing }, "Living room", { "<html>remote</html>" }, { byteArrayOf(1).inputStream() }, pollMs = 300,
+            { typing }, "tv-1", "Living room", { "<html>remote</html>" }, { byteArrayOf(1).inputStream() }, pollMs = 300,
         )
         server.start(5_000, true)
     }
 
     @After
-    fun stop() = server.stop()
+    fun stop() {
+        server.stop()
+        unmockkStatic(SystemClock::class)
+    }
 
     private fun call(path: String, auth: String? = token, body: String? = null): Pair<Int, String> {
         val request = Request.Builder().url("http://127.0.0.1:${server.listeningPort}$path")
@@ -82,12 +91,16 @@ class RemoteServerTest {
         val (code, body) = call("/pair", auth = null, body = "123456")
         assertEquals(200, code)
         assertEquals(token, JSONObject(body).getString("token"))
+        assertEquals("tv-1", JSONObject(body).getString("id"))
     }
 
     @Test
     fun `nothing can be looked through before a profile is chosen`() {
+        val open = """{"t":"open","type":"movie","id":603,"play":true}"""
         assertEquals(409, call("/browse/search?q=dune").first)
+        assertEquals(409, call("/command", body = open).first)
         hub.isProfileOpen = true
+        assertEquals(200, call("/command", body = open).first)
         assertEquals("dune 2", JSONObject(call("/browse/search?q=dune%202").second).getString("q"))
         assertEquals(404, call("/browse/settings").first)
     }

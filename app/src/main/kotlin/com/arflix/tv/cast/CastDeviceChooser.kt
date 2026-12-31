@@ -65,7 +65,7 @@ private sealed class CastTarget {
             .filter { it.isNotBlank() }.distinct().joinToString(" · ")
     }
     data class Arvio(val tv: RemoteTv) : CastTarget() {
-        override val key get() = "arvio:" + tv.name
+        override val key get() = "arvio:" + tv.id
         override val name get() = tv.name
         override val detail get() = "ARVIO"
     }

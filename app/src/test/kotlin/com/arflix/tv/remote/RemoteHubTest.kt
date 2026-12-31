@@ -1,13 +1,35 @@
 package com.arflix.tv.remote
 
+import android.os.SystemClock
+import com.arflix.tv.data.repository.AuthRepository
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import okhttp3.WebSocket
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class RemoteHubTest {
+    @Before
+    fun clock() {
+        mockkStatic(SystemClock::class)
+        every { SystemClock.elapsedRealtime() } returns 0
+    }
+
+    @After
+    fun realClock() = unmockkStatic(SystemClock::class)
+
     @Test
     fun `a closing player does not clear the one that replaced it`() {
         val hub = RemoteHub()
@@ -40,8 +62,44 @@ class RemoteHubTest {
     @Test
     fun `sources stay on the home network`() {
         val state = RemoteState(RemotePlayback("Dune", sources = listOf(RemoteTrack("4K · My addon", true))))
-        assertTrue("My addon" in state.playbackJson(0, withSources = true).toString())
+        assertTrue("My addon" in state.playbackJson(0, atHome = true).toString())
         assertFalse("My addon" in RemoteCloud.stateMessage(state, 0))
+    }
+
+    @Test
+    fun `a picture that carries the key to a home server is not shown`() {
+        fun shown(artwork: String, atHome: Boolean) = "artwork" in RemoteState(RemotePlayback("Dune", artwork = artwork)).playbackJson(0, atHome).toString()
+        val tmdb = "https://image.tmdb.org/t/p/w1280/x.jpg"
+        assertTrue(shown(tmdb, atHome = true) && shown(tmdb, atHome = false))
+        for (key in listOf("X-Plex-Token", "api_key")) assertFalse(shown("https://plex.example/art?$key=secret", atHome = true))
+        assertTrue(shown("http://logos.example/one.png", atHome = true))
+        assertFalse(shown("http://logos.example/one.png", atHome = false))
+    }
+
+    @Test
+    fun `every remote that joins is told what plays`() = runBlocking {
+        val hub = RemoteHub().apply { publish(this, RemotePlayback("Dune")) }
+        val cloud = RemoteCloud(mockk<AuthRepository>(), hub)
+        val socket = mockk<WebSocket> { every { send(any<String>()) } returns true }
+        val reporting = launch(Dispatchers.Unconfined) { cloud.report() }
+        cloud.onText(socket, """{"type":"remotes","count":1}""")
+        verify(exactly = 1) { socket.send(match<String> { "Dune" in it }) }
+        cloud.onText(socket, """{"type":"remotes","count":2}""")
+        verify(exactly = 2) { socket.send(match<String> { "Dune" in it }) }
+        cloud.onText(socket, """{"type":"remotes","count":0}""")
+        hub.publish(this, RemotePlayback("Alien"))
+        verify(exactly = 2) { socket.send(any<String>()) }
+        reporting.cancel()
+    }
+
+    @Test
+    fun `a chosen source is the one the remote showed, wherever it is now`() {
+        val now = listOf("4K · New", "1080p · A", "1080p · B").map { RemoteTrack(it, false) }
+        assertEquals(1, now.chosen(1, "1080p · A"))
+        assertEquals(2, now.chosen(1, "1080p · B"))
+        assertNull(now.chosen(1, "720p · Gone"))
+        assertNull(now.chosen(0, ""))
+        assertEquals(0, listOf(RemoteTrack("x".repeat(200), false)).chosen(0, "x".repeat(80)))
     }
 
     @Test
@@ -71,12 +129,10 @@ class RemoteHubTest {
 
     @Test
     fun `a paired TV is shown once, at the address it was just found at`() {
-        val paired = listOf(RemoteTv("Living room", "192.168.1.5:8120", "t1"), RemoteTv("192.168.1.9:8120", "192.168.1.9:8120", "t2"))
-        val found = listOf(RemoteTv("Living room", "192.168.1.7:8121"), RemoteTv("Kitchen", "192.168.1.9:8120"), RemoteTv("Bedroom", "192.168.1.8:8120"))
-        assertEquals(
-            listOf(RemoteTv("Living room", "192.168.1.7:8121", "t1"), paired[1], RemoteTv("Bedroom", "192.168.1.8:8120")),
-            mergeTvs(paired, found),
-        )
+        // Two of the same model carry the same name, and Android numbers the second one.
+        val paired = listOf(RemoteTv("Chromecast", "192.168.1.5:8120", "t1", "a"), RemoteTv("Chromecast", "192.168.1.9:8120", "t2", "b"))
+        val found = listOf(RemoteTv("Chromecast (2)", "192.168.1.7:8121", id = "a"), RemoteTv("Chromecast", "192.168.1.8:8120", id = "c"))
+        assertEquals(listOf(RemoteTv("Chromecast (2)", "192.168.1.7:8121", "t1", "a"), paired[1], found[1]), mergeTvs(paired, found))
     }
 
     @Test

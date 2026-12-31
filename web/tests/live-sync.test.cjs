@@ -4,7 +4,7 @@ const { load } = require('./load.cjs');
 
 const settle = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
 
-function fixture({ access = async () => ({ url: 'wss://live.example', ticket: 't1' }) } = {}) {
+function fixture({ access = async () => ({ url: 'wss://live.example', ticket: 't1' }), renewMs } = {}) {
   const timers = new Map();
   let nextTimer = 1;
   const add = (run, delay) => { timers.set(nextTimer, { run, delay }); return nextTimer++; };
@@ -16,6 +16,7 @@ function fixture({ access = async () => ({ url: 'wss://live.example', ticket: 't
   const renewals = [];
   const channel = live.openLiveChannel({
     access: (renew) => { renewals.push(renew); return access(renew); },
+    renewMs,
     onConnected: (value) => connected.push(value),
     onChanged: (change) => changes.push(JSON.parse(JSON.stringify(change))),
     connect: (url, protocols) => {
@@ -79,6 +80,19 @@ test('a connection that no longer answers is replaced', async () => {
   await f.fire(20_000);
   assert.equal(f.sockets[0].closed, true);
   assert.deepEqual(f.connected, [true, false]);
+});
+
+test('a channel that ends with its ticket comes back with a new one before that', async () => {
+  const f = fixture({ renewMs: 40_000 });
+  await settle();
+  f.sockets[0].onopen();
+  await f.fire(40_000);
+  assert.equal(f.sockets[0].closed, true);
+  assert.equal(f.channel.send('x'), false);
+  await f.fire(0);
+  f.sockets[1].onopen();
+  assert.equal(f.channel.send('x'), true);
+  assert.deepEqual(f.connected, [true, false, true]);
 });
 
 test('each version of the account is announced once', () => {

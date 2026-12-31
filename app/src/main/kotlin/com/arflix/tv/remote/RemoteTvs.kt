@@ -1,6 +1,7 @@
 package com.arflix.tv.remote
 
 import android.content.Context
+import android.content.Intent
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
@@ -18,8 +19,14 @@ import org.json.JSONObject
 import java.net.Inet4Address
 import kotlin.coroutines.resume
 
-/** A device this phone can control. [address] is `host:port`; [token] is empty until it is paired. */
-data class RemoteTv(val name: String, val address: String, val token: String = "")
+/** A device this phone can control. [address] is `host:port`; [token] is empty until it is paired, [id] until the TV told it. */
+data class RemoteTv(val name: String, val address: String, val token: String = "", val id: String = "")
+
+internal fun Intent.putTv(tv: RemoteTv): Intent = putExtra("name", tv.name).putExtra("address", tv.address).putExtra("token", tv.token).putExtra("id", tv.id)
+
+internal fun Intent.tv(): RemoteTv? = getStringExtra("address")?.let {
+    RemoteTv(getStringExtra("name").orEmpty(), it, getStringExtra("token").orEmpty(), getStringExtra("id").orEmpty())
+}
 
 /** The TVs this phone is paired with. Like the TV's own switches, they stay on this device. */
 internal class RemoteTvs(context: Context) {
@@ -27,16 +34,16 @@ internal class RemoteTvs(context: Context) {
 
     fun paired(): List<RemoteTv> = runCatching {
         val saved = JSONArray(prefs.getString(KEY, "[]"))
-        List(saved.length()) { i -> saved.getJSONObject(i).run { RemoteTv(getString("name"), getString("address"), getString("token")) } }
+        List(saved.length()) { i -> saved.getJSONObject(i).run { RemoteTv(getString("name"), getString("address"), getString("token"), getString("id")) } }
     }.getOrDefault(emptyList())
 
     /** The TV used last comes first. */
-    fun save(tv: RemoteTv) = write(listOf(tv) + paired().filterNot { it.name == tv.name || it.address == tv.address })
+    fun save(tv: RemoteTv) = write(listOf(tv) + paired().filterNot { it.id == tv.id })
 
-    fun forget(tv: RemoteTv) = write(paired().filterNot { it.name == tv.name })
+    fun forget(tv: RemoteTv) = write(paired().filterNot { it.id == tv.id })
 
     private fun write(tvs: List<RemoteTv>) = prefs.edit {
-        putString(KEY, JSONArray(tvs.map { JSONObject().put("name", it.name).put("address", it.address).put("token", it.token) }).toString())
+        putString(KEY, JSONArray(tvs.map { JSONObject().put("name", it.name).put("address", it.address).put("token", it.token).put("id", it.id) }).toString())
     }
 
     private companion object {
@@ -46,8 +53,8 @@ internal class RemoteTvs(context: Context) {
 
 /** Paired TVs first, at the address they were just found at: a router may have given them a new one. */
 internal fun mergeTvs(paired: List<RemoteTv>, found: List<RemoteTv>): List<RemoteTv> =
-    paired.map { tv -> found.find { it.name == tv.name }?.copy(token = tv.token) ?: tv } +
-        found.filter { tv -> paired.none { it.name == tv.name || it.address == tv.address } }
+    paired.map { tv -> found.find { it.id == tv.id }?.copy(token = tv.token) ?: tv } +
+        found.filter { tv -> paired.none { it.id == tv.id } }
 
 /** `host` or `host:port` from what somebody typed or pasted; null when it is neither. */
 internal fun tvAddress(typed: String): String? {
@@ -75,9 +82,9 @@ internal fun findTvs(context: Context): Flow<List<RemoteTv>> = callbackFlow {
     launch {
         // Android resolves one service at a time and refuses the next one until then.
         for (info in toResolve) {
-            val address = withTimeoutOrNull(5_000) { nsd?.addressOf(info) } ?: continue
-            if (address.substringBefore(':') == DeviceIpAddress.get(context)) continue
-            found[info.serviceName] = RemoteTv(info.serviceName, address)
+            val tv = withTimeoutOrNull(5_000) { nsd?.resolve(info) } ?: continue
+            if (tv.address.substringBefore(':') == DeviceIpAddress.get(context)) continue
+            found[info.serviceName] = tv
             send(found.values.toList())
         }
     }
@@ -85,11 +92,13 @@ internal fun findTvs(context: Context): Flow<List<RemoteTv>> = callbackFlow {
 }
 
 @Suppress("DEPRECATION") // The replacement needs Android 14.
-private suspend fun NsdManager.addressOf(info: NsdServiceInfo): String? = suspendCancellableCoroutine { done ->
+private suspend fun NsdManager.resolve(info: NsdServiceInfo): RemoteTv? = suspendCancellableCoroutine { done ->
     resolveService(info, object : NsdManager.ResolveListener {
         override fun onServiceResolved(info: NsdServiceInfo) {
             val hosts = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) info.hostAddresses else listOfNotNull(info.host)
-            if (done.isActive) done.resume(hosts.firstOrNull { it is Inet4Address }?.let { "${it.hostAddress}:${info.port}" })
+            val id = info.attributes[RemoteControl.NSD_ID]?.toString(Charsets.UTF_8).orEmpty()
+            val host = hosts.firstOrNull { it is Inet4Address }?.hostAddress
+            if (done.isActive) done.resume(host?.let { RemoteTv(info.serviceName, "$it:${info.port}", id = id) })
         }
         override fun onResolveFailed(info: NsdServiceInfo, error: Int) { if (done.isActive) done.resume(null) }
     })

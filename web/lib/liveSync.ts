@@ -105,6 +105,8 @@ export function openLiveChannel(options: {
   onChanged?: (change: LiveChange) => void;
   /** Every message as it came in, for a channel that carries something else (lib/remote.ts). */
   onText?: (text: string) => void;
+  /** Comes back with a new ticket this long after connecting, for a channel that listens only until the ticket ends. */
+  renewMs?: number;
   connect?: (url: string, protocols: string[]) => WebSocket;
 }) {
   const connect = options.connect ?? ((url: string, protocols: string[]) => new WebSocket(url, protocols));
@@ -113,6 +115,7 @@ export function openLiveChannel(options: {
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let pingTimer: ReturnType<typeof setInterval> | undefined;
   let pongTimer: ReturnType<typeof setTimeout> | undefined;
+  let renewTimer: ReturnType<typeof setTimeout> | undefined;
   let connected = false;
   let failures = 0;
   let refused = false;
@@ -134,6 +137,7 @@ export function openLiveChannel(options: {
     socket = null;
     clearInterval(pingTimer);
     clearTimeout(pongTimer);
+    clearTimeout(renewTimer);
     if (ended) {
       ended.onopen = ended.onmessage = ended.onclose = ended.onerror = null;
       try { ended.close(); } catch { /* Already gone. */ }
@@ -170,6 +174,7 @@ export function openLiveChannel(options: {
         clearTimeout(pongTimer);
         pongTimer = setTimeout(lost, PONG_TIMEOUT_MS);
       }, PING_MS);
+      if (options.renewMs) renewTimer = setTimeout(() => { drop(); retry(0); }, options.renewMs);
       setConnected(true);
     };
     next.onmessage = (event) => {

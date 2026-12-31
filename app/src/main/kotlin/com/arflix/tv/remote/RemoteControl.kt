@@ -84,14 +84,14 @@ class RemoteControl @Inject constructor(
     suspend fun run(activity: Activity) = coroutineScope {
         launch { hub.commands.collect { perform(activity, it) } }
         launch { hub.state.map { it.sleepAtMs }.distinctUntilChanged().collectLatest { it?.let { at -> sleepAt(at, activity) } } }
-        launch { cloudEnabled.collectLatest { on -> if (on) cloud.run(deviceId(), deviceName()) } }
+        launch { cloudEnabled.collectLatest { on -> if (on) cloud.run(deviceId, deviceName()) } }
         homeEnabled.collectLatest { on -> if (on) serve(activity) }
     }
 
     private suspend fun serve(activity: Activity): Unit = withContext(Dispatchers.IO) {
         val name = deviceName()
         val server = RemoteServer.start { port ->
-            RemoteServer(port, hub, { _token.value }, pairing::tokenFor, browser::browse, { withContext(Dispatchers.Main) { RemoteInput.canType() } }, name, { remotePage(activity) }, { activity.resources.openRawResource(R.font.inter_variablefont_opsz_wght) })
+            RemoteServer(port, hub, { _token.value }, pairing::tokenFor, browser::browse, { withContext(Dispatchers.Main) { RemoteInput.canType() } }, deviceId, name, { remotePage(activity) }, { activity.resources.openRawResource(R.font.inter_variablefont_opsz_wght) })
         } ?: return@withContext
         val announcement = announce(name, server.listeningPort)
         try {
@@ -106,7 +106,7 @@ class RemoteControl @Inject constructor(
 
     /** Lets the ARVIO app on a phone find this device by itself. The QR code works without it. */
     private fun announce(name: String, port: Int): NsdManager.RegistrationListener? {
-        val info = NsdServiceInfo().apply { serviceName = name; serviceType = NSD_TYPE; setPort(port) }
+        val info = NsdServiceInfo().apply { serviceName = name; serviceType = NSD_TYPE; setPort(port); setAttribute(NSD_ID, deviceId) }
         val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) = Unit
             override fun onServiceUnregistered(info: NsdServiceInfo) = Unit
@@ -133,21 +133,26 @@ class RemoteControl @Inject constructor(
 
     /** Pauses and leaves the app, so that the TV's own screensaver and standby take over. */
     private suspend fun sleepAt(atMs: Long, activity: Activity) {
-        delay(atMs - remoteNow())
+        val left = atMs - remoteNow()
+        // It ran out while ARVIO was not on screen: whoever opened it now wants to watch.
+        if (left <= 0) return hub.setSleepAt(null)
+        delay(left)
         RemoteInput.press(activity, KeyEvent.KEYCODE_MEDIA_PAUSE)
         hub.setSleepAt(null)
         activity.moveTaskToBack(true)
     }
 
-    /** Only tells this account's devices apart; made up here and used for nothing else. */
-    private fun deviceId(): String = prefs.getString(KEY_DEVICE, null)
-        ?: java.util.UUID.randomUUID().toString().also { prefs.edit { putString(KEY_DEVICE, it) } }
+    /** Only tells TVs apart, which can have the same name; made up here and used for nothing else. */
+    private val deviceId: String by lazy {
+        prefs.getString(KEY_DEVICE, null) ?: java.util.UUID.randomUUID().toString().also { prefs.edit { putString(KEY_DEVICE, it) } }
+    }
 
     private fun deviceName(): String =
         Settings.Global.getString(context.contentResolver, "device_name")?.takeIf(String::isNotBlank) ?: Build.MODEL
 
     companion object {
         const val NSD_TYPE = "_arvio-remote._tcp"
+        const val NSD_ID = "id"
         private const val KEY_HOME = "enabled"
         private const val KEY_CLOUD = "cloud"
         private const val KEY_TOKEN = "token"

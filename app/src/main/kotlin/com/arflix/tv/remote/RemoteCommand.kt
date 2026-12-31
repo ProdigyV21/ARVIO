@@ -14,14 +14,15 @@ sealed interface RemoteCommand {
     data class Key(val keyCode: Int) : RemoteCommand
     data class Text(val text: String) : RemoteCommand
     data class Seek(val positionMs: Long) : RemoteCommand
-    data class Audio(val index: Int) : RemoteCommand
+    /** [label] as the remote showed it, see [chosen]. */
+    data class Audio(val index: Int, val label: String) : RemoteCommand
     /** [index] -1 turns subtitles off. */
-    data class Subtitle(val index: Int) : RemoteCommand
+    data class Subtitle(val index: Int, val label: String) : RemoteCommand
     data class SubtitleDelay(val delayMs: Long) : RemoteCommand
     data class Speed(val speed: Float) : RemoteCommand
     /** [minutes] 0 switches the timer off. */
     data class Sleep(val minutes: Int) : RemoteCommand
-    data class Source(val index: Int) : RemoteCommand
+    data class Source(val index: Int, val label: String) : RemoteCommand
     data class Channel(val id: String) : RemoteCommand
     /** The next channel ([by] 1) or the one before it (-1), also while the guide is open: there the TV's channel keys page. */
     data class ChannelStep(val by: Int) : RemoteCommand
@@ -74,12 +75,12 @@ sealed interface RemoteCommand {
                     ?.takeIf { text -> text.isNotEmpty() && text.length <= MAX_TEXT_CHARS && text.none(Char::isISOControl) }
                     ?.let(::Text)
                 "seek" -> json.whole("ms", 0, MAX_POSITION_MS)?.let(::Seek)
-                "audio" -> json.whole("i", 0, 999)?.let { Audio(it.toInt()) }
-                "subtitle" -> json.whole("i", -1, 9_999)?.let { Subtitle(it.toInt()) }
+                "audio" -> json.whole("i", 0, 999)?.let { Audio(it.toInt(), label(json)) }
+                "subtitle" -> json.whole("i", -1, 9_999)?.let { Subtitle(it.toInt(), label(json)) }
                 "subtitledelay" -> json.whole("ms", -120_000, 120_000)?.let(::SubtitleDelay)
                 "speed" -> (json.opt("v") as? Number)?.toFloat()?.takeIf { it in 0.25f..3f }?.let(::Speed)
                 "sleep" -> json.whole("min", 0, 480)?.let { Sleep(it.toInt()) }
-                "source" -> json.whole("i", 0, 999)?.let { Source(it.toInt()) }
+                "source" -> json.whole("i", 0, 999)?.let { Source(it.toInt(), label(json)) }
                 "channelstep" -> json.whole("by", -1, 1)?.takeIf { it != 0L }?.let { ChannelStep(it.toInt()) }
                 "lastchannel" -> LastChannel
                 "home" -> Home
@@ -88,6 +89,8 @@ sealed interface RemoteCommand {
                 else -> null
             }
         }
+
+        private fun label(json: JSONObject) = (json.opt("label") as? String).orEmpty()
 
         private fun open(json: JSONObject): Open? {
             val type = when (json.opt("type")) {

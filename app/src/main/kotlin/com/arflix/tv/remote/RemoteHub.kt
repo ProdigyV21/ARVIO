@@ -1,5 +1,6 @@
 package com.arflix.tv.remote
 
+import android.os.SystemClock
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,10 +15,23 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
 
-/** Only differences between two of these mean anything. */
-internal fun remoteNow(): Long = System.nanoTime() / 1_000_000
+/** Only differences between two of these mean anything. Goes on while the TV is in standby. */
+internal fun remoteNow(): Long = SystemClock.elapsedRealtime()
 
 data class RemoteTrack(val label: String, val selected: Boolean)
+
+/** The entry a remote means: these lists grow and change order while it shows them, so its [label] has to fit. */
+internal fun List<RemoteTrack>.chosen(index: Int, label: String): Int? {
+    val fits = { track: RemoteTrack -> track.label.take(MAX_LABEL_CHARS) == label }
+    return index.takeIf { getOrNull(it)?.let(fits) == true } ?: indexOfFirst(fits).takeIf { it >= 0 }
+}
+
+/** Some films have hundreds of subtitles. The relay refuses a state above 65,536 characters (remoteRelayMessages.ts). */
+private const val MAX_TRACKS = 500
+private const val MAX_LABEL_CHARS = 80
+
+/** A picture without its address when that carries a key: on a home server it ends in `?X-Plex-Token=` or `api_key=`. */
+internal fun pictureForRemote(address: String?): String? = address?.takeIf { it.isNotBlank() && '?' !in it }
 
 /** What the remote shows of the player. Titles, artwork and names of tracks: never an address. */
 data class RemotePlayback(
@@ -54,28 +68,23 @@ data class RemoteState(
 
     /**
      * Times are sent as they are [now], not as moments: the clock of a phone is not the TV's.
-     * [withSources] is for the home network only: names of addons are nobody else's business.
+     * [atHome] is for the home network: names of addons are nobody else's business.
      */
-    fun playbackJson(now: Long, withSources: Boolean): Any = playback?.let { p ->
+    fun playbackJson(now: Long, atHome: Boolean): Any = playback?.let { p ->
+        val artwork = pictureForRemote(p.artwork)?.takeIf { atHome || it.startsWith("https://image.tmdb.org/") }
         JSONObject()
-            .put("title", p.title).put("subtitle", p.subtitle).put("artwork", p.artwork)
+            .put("title", p.title).put("subtitle", p.subtitle).put("artwork", artwork)
             .put("type", p.mediaType).put("id", p.tmdbId).put("season", p.season).put("episode", p.episode)
             .put("live", p.isLive).put("playing", p.isPlaying)
             .put("position", positionMs(now)).put("duration", p.durationMs).put("speed", p.speed.toDouble())
             .put("audio", tracks(p.audio)).put("subtitles", tracks(p.subtitles)).put("subtitleDelay", p.subtitleDelayMs)
-            .put("sources", tracks(if (withSources) p.sources else emptyList()))
+            .put("sources", tracks(if (atHome) p.sources else emptyList()))
             .put("next", p.hasNext).put("previous", p.hasPrevious)
             .put("sleepLeft", sleepAtMs?.let { (it - now).coerceAtLeast(0) })
     } ?: JSONObject.NULL
 
     private fun tracks(list: List<RemoteTrack>) = JSONArray().apply {
         list.take(MAX_TRACKS).forEach { put(JSONObject().put("label", it.label.take(MAX_LABEL_CHARS)).put("selected", it.selected)) }
-    }
-
-    /** Some films have hundreds of subtitles. The relay refuses a state above 65,536 characters (remoteRelayMessages.ts). */
-    private companion object {
-        const val MAX_TRACKS = 500
-        const val MAX_LABEL_CHARS = 80
     }
 }
 

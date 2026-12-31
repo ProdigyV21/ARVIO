@@ -18,6 +18,10 @@ import { uiLocales } from "@/lib/uiLocale";
 
 const GUEST_LINK = "arvio.web.remote.guest";
 const NO_PAD = "arvio.web.remote.noPad";
+/** A ticket opens the relay for five minutes. */
+const RENEW_MS = 4 * 60_000;
+const PRESS_KEEPS_MS = 5_000;
+const TVS_REPORT_MS = 3_000;
 type Command = { t: string; [field: string]: unknown };
 type Send = (command: Command) => void;
 /** Why there is no cloud remote: not signed in, no Premium, or a guest link that ended. */
@@ -42,6 +46,8 @@ function Remote() {
   /** Without the pad this is a now-playing screen: the picture leads. */
   const [noPad, setNoPad] = useState(false);
   const channel = useRef<ReturnType<typeof openLiveChannel> | null>(null);
+  /** Pressed while the channel was coming back. */
+  const waiting = useRef<Array<{ text: string; at: number }>>([]);
 
   useEffect(() => {
     const { hash } = window.location;
@@ -58,6 +64,7 @@ function Remote() {
     if (!ready || config.selfHosted) return;
     if (!guestLink && !auth.isAuthenticated) { setClosed("signedOut"); return; }
     setClosed(null);
+    let settled: ReturnType<typeof setTimeout> | undefined;
     const opened = openLiveChannel({
       access: async () => {
         try {
@@ -70,17 +77,30 @@ function Remote() {
           return null;
         }
       },
-      onConnected: setConnected,
+      renewMs: RENEW_MS,
+      onConnected: (on) => {
+        setConnected(on);
+        clearTimeout(settled);
+        if (!on) return;
+        const since = Date.now();
+        for (const { text, at } of waiting.current.splice(0)) if (since - at < PRESS_KEEPS_MS) opened.send(text);
+        // Every TV reports to a remote that joins; one that does not went away while nobody could say so.
+        settled = setTimeout(() => setDevices((known) => known.filter(({ at }) => at >= since)), TVS_REPORT_MS);
+      },
       onText: (text) => setDevices((known) => readRemoteMessage(known, text))
     });
     channel.current = opened;
-    return () => { opened.close(); channel.current = null; setDevices([]); };
+    return () => { clearTimeout(settled); opened.close(); channel.current = null; setDevices([]); };
   }, [auth, guestLink, ready]);
 
   const device = devices.find(({ id }) => id === chosen) ?? devices[0];
   useEffect(() => { if (device && !guestLink) markRemoteUsed(); }, [device, guestLink]);
   const artwork = device?.playback?.artwork?.startsWith("https://") ? device.playback.artwork : "";
-  const send: Send = (command) => { if (device) channel.current?.send(JSON.stringify({ to: device.id, command })); };
+  const send: Send = (command) => {
+    if (!device) return;
+    const text = JSON.stringify({ to: device.id, command });
+    if (!channel.current?.send(text)) waiting.current = [...waiting.current.slice(-4), { text, at: Date.now() }];
+  };
 
   return (
     <main className={`rc${noPad ? " is-cast" : ""}`}>
@@ -341,12 +361,12 @@ function Options({ device, send }: { device: RemoteDevice; send: Send }) {
   return (
     <details className="rc-card rc-options">
       <summary>{t("Playback options")}</summary>
-      {playback.subtitles.length > 0 && pick(t("Subtitles"), chosen(playback.subtitles), [[-1, t("Off")], ...tracks(playback.subtitles)], (i) => send({ t: "subtitle", i }))}
+      {playback.subtitles.length > 0 && pick(t("Subtitles"), chosen(playback.subtitles), [[-1, t("Off")], ...tracks(playback.subtitles)], (i) => send({ t: "subtitle", i, label: playback.subtitles[i]?.label }))}
       {chosen(playback.subtitles) >= 0 && <div className="rc-stepper"><span>{t("Subtitle timing")}</span>
         <button type="button" aria-label={t("Earlier")} onClick={() => delay(-250)}>−</button>
         <output dir="ltr">{(playback.subtitleDelay / 1000).toFixed(2)} s</output>
         <button type="button" aria-label={t("Later")} onClick={() => delay(250)}>+</button></div>}
-      {playback.audio.length > 1 && pick(t("Audio"), chosen(playback.audio), tracks(playback.audio), (i) => send({ t: "audio", i }))}
+      {playback.audio.length > 1 && pick(t("Audio"), chosen(playback.audio), tracks(playback.audio), (i) => send({ t: "audio", i, label: playback.audio[i]?.label }))}
       {chips(t("Speed"), playback.speed, [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((speed) => [speed, `${speed}×`]), (v) => send({ t: "speed", v }))}
       {chips(t("Sleep timer"), left, [[0, t("Off")], ...[...new Set([...(left ? [left] : []), 15, 30, 45, 60, 90, 120])].map((min): [number, string] => [min, `${min} min`])], (min) => send({ t: "sleep", min }))}
     </details>

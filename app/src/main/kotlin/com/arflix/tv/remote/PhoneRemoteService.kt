@@ -39,8 +39,7 @@ class PhoneRemoteService : MediaSessionService() {
     private var following: Job? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val address = intent?.getStringExtra(ADDRESS)
-        if (address != null) follow(RemoteTv(intent.getStringExtra(NAME).orEmpty(), address, intent.getStringExtra(TOKEN).orEmpty()))
+        intent?.tv()?.let(::follow)
         super.onStartCommand(intent, flags, startId)
         return START_NOT_STICKY
     }
@@ -91,15 +90,10 @@ class PhoneRemoteService : MediaSessionService() {
     }
 
     companion object {
-        private const val ADDRESS = "address"
-        private const val NAME = "name"
-        private const val TOKEN = "token"
         private const val MAX_FAILURES = 6
 
         fun start(context: Context, tv: RemoteTv) {
-            context.startService(
-                Intent(context, PhoneRemoteService::class.java).putExtra(ADDRESS, tv.address).putExtra(NAME, tv.name).putExtra(TOKEN, tv.token)
-            )
+            context.startService(Intent(context, PhoneRemoteService::class.java).putTv(tv))
         }
 
         fun stop(context: Context) {
@@ -112,9 +106,12 @@ class PhoneRemoteService : MediaSessionService() {
 @OptIn(UnstableApi::class)
 internal class TvPlayer(private val send: (JSONObject) -> Unit) : SimpleBasePlayer(Looper.getMainLooper()) {
     private var playback: JSONObject? = null
+    /** When its position was true: the TV reports only news. */
+    private var positionAt = 0L
 
     fun show(playback: JSONObject?) {
         this.playback = playback
+        positionAt = remoteNow()
         invalidateState()
     }
 
@@ -122,6 +119,8 @@ internal class TvPlayer(private val send: (JSONObject) -> Unit) : SimpleBasePlay
         val state = State.Builder().setDeviceInfo(TV)
         val p = playback ?: return state.setAvailableCommands(VOLUME).build()
         val isLive = p.optBoolean("live")
+        val speed = p.optDouble("speed", 1.0)
+        val played = if (p.optBoolean("playing")) ((remoteNow() - positionAt) * speed).toLong() else 0L
         val commands = VOLUME.buildUpon()
             .addAll(Player.COMMAND_PLAY_PAUSE, Player.COMMAND_GET_CURRENT_MEDIA_ITEM, Player.COMMAND_GET_TIMELINE, Player.COMMAND_GET_METADATA, Player.COMMAND_STOP)
             .addIf(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, !isLive)
@@ -139,15 +138,16 @@ internal class TvPlayer(private val send: (JSONObject) -> Unit) : SimpleBasePlay
             .setPlaylist(listOf(item))
             .setPlaybackState(Player.STATE_READY)
             .setPlayWhenReady(p.optBoolean("playing"), Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE)
-            .setPlaybackParameters(PlaybackParameters(p.optDouble("speed", 1.0).toFloat()))
-            .setContentPositionMs(p.optLong("position"))
+            .setPlaybackParameters(PlaybackParameters(speed.toFloat()))
+            .setContentPositionMs(p.optLong("position") + played)
             .build()
     }
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
         if (playback?.optBoolean("playing") != playWhenReady) press("playpause")
         // Shown at once; the TV's own answer follows.
-        playback?.put("playing", playWhenReady)?.put("position", contentPosition)
+        moveTo(contentPosition)
+        playback?.put("playing", playWhenReady)
         return Futures.immediateVoidFuture()
     }
 
@@ -157,10 +157,15 @@ internal class TvPlayer(private val send: (JSONObject) -> Unit) : SimpleBasePlay
             Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> press("previous")
             else -> {
                 send(JSONObject().put("t", "seek").put("ms", positionMs))
-                playback?.put("position", positionMs)
+                moveTo(positionMs)
             }
         }
         return Futures.immediateVoidFuture()
+    }
+
+    private fun moveTo(positionMs: Long) {
+        playback?.put("position", positionMs)
+        positionAt = remoteNow()
     }
 
     override fun handleStop(): ListenableFuture<*> = handleSetPlayWhenReady(false)
