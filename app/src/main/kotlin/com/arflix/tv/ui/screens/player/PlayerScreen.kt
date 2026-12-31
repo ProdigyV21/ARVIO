@@ -7906,7 +7906,9 @@ private fun PlayerCastChooser(
         onArvioTv = { tv ->
             scope.launch {
                 val problem = com.arflix.tv.remote.RemoteTvClient(tv).send(
-                    com.arflix.tv.remote.openOnTv(args.mediaType, args.mediaId, args.seasonNumber, args.episodeNumber, player.currentPosition)
+                    com.arflix.tv.remote.openOnTv(
+                        args.mediaType, args.mediaId, args.tmdbSeasonNumber ?: args.seasonNumber, args.tmdbEpisodeNumber ?: args.episodeNumber, player.currentPosition
+                    )
                 )
                 if (problem == null) {
                     player.pause()
@@ -7948,8 +7950,9 @@ private fun remotePlayback(
         artwork = uiState.backdropUrl ?: uiState.posterUrl,
         mediaType = if (args.mediaType == MediaType.TV) "tv" else "movie",
         tmdbId = args.mediaId.takeIf { it > 0 },
-        season = args.seasonNumber,
-        episode = args.episodeNumber,
+        // Other devices look the episode up by these; the numbers shown for anime can differ.
+        season = args.tmdbSeasonNumber ?: args.seasonNumber,
+        episode = args.tmdbEpisodeNumber ?: args.episodeNumber,
         isLive = isLive,
         isPlaying = isPlaying,
         positionMs = positionMs,

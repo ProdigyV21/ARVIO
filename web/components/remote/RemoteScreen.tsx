@@ -39,6 +39,8 @@ function Remote() {
   const auth = useMemo(() => new AuthClient(), []);
   const [guestLink, setGuestLink] = useState<string | null>(null);
   const [wanted, setWanted] = useState<RemoteTitle | null>(null);
+  /** The TV that was told to play it: another one may have it open already. */
+  const [asked, setAsked] = useState("");
   const [ready, setReady] = useState(false);
   const [closed, setClosed] = useState<Closed>(null);
   const [connected, setConnected] = useState(false);
@@ -107,7 +109,7 @@ function Remote() {
   const device = devices.find(({ id }) => id === chosen) ?? devices[0];
   useEffect(() => { if (device && !guestLink) markRemoteUsed(); }, [device, guestLink]);
   // Asked for until it plays: a TV that wants to know who is watching opens nothing, and cannot say so.
-  useEffect(() => { if (wanted && isPlaying(device?.playback, wanted)) setWanted(null); }, [device, wanted]);
+  useEffect(() => { if (wanted && device?.id === asked && isPlaying(device.playback, wanted)) setWanted(null); }, [asked, device, wanted]);
   const artwork = device?.playback?.artwork?.startsWith("https://") ? device.playback.artwork : "";
   const send: Send = (command) => {
     if (!device) return;
@@ -142,7 +144,7 @@ function Remote() {
         {wanted && <section className="rc-card rc-wanted">
           <p>{t("Play {title} on {device}?", { title: wanted.title, device: device.name })}</p>
           <div className="rc-row">
-            <button type="button" className="rc-main" onClick={() => send(openCommand(wanted))}>{t("Play")}</button>
+            <button type="button" className="rc-main" onClick={() => { send(openCommand(wanted)); setAsked(device.id); }}>{t("Play")}</button>
             <button type="button" onClick={() => setWanted(null)}>{t("Not now")}</button>
           </div>
         </section>}
