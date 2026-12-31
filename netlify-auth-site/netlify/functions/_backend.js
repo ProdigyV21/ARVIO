@@ -426,6 +426,12 @@ async function loadActiveAuthAccount(event, identity, allowPropagationGrace = fa
     if (String(account.accountId) !== String(identity.supabaseUserId)) {
       throw rejectedAccount("Account identity no longer matches");
     }
+    // A password set after this token was issued ends it: a reset must lock out whoever else holds one.
+    if (Number(identity.issuedAt || 0) < Math.floor(Date.parse(account.passwordChangedAt || "") / 1000)) {
+      const error = new Error("Password changed; sign in again");
+      error.statusCode = 401;
+      throw error;
+    }
     return account;
   }
 
@@ -773,6 +779,7 @@ async function completePasswordSetup(event, token, password) {
     accountId: currentAccountId,
     email: pending.email,
     passwordHash: await hashPassword(password),
+    passwordChangedAt: new Date().toISOString(),
     passwordSetupCompletedAt: new Date().toISOString(),
     migrationSource: "password_setup",
     migratedAt: existing?.migratedAt || new Date().toISOString(),
@@ -804,7 +811,25 @@ async function throwPasswordSetupRequired(event, email, message) {
   throw error;
 }
 
+// Slows password guessing: a few tries a minute for one account, more for one caller.
+// shortcut: old windows are never deleted, like the Simkl limiter's; add both to the daily cleanup if the store grows.
+async function enforceLoginRateLimit(event, email) {
+  if (process.env.IS_LOCAL_DEV === "true") return;
+  connectLambda(event);
+  const store = getStore("auth-rate-limits");
+  for (const [key, limit] of [[`login-email:${email}`, 10], [`login-ip:${requestIp(event)}`, 30]]) {
+    const rate = await consumeSimklRateLimit(store, sha256(key), limit);
+    if (rate.exceeded) {
+      const error = new Error("Too many sign-in attempts. Try again in a minute.");
+      error.statusCode = 429;
+      error.retryAfter = rate.resetSeconds;
+      throw error;
+    }
+  }
+}
+
 async function authenticateNetlifyPassword(event, email, password) {
+  await enforceLoginRateLimit(event, email);
   const account = await loadAuthAccount(event, email);
   if (requiresExplicitPasswordSetup(account)) {
     await throwPasswordSetupRequired(
@@ -1448,12 +1473,13 @@ async function handleTmdbProxy(event) {
     assertAppRequest(event);
     const pathParam = event.queryStringParameters?.path || "";
     if (!pathParam) return json(400, { error: "Missing path parameter" });
-    if (!TMDB_ALLOWED_PATHS.some((allowed) => pathParam.startsWith(allowed))) {
+    // Checked as it will be sent: "/movie/../account" starts like an allowed path and is not one.
+    const tmdbUrl = new URL(`https://api.themoviedb.org/3${pathParam}`);
+    if (!TMDB_ALLOWED_PATHS.some((allowed) => tmdbUrl.pathname.startsWith(`/3${allowed}`))) {
       return json(403, { error: "Path not allowed" });
     }
     const tmdbKey = process.env.TMDB_API_KEY || "";
     if (!tmdbKey) throw new Error("TMDB_API_KEY not configured");
-    const tmdbUrl = new URL(`https://api.themoviedb.org/3${pathParam}`);
     tmdbUrl.searchParams.set("api_key", tmdbKey);
     Object.entries(event.queryStringParameters || {}).forEach(([key, value]) => {
       if (key !== "path" && value !== undefined && value !== null) tmdbUrl.searchParams.set(key, String(value));
@@ -1534,13 +1560,14 @@ async function handleTraktProxy(event) {
     const pathParam = event.queryStringParameters?.path || "";
     const method = String(event.queryStringParameters?.method || "GET").toUpperCase();
     if (!pathParam) return json(400, { error: "Missing path parameter" });
-    if (!TRAKT_ALLOWED_PATHS.some((allowed) => pathParam.startsWith(allowed))) {
+    // Checked as it will be sent, like the TMDB path above.
+    const traktUrl = new URL(`https://api.trakt.tv${pathParam}`);
+    if (!TRAKT_ALLOWED_PATHS.some((allowed) => traktUrl.pathname.startsWith(allowed))) {
       return json(403, { error: "Path not allowed" });
     }
     const clientId = process.env.TRAKT_CLIENT_ID || "";
     const clientSecret = process.env.TRAKT_CLIENT_SECRET || "";
     if (!clientId || !clientSecret) throw new Error("Trakt credentials not configured");
-    const traktUrl = new URL(`https://api.trakt.tv${pathParam}`);
     Object.entries(event.queryStringParameters || {}).forEach(([key, value]) => {
       if (key !== "path" && key !== "method" && value !== undefined && value !== null) {
         traktUrl.searchParams.set(key, String(value));
