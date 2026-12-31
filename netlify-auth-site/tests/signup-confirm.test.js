@@ -14,11 +14,23 @@ const password = "chosen password";
 const plan = "https://web.arvio.tv/?premium_plan=monthly&premium_intent_at=1795950000000";
 
 // _backend.js over in-memory stores; the emails it sends are kept in `sent`.
-function fixture({ emailStatus = 200 } = {}) {
+// With `cached`, a read that does not go past the cache keeps giving its first answer, as on Netlify.
+function fixture({ emailStatus = 200, cached = false } = {}) {
   const records = new Map();
+  const cache = new Map();
   const sent = [];
-  const getStore = (name) => ({
-    get: async (key) => records.get(`${name}/${key}`) ?? null,
+  let context = {};
+  const read = (id, { consistency } = {}, past) => {
+    if (!cached) return records.get(id) ?? null;
+    if (consistency === "strong") {
+      if (!past) throw new Error("not configured with a 'uncachedEdgeURL' property");
+      return records.get(id) ?? null;
+    }
+    if (!cache.has(id)) cache.set(id, records.get(id) ?? null);
+    return cache.get(id);
+  };
+  const getStore = (name, past = !!context.uncachedEdgeURL) => ({
+    get: async (key, options) => read(`${name}/${key}`, options, past),
     getWithMetadata: async (key) => records.has(`${name}/${key}`) ? { data: records.get(`${name}/${key}`), etag: "1" } : null,
     setJSON: async (key, data) => { records.set(`${name}/${key}`, data); return { modified: true, etag: "1" }; },
     delete: async (key) => { records.delete(`${name}/${key}`); },
@@ -32,11 +44,12 @@ function fixture({ emailStatus = 200 } = {}) {
     module, Buffer, process, URL, setTimeout, clearTimeout,
     console: { ...console, error: () => {}, warn: () => {}, log: () => {} },
     fetch: async (url, init) => { sent.push(JSON.parse(init.body)); return new Response("{}", { status: emailStatus }); },
-    require: (name) => name === "@netlify/blobs" ? { connectLambda: () => {}, getStore } : require(name)
+    require: (name) => name === "@netlify/blobs" ? { connectLambda: () => { context = {}; }, setEnvironmentContext: (value) => { context = value; }, getStore: (name) => getStore(name) } : require(name)
   });
   const backend = module.exports;
+  const blobs = Buffer.from(JSON.stringify({ url: "https://cached.test", url_uncached: "https://newest.test", token: "t" })).toString("base64");
   const call = async (handler, body, ip = "198.51.100.1") => {
-    const answer = await backend[handler]({ httpMethod: "POST", headers: { ...app, "x-nf-client-connection-ip": ip }, body: JSON.stringify(body) });
+    const answer = await backend[handler]({ httpMethod: "POST", headers: { ...app, "x-nf-client-connection-ip": ip }, blobs, body: JSON.stringify(body) });
     return { status: answer.statusCode, body: JSON.parse(answer.body) };
   };
   return {
@@ -165,6 +178,15 @@ test("trying again sends no second email within a minute, and links already sent
   assert.equal(sent.length, 2);
   for (const mail of sent) assert.equal((await call("handleSignupConfirm", { action: "check", token: token(mail) })).status, 200);
   assert.equal((await call("handleSignupConfirm", { token: token(sent[0]), password })).status, 200);
+});
+
+test("the emailed link and the new password work at once, whatever was read before", async () => {
+  const { call, token } = fixture({ cached: true });
+  assert.equal((await call("handleAuthLogin", { email, password })).status, 401);
+  await call("handleCloudAuthEmail", { email, password });
+  assert.equal((await call("handleAuthLogin", { email, password })).body.error.includes("confirm"), true, "still to confirm");
+  assert.equal((await call("handleSignupConfirm", { token: token(), password })).status, 200);
+  assert.equal((await call("handleAuthLogin", { email, password })).status, 200);
 });
 
 test("existing accounts keep working and get no second sign-up", async () => {

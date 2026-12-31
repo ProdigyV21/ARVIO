@@ -253,6 +253,15 @@ function authStores(event) {
   return getStore("arvio-auth");
 }
 
+/**
+ * Sign-up and sign-in read what was written moments ago: a cached "not there" refused the link in the
+ * email, or the password of an account made just now.
+ */
+function freshAuthStores(event) {
+  connectWithStrongReads(event);
+  return getStore("arvio-auth");
+}
+
 function accountKeyForEmail(email) {
   return `accounts/email/${sha256(normalizeEmail(email))}.json`;
 }
@@ -421,8 +430,8 @@ async function verifyPassword(password, encoded) {
     crypto.timingSafeEqual(actualBuffer, expectedBuffer);
 }
 
-async function loadAuthAccount(event, email) {
-  const store = authStores(event);
+async function loadAuthAccount(event, email, { fresh = false } = {}) {
+  const store = fresh ? freshAuthStores(event) : authStores(event);
   return getJSONOrNull(store, accountKeyForEmail(email));
 }
 
@@ -835,7 +844,7 @@ async function enforceAuthRateLimit(event, action, email, emailLimit, callerLimi
 
 async function authenticateNetlifyPassword(event, email, password) {
   await enforceAuthRateLimit(event, "login", email, 10, 30);
-  const account = await loadAuthAccount(event, email);
+  const account = await loadAuthAccount(event, email, { fresh: true });
   if (requiresExplicitPasswordSetup(account)) {
     await throwPasswordSetupRequired(
       event,
@@ -852,7 +861,7 @@ async function authenticateNetlifyPassword(event, email, password) {
         "ARVIO Cloud moved to a new secure server. To keep your data protected, create a new ARVIO Cloud password from the email we sent you."
       );
     }
-    const pending = await getJSONOrNull(authStores(event), pendingSignupKey(sha256(email)));
+    const pending = await getJSONOrNull(freshAuthStores(event), pendingSignupKey(sha256(email)));
     if (pending && Date.now() < Date.parse(pending.expiresAt || "") && await verifyPassword(password, pending.passwordHash)) {
       throw confirmationRequired("Open the link in the email we sent you to confirm your address, then sign in here. No email? Look in your spam folder, or create the account again to get a new one.");
     }
@@ -881,7 +890,7 @@ async function assertEmailCanSignUp(event, email) {
     error.statusCode = 409;
     throw error;
   }
-  const existing = await loadAuthAccount(event, email);
+  const existing = await loadAuthAccount(event, email, { fresh: true });
   const legacy = existing ? null : await loadLegacyAccountReference(event, email);
   if (requiresExplicitPasswordSetup(existing)) {
     await throwPasswordSetupRequired(
@@ -940,7 +949,7 @@ async function startSignup(event, email, password, { tvCode = "", redirectUri = 
   const browserKey = randomToken(32);
   const emailHash = sha256(email);
   const now = Date.now();
-  const store = authStores(event);
+  const store = freshAuthStores(event);
   const message = "We sent you an email. Open the link in it to confirm your address, then sign in here. Look in your spam folder too.";
   const earlier = await getJSONOrNull(store, pendingSignupKey(emailHash));
   const again = !!earlier && now < Date.parse(earlier.expiresAt || "") && await verifyPassword(password, earlier.passwordHash);
@@ -979,7 +988,7 @@ async function startSignup(event, email, password, { tvCode = "", redirectUri = 
 async function loadPendingSignup(event, token) {
   const [emailHash, secret] = String(token || "").split(".");
   const pending = /^[a-f0-9]{64}$/.test(emailHash) && secret
-    ? await getJSONOrNull(authStores(event), pendingSignupKey(emailHash))
+    ? await getJSONOrNull(freshAuthStores(event), pendingSignupKey(emailHash))
     : null;
   const known = !!pending && [pending.secretHash, ...(pending.earlierSecretHashes || [])].some((hash) => safeTokenEqual(secret, hash));
   if (!known || Date.now() > Date.parse(pending.expiresAt || "")) {
@@ -2599,11 +2608,9 @@ async function getJSONOrNull(store, key) {
   try {
     return await store.get(key, { type: "json", consistency: "strong" });
   } catch (error) {
-    if (String(error?.message || "").includes("uncachedEdgeURL")) {
-      return await store.get(key, { type: "json" });
-    }
     if (error?.status === 404 || error?.name === "BlobNotFoundError") return null;
-    throw error;
+    // No way past the cache here, or it failed just now: the cached copy still answers.
+    return await store.get(key, { type: "json" });
   }
 }
 
