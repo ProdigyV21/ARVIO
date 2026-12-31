@@ -97,7 +97,9 @@ function PasswordWindow({ reason, canCreate, onClose, onSession, onVerified }: {
       await onSession(session);
     } catch (error) {
       authClient.session = before;
-      toast(t(error instanceof Error && !(error instanceof TypeError) && error.message ? error.message : "Sign in failed"), "error", true);
+      const message = error instanceof Error && !(error instanceof TypeError) && error.message ? error.message : "Sign in failed";
+      // A new account waits for the emailed link; Android shows the same line.
+      toast(t(/confirm/i.test(message) ? "Please verify your email to continue." : message), "error", true);
     } finally { busy.current = false; }
   };
   // OK in the email field goes on to the password, OK there signs in.

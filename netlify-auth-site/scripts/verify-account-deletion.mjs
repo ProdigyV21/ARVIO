@@ -88,8 +88,18 @@ let deletionComplete = false;
 let verificationPassed = false;
 
 try {
-  const signup = await request("signup", "cloud-auth-email", {
-    body: { email, password }
+  // A sign-up waits for its emailed link. Only the hash of that link is stored, so this puts a
+  // sign-up with a known link in place and opens it.
+  const secret = crypto.randomBytes(32).toString("base64url");
+  const salt = crypto.randomBytes(16).toString("base64url");
+  await stores.auth.setJSON(`signup-pending/${sha256(email)}.json`, {
+    email,
+    passwordHash: `scrypt:16384:8:1:${salt}:${crypto.scryptSync(password, salt, 64).toString("base64url")}`,
+    secretHash: sha256(secret),
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString()
+  });
+  const signup = await request("signup", "cloud-auth-confirm", {
+    body: { token: `${sha256(email)}.${secret}`, password }
   });
   if (!signup.response.ok) throw new Error("Synthetic signup failed");
 

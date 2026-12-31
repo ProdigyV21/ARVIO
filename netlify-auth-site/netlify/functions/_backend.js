@@ -223,6 +223,7 @@ const AUTH_ISSUER = "arvio-netlify";
 const ACCESS_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 const REFRESH_TOKEN_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 const PASSWORD_SETUP_TTL_MS = 60 * 60 * 1000;
+const SIGNUP_CONFIRM_TTL_MS = 24 * 60 * 60 * 1000;
 const ACCOUNT_PROPAGATION_GRACE_SECONDS = 60;
 const ACCOUNT_DELETE_REAUTH_SECONDS = 10 * 60;
 const ACCOUNT_DELETE_JOB_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -297,6 +298,10 @@ function legacyPasswordSetupReferenceKey(accountId, token) {
 function passwordSetupExpiryKey(expiresAt, token) {
   const hour = new Date(expiresAt).toISOString().slice(0, 13).replace(/[-T:]/g, "");
   return `password-setup-expiry/${hour}/${sha256(token)}.json`;
+}
+
+function pendingSignupKey(emailHash) {
+  return `signup-pending/${emailHash}.json`;
 }
 
 function legacyAccountIdForEmail(email) {
@@ -846,6 +851,10 @@ async function authenticateNetlifyPassword(event, email, password) {
         "ARVIO Cloud moved to a new secure server. To keep your data protected, create a new ARVIO Cloud password from the email we sent you."
       );
     }
+    const pending = await getJSONOrNull(authStores(event), pendingSignupKey(sha256(email)));
+    if (pending && Date.now() < Date.parse(pending.expiresAt || "") && await verifyPassword(password, pending.passwordHash)) {
+      throw confirmationRequired("Confirm your email first with the link we sent you. No email? Create the account again to get a new one.");
+    }
     const error = new Error("Invalid email or password");
     error.statusCode = 401;
     throw error;
@@ -859,7 +868,9 @@ async function authenticateNetlifyPassword(event, email, password) {
   return issueArvioSession(event, account);
 }
 
-async function createNetlifyAccount(event, email, password) {
+// Refuses an address that already has an account, or one that is still being deleted. Returns the
+// record of an account without a password, when there is one.
+async function assertEmailCanSignUp(event, email) {
   const deletionPointer = await getJSONOrNull(
     accountDeletionStore(event),
     accountDeletionEmailPointerKey(email)
@@ -890,14 +901,121 @@ async function createNetlifyAccount(event, email, password) {
     error.statusCode = 409;
     throw error;
   }
+  return existing;
+}
 
-  const account = await saveAuthAccount(event, {
-    accountId: existing?.accountId || crypto.randomUUID(),
+function confirmationRequired(message, extra = {}) {
+  // Installed apps recognise "confirm" and show their own translated "verify your email" text.
+  return Object.assign(new Error(message), { statusCode: 403, code: "email_confirmation_required" }, extra);
+}
+
+function confirmationAnswer(error) {
+  return json(error.statusCode, { code: error.code, error: error.message, browser_key: error.browserKey || null });
+}
+
+async function sendSignupConfirmation(email, confirmUrl) {
+  const subject = "Confirm your email for ARVIO";
+  const text = [
+    "Someone, hopefully you, is creating an ARVIO account with this email address.",
+    "Open this link to confirm it and finish your account:",
+    confirmUrl,
+    "The link works for 24 hours. If this wasn't you, ignore this email and no account is created."
+  ].join("\n\n");
+  const html = `
+    <p>Someone, hopefully you, is creating an ARVIO account with this email address.</p>
+    <p><a href="${confirmUrl}">Confirm my email and finish my account</a></p>
+    <p>The link works for 24 hours. If this wasn't you, ignore this email and no account is created.</p>
+  `;
+  return sendTransactionalEmail(email, subject, text, html);
+}
+
+// A new account exists only once its owner has opened the emailed link. Until then the sign-up is
+// kept apart from the accounts, and a later sign-up for the same address simply replaces it.
+async function startSignup(event, email, password, { tvCode = "", redirectUri = "" } = {}) {
+  await enforceAuthRateLimit(event, "signup", email, 3, 10);
+  await assertEmailCanSignUp(event, email);
+  const secret = randomToken(32);
+  const browserKey = randomToken(32);
+  const emailHash = sha256(email);
+  const now = Date.now();
+  const store = authStores(event);
+  await store.setJSON(pendingSignupKey(emailHash), {
     email,
     passwordHash: await hashPassword(password),
-    createdAt: existing?.createdAt || new Date().toISOString()
+    secretHash: sha256(secret),
+    browserKeyHash: sha256(browserKey),
+    tvCode,
+    redirectUri: String(redirectUri || "").slice(0, 1000),
+    createdAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + SIGNUP_CONFIRM_TTL_MS).toISOString()
   });
-  return issueArvioSession(event, account);
+  const baseUrl = (process.env.SITE_URL || process.env.TV_AUTH_VERIFY_BASE_URL || "https://auth.arvio.tv").replace(/\/+$/, "");
+  try {
+    await sendSignupConfirmation(email, `${baseUrl}/?mode=confirm-email&token=${emailHash}.${secret}`);
+  } catch (error) {
+    console.error("Sign-up email failed", publicError(error));
+    const failure = new Error("We could not send the email for your new account. Please try again later.");
+    failure.statusCode = 503;
+    throw failure;
+  }
+  throw confirmationRequired("Check your email and confirm your address to finish your ARVIO account.", { browserKey });
+}
+
+async function loadPendingSignup(event, token) {
+  const [emailHash, secret] = String(token || "").split(".");
+  const pending = /^[a-f0-9]{64}$/.test(emailHash) && secret
+    ? await getJSONOrNull(authStores(event), pendingSignupKey(emailHash))
+    : null;
+  if (!pending || !safeTokenEqual(secret, pending.secretHash) || Date.now() > Date.parse(pending.expiresAt || "")) {
+    const error = new Error("This link is no longer valid. If you already used it, sign in. Otherwise create your account again.");
+    error.statusCode = 400;
+    throw error;
+  }
+  return { key: pendingSignupKey(emailHash), pending };
+}
+
+// The browser that signed up holds a key; anywhere else the chosen password is asked for. So an
+// owner who opens the link of somebody else's sign-up does not hand that person an account.
+async function handleSignupConfirm(event) {
+  const preflight = options(event);
+  if (preflight) return preflight;
+  const wrongMethod = methodGuard(event, ["POST"]);
+  if (wrongMethod) return wrongMethod;
+  try {
+    assertAppRequest(event);
+    const body = parseBody(event);
+    const { key, pending } = await loadPendingSignup(event, body.token);
+    const { email } = pending;
+    const sameBrowser = !!body.browser_key && safeTokenEqual(String(body.browser_key), pending.browserKeyHash);
+    if (body.action === "check") return json(200, { email, password_required: !sameBrowser });
+    if (!sameBrowser) {
+      await enforceAuthRateLimit(event, "confirm", email, 10, 30);
+      if (!await verifyPassword(String(body.password || ""), pending.passwordHash)) {
+        return json(401, { error: "That is not the password chosen for this account." });
+      }
+    }
+    const existing = await assertEmailCanSignUp(event, email);
+    const account = await saveAuthAccount(event, {
+      accountId: existing?.accountId || crypto.randomUUID(),
+      email,
+      passwordHash: pending.passwordHash,
+      emailVerifiedAt: new Date().toISOString(),
+      createdAt: existing?.createdAt || new Date().toISOString()
+    });
+    await authStores(event).delete(key).catch(() => {});
+    const token = await issueArvioSession(event, account);
+    let tvPaired = false;
+    if (pending.tvCode) {
+      const session = await loadTvSessionByCode(event, pending.tvCode);
+      if (session?.status === "pending" && !isTvSessionExpired(session)) {
+        await approveTvSession(event, session, token);
+        tvPaired = true;
+      }
+    }
+    return json(200, { ...token, tv_requested: !!pending.tvCode, tv_paired: tvPaired, redirect_uri: pending.redirectUri || null });
+  } catch (error) {
+    return handlerError(event, error, "Confirming the email address failed");
+  }
 }
 
 async function handleAuthLogin(event) {
@@ -1127,6 +1245,7 @@ function methodGuard(event, methods) {
 }
 
 function handlerError(event, error, fallback = "Unexpected error") {
+  if (error?.code === "email_confirmation_required") return confirmationAnswer(error);
   const status = error?.statusCode || error?.status || 500;
   return json(status, { error: publicError(error, fallback) });
 }
@@ -1145,8 +1264,7 @@ async function handleCloudAuthEmail(event) {
     if (emailError) return json(400, { error: emailError });
     if (password.length < 6) return json(400, { error: "Password must be at least 6 characters" });
 
-    const token = await createNetlifyAccount(event, email, password);
-    return json(200, token);
+    await startSignup(event, email, password, { redirectUri: body.redirect_uri });
   } catch (error) {
     if (error?.code === "password_setup_required") {
       return json(409, {
@@ -1402,6 +1520,18 @@ async function handleTvAuthApprove(event) {
   }
 }
 
+function approveTvSession(event, session, token) {
+  return saveTvSession(event, {
+    ...session,
+    status: "approved",
+    approvedAt: new Date().toISOString(),
+    userId: token.user.id,
+    userEmail: token.user.email,
+    accessToken: token.access_token,
+    refreshToken: token.refresh_token
+  });
+}
+
 async function handleTvAuthComplete(event) {
   const preflight = options(event);
   if (preflight) return preflight;
@@ -1421,21 +1551,12 @@ async function handleTvAuthComplete(event) {
     if (!session || isTvSessionExpired(session) || session.status !== "pending") {
       return json(400, { error: "Invalid or expired code" });
     }
-    const token = intent === "signup"
-      ? await createNetlifyAccount(event, email, password)
-      : await authenticateNetlifyPassword(event, email, password);
+    if (intent === "signup") await startSignup(event, email, password, { tvCode: code });
+    const token = await authenticateNetlifyPassword(event, email, password);
     if (!token.access_token || !token.refresh_token || !token.user?.id) {
       throw new Error("Auth response incomplete");
     }
-    await saveTvSession(event, {
-      ...session,
-      status: "approved",
-      approvedAt: new Date().toISOString(),
-      userId: token.user.id,
-      userEmail: token.user.email || email,
-      accessToken: token.access_token,
-      refreshToken: token.refresh_token
-    });
+    await approveTvSession(event, session, token);
     return json(200, { ok: true });
   } catch (error) {
     if (error?.code === "password_setup_required") {
@@ -1448,6 +1569,7 @@ async function handleTvAuthComplete(event) {
         setup_error: error.setupError || null
       });
     }
+    if (error?.code === "email_confirmation_required") return confirmationAnswer(error);
     const status = error?.statusCode === 400 ? 401 : (error?.statusCode || 500);
     return json(status, { error: status === 401 ? "Invalid email or password" : publicError(error, "TV pairing failed") });
   }
@@ -3174,6 +3296,11 @@ async function handleRetentionCleanup(event) {
     ]);
   });
 
+  await mapWithConcurrency(await listBlobKeys(authStore, "signup-pending/"), 16, async (key) => {
+    const pending = await getJSONOrNull(authStore, key);
+    if (pending && !(Date.parse(pending.expiresAt || "") > now.getTime())) await authStore.delete(key).catch(() => {});
+  });
+
   const jobKeys = await listBlobKeys(deletionStore, "jobs/");
   let deletionJobs = 0;
   await mapWithConcurrency(jobKeys, 12, async (key) => {
@@ -3258,6 +3385,7 @@ module.exports = {
   handleAuthPasswordComplete,
   handleAuthRefresh,
   handleCloudAuthEmail,
+  handleSignupConfirm,
   handleCloudAuthReset,
   handleTmdbProxy,
   handleTraktProxy,
