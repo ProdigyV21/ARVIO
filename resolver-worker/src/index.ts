@@ -6,6 +6,8 @@ import type { AccountLive } from "./accountLive";
 import { parseChange, parseLiveToken, ticketFromProtocols, type LiveToken } from "./accountLiveMessages";
 import { parseReviewLanguage, parseReviewTarget, reviewPage, type ReviewPage, type ReviewStore, type ReviewsEnv } from "./reviews";
 import { guideFileOf, tvGuide } from "./tvGuide";
+import { launchHtml } from "./launch";
+import { boundedText } from "./subtitle";
 
 export { AiUsage } from "./aiUsage";
 export { AccountLive } from "./accountLive";
@@ -710,8 +712,9 @@ async function subtitle(request: Request, env: Env) {
   }
   if (!["http:", "https:"].includes(target.protocol)) return json({ error: "Unsupported subtitle protocol" }, request, env, 400);
 
-  const response = await fetch(target);
-  const text = await response.text();
+  const response = await fetch(target, { signal: AbortSignal.timeout(15_000) });
+  const text = await boundedText(response);
+  if (text === null) return json({ error: "Subtitle exceeds the size limit" }, request, env, 413);
   const webvtt = text.trimStart().startsWith("WEBVTT") ? text : srtToVtt(text);
   return new Response(webvtt, {
     status: response.ok ? 200 : response.status,
@@ -856,28 +859,8 @@ async function media(request: Request, env: Env) {
 // CAN launch app schemes (with the native "Open in …?" prompt). The PWA
 // navigates here; this page fires the scheme and offers a manual button.
 function launchPage(request: Request, env: Env) {
-  const input = new URL(request.url);
-  const to = input.searchParams.get("to") ?? "";
-  if (!/^(vlc-x-callback|infuse|outplayer):\/\//i.test(to)) {
-    return json({ error: "Unsupported launch target" }, request, env, 400);
-  }
-  const app = /^infuse:/i.test(to) ? "Infuse" : /^outplayer:/i.test(to) ? "Outplayer" : "VLC";
-  const href = to.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-  const html = `<!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Opening ${app}…</title>
-<style>
-  body{background:#0b0b0f;color:#ececf1;font-family:system-ui,-apple-system,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center}
-  a.btn{display:inline-block;margin-top:18px;padding:14px 30px;border-radius:12px;background:#fff;color:#000;font-weight:700;font-size:17px;text-decoration:none}
-  p{opacity:.7;font-size:14px;max-width:340px;line-height:1.5}
-</style></head>
-<body><div>
-  <h2 style="font-weight:600">Opening ${app}…</h2>
-  <p>If nothing happens, tap the button below. Make sure ${app} is installed.</p>
-  <a class="btn" href="${href}">Open in ${app}</a>
-</div>
-<script>setTimeout(function(){ window.location.href = ${JSON.stringify(to)}; }, 80);</script>
-</body></html>`;
+  const html = launchHtml(new URL(request.url).searchParams.get("to") ?? "");
+  if (!html) return json({ error: "Unsupported launch target" }, request, env, 400);
   return new Response(html, {
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }
   });
