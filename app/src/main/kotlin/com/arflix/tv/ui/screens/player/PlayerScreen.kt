@@ -312,6 +312,9 @@ private const val PIP_ACTION_FORWARD = "com.arflix.tv.pip.FORWARD"
 private const val QUICK_SEEK_DISMISS_DELAY_MS = 2_200L
 private const val SEEK_PREVIEW_DEBOUNCE_MS = 60L
 private const val MAX_SUBTITLE_OFFSET_MS = 120_000L
+
+/** How many sources a phone remote lists. */
+private const val REMOTE_SOURCES = 60
 private const val SUBTITLE_OFFSET_STEP_MS = 100L
 
 /**
@@ -431,15 +434,6 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     val castState by castManager.castState.collectAsStateWithLifecycle()
     val isCasting = castState is CastManager.CastState.Casting
     val castAvailable = castState !is CastManager.CastState.NotAvailable
-    // Own chooser listing Google Cast and DLNA TVs on the same Wi-Fi.
-    var showCastChooser by remember { mutableStateOf(false) }
-    if (showCastChooser) {
-        com.arflix.tv.cast.CastDeviceChooserDialog(
-            castManager = castManager,
-            canCast = { castManager.isCastableUrl(uiState.selectedStreamUrl) },
-            onDismiss = { showCastChooser = false }
-        )
-    }
     val castError by castManager.castError.collectAsStateWithLifecycle()
     LaunchedEffect(castError) {
         val msgRes = castError ?: return@LaunchedEffect
@@ -450,6 +444,12 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     // since the Chromecast default receiver fetches the URL directly without those headers.
     val streamNeedsHeaders = uiState.selectedStream
         ?.behaviorHints?.proxyHeaders?.request?.isNotEmpty() == true
+    // A TV with ARVIO plays the title itself, so it only needs to be one other devices can look up.
+    val arvioTvs = remember(context) {
+        if (args.isLiveStream || args.mediaId <= 0) emptyList() else com.arflix.tv.remote.RemoteTvs(context).paired()
+    }
+    val showCastButton = castAvailable && !streamNeedsHeaders || arvioTvs.isNotEmpty()
+    var showCastChooser by remember { mutableStateOf(false) }
     val playbackActivityManager = remember(context) {
         context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
     }
@@ -3762,6 +3762,99 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         return true
     }
 
+    // Own chooser listing Google Cast and DLNA TVs on the same Wi-Fi.
+    if (showCastChooser) {
+        com.arflix.tv.cast.CastDeviceChooserDialog(
+            castManager = castManager,
+            canCast = { castAvailable && !streamNeedsHeaders && castManager.isCastableUrl(uiState.selectedStreamUrl) },
+            arvioTvs = arvioTvs,
+            onArvioTv = { tv ->
+                coroutineScope.launch {
+                    val sent = com.arflix.tv.remote.RemoteTvClient(tv).send(
+                        com.arflix.tv.remote.openOnTv(args.mediaType, args.mediaId, args.seasonNumber, args.episodeNumber, exoPlayer.currentPosition)
+                    )
+                    if (sent) {
+                        exoPlayer.pause()
+                        context.startActivity(com.arflix.tv.remote.PhoneRemoteActivity.intent(context, tv))
+                    } else {
+                        android.widget.Toast.makeText(context, R.string.remote_tvs_unreachable, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
+            onDismiss = { showCastChooser = false }
+        )
+    }
+    // Without the rows that are a message or lead to another app.
+    val remoteSources = { uiState.streams.filterNot { isAddonNoticeRow(it) || isExternalLinkRow(it) }.take(REMOTE_SOURCES) }
+    com.arflix.tv.remote.RemotePlayerEffect(
+        playback = {
+            uiState.title.takeIf { it.isNotBlank() }?.let { title ->
+                val isLive = args.isLiveStream || currentSourceIsLive
+                com.arflix.tv.remote.RemotePlayback(
+                    title = title,
+                    subtitle = listOfNotNull(
+                        args.episodeNumber?.let { "S${args.seasonNumber} E$it" },
+                        uiState.episodeTitle?.takeIf { it.isNotBlank() },
+                    ).joinToString(" · "),
+                    artwork = uiState.backdropUrl ?: uiState.posterUrl,
+                    mediaType = if (args.mediaType == MediaType.TV) "tv" else "movie",
+                    tmdbId = args.mediaId.takeIf { it > 0 },
+                    season = args.seasonNumber,
+                    episode = args.episodeNumber,
+                    isLive = isLive,
+                    isPlaying = isPlaying,
+                    positionMs = currentPosition,
+                    durationMs = if (isLive) 0L else duration,
+                    speed = currentPlaybackSpeed,
+                    audio = audioTracks.mapIndexed { index, track ->
+                        val name = track.label?.takeIf { it.isNotBlank() } ?: getFullLanguageName(track.language)
+                        com.arflix.tv.remote.RemoteTrack(name, index == selectedAudioIndex)
+                    },
+                    subtitles = uiState.subtitles.map { subtitle ->
+                        val language = getFullLanguageName(subtitle.lang)
+                        val name = if (subtitle.label.startsWith(language, ignoreCase = true)) subtitle.label else listOf(language, subtitle.label).filter { it.isNotBlank() }.joinToString(" · ")
+                        com.arflix.tv.remote.RemoteTrack(name, isSameSubtitleTrack(uiState.selectedSubtitle, subtitle.id))
+                    },
+                    subtitleDelayMs = subtitleSyncOffsetMs,
+                    sources = remoteSources().map { stream ->
+                        val name = listOf(stream.quality, stream.size, stream.addonName).filter { it.isNotBlank() }.joinToString(" · ")
+                        com.arflix.tv.remote.RemoteTrack(name, stream == uiState.selectedStream)
+                    },
+                    hasNext = nextEpisodeIdentity != null,
+                    hasPrevious = previousEpisodeIdentity != null,
+                )
+            }
+        },
+        onCommand = { command ->
+            when (command) {
+                is com.arflix.tv.remote.RemoteCommand.Seek ->
+                    if (isCasting) castManager.seekTo(command.positionMs)
+                    else if (!playerReleased && duration > 0L) {
+                        if (seekInteraction.browsing) finishSeek(false)
+                        exoPlayer.seekTo(command.positionMs.coerceAtMost(duration))
+                        currentPosition = command.positionMs.coerceAtMost(duration)
+                    }
+                is com.arflix.tv.remote.RemoteCommand.Audio -> audioTracks.getOrNull(command.index)?.let { track ->
+                    playerDubbing.stop(byUser = true)
+                    userPickedAudioForStream = true
+                    applyAudioTrackSelection(exoPlayer, track, audioTracks)?.let { selectedAudioIndex = it }
+                }
+                is com.arflix.tv.remote.RemoteCommand.Subtitle ->
+                    if (command.index < 0) viewModel.disableSubtitles()
+                    else uiState.subtitles.getOrNull(command.index)?.let(viewModel::selectSubtitle)
+                is com.arflix.tv.remote.RemoteCommand.SubtitleDelay -> subtitleSyncOffsetMs = command.delayMs
+                is com.arflix.tv.remote.RemoteCommand.Speed -> {
+                    currentPlaybackSpeed = command.speed
+                    exoPlayer.setPlaybackSpeed(command.speed)
+                    playerEngine.setPlaybackSpeed(command.speed)
+                }
+                is com.arflix.tv.remote.RemoteCommand.Source ->
+                    remoteSources().getOrNull(command.index)?.let { selectSourceManually(it) }
+                else -> Unit
+            }
+        },
+    )
+
     // Update progress periodically
     LaunchedEffect(exoPlayer, isCasting) {
         while (!playerReleasedAtomic.get()) {
@@ -5068,7 +5161,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 currentPlaybackSpeed = currentPlaybackSpeed,
                 aspectModeLabel = aspectModeLabel,
                 isCasting = isCasting,
-                showCastButton = castAvailable && !streamNeedsHeaders,
+                showCastButton = showCastButton,
                 showPipButton = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O,
                 seekPreviewFrame = displayPreviewFrame,
                 onScrubPreviewPosition = { position ->
@@ -5352,7 +5445,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                             }
 
                             // Cast button — mobile/tablet only; hidden when stream requires custom headers
-                            if (isTouchDevice && castAvailable && !streamNeedsHeaders) {
+                            if (isTouchDevice && showCastButton) {
                                 val castDeviceName = (castState as? CastManager.CastState.Casting)?.deviceName
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,

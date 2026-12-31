@@ -1,0 +1,102 @@
+package com.arflix.tv.remote
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RemoteHubTest {
+    @Test
+    fun `a closing player does not clear the one that replaced it`() {
+        val hub = RemoteHub()
+        val old = Any()
+        val new = Any()
+        hub.publish(old, RemotePlayback("Episode 1"))
+        hub.publish(new, RemotePlayback("Episode 2"))
+        hub.clear(old)
+        assertEquals("Episode 2", hub.state.value.playback?.title)
+        hub.clear(new)
+        assertNull(hub.state.value.playback)
+    }
+
+    @Test
+    fun `a film that simply plays on is no news, a jump is`() {
+        val hub = RemoteHub()
+        val film = RemotePlayback("Dune", isPlaying = true, positionMs = 10_000, durationMs = 60_000)
+        hub.publish(this, film, now = 1_000)
+        val first = hub.state.value
+        hub.publish(this, film.copy(positionMs = 15_200), now = 6_000)
+        assertSame(first, hub.state.value)
+        assertEquals(15_000, first.positionMs(now = 6_000))
+        assertEquals(60_000, first.positionMs(now = 900_000))
+        hub.publish(this, film.copy(positionMs = 40_000), now = 7_000)
+        assertEquals(40_000, hub.state.value.positionMs(now = 7_000))
+        hub.publish(this, film.copy(positionMs = 40_000, isPlaying = false), now = 7_100)
+        assertEquals(40_000, hub.state.value.positionMs(now = 90_000))
+    }
+
+    @Test
+    fun `sources stay on the home network`() {
+        val state = RemoteState(RemotePlayback("Dune", sources = listOf(RemoteTrack("4K · My addon", true))))
+        assertTrue("My addon" in state.playbackJson(0, withSources = true).toString())
+        assertFalse("My addon" in RemoteCloud.stateMessage(state, 0))
+    }
+
+    @Test
+    fun `the relay stands next to the live channel`() {
+        assertEquals("https://resolve.example/remote/tv?id=abc-12345&name=Living%20room%20%26%20co", RemoteCloud.relayUrl("wss://resolve.example/live", "abc-12345", "Living room & co"))
+        assertNull(RemoteCloud.relayUrl("nonsense", "abc-12345", "TV"))
+        assertEquals(2, RemoteCloud.remoteCount("""{"type":"remotes","count":2}"""))
+        assertNull(RemoteCloud.remoteCount("""{"t":"key","k":"up"}"""))
+    }
+
+    @Test
+    fun `a pairing code counts only on screen and a wrong try costs a second`() {
+        var now = 0L
+        val pairing = RemotePairing({ now }) { "token" }
+        assertNull(pairing.tokenFor(""))
+        pairing.open()
+        val code = pairing.code.value!!
+        assertTrue(Regex("[0-9]{6}").matches(code))
+        assertEquals("token", pairing.tokenFor(code))
+        assertNull(pairing.tokenFor("wrong"))
+        assertNull(pairing.tokenFor(code))
+        now = 1_000
+        assertEquals("token", pairing.tokenFor(code))
+        pairing.close()
+        assertNull(pairing.tokenFor(code))
+    }
+
+    @Test
+    fun `a paired TV is shown once, at the address it was just found at`() {
+        val paired = listOf(RemoteTv("Living room", "192.168.1.5:8120", "t1"), RemoteTv("192.168.1.9:8120", "192.168.1.9:8120", "t2"))
+        val found = listOf(RemoteTv("Living room", "192.168.1.7:8121"), RemoteTv("Kitchen", "192.168.1.9:8120"), RemoteTv("Bedroom", "192.168.1.8:8120"))
+        assertEquals(
+            listOf(RemoteTv("Living room", "192.168.1.7:8121", "t1"), paired[1], RemoteTv("Bedroom", "192.168.1.8:8120")),
+            mergeTvs(paired, found),
+        )
+    }
+
+    @Test
+    fun `an address can be typed with or without its port`() {
+        assertEquals("192.168.1.5:8120", tvAddress(" 192.168.1.5 "))
+        assertEquals("192.168.1.5:8122", tvAddress("http://192.168.1.5:8122/#secret"))
+        assertEquals("tv.local:8120", tvAddress("tv.local"))
+        for (wrong in listOf("", "two words", "192.168.1.5:99999", "https://user@tv")) assertNull(wrong, tvAddress(wrong))
+    }
+
+    @Test
+    fun `only known commands are taken`() {
+        val hub = RemoteHub()
+        assertTrue(hub.submit("""{"t":"key","k":"up"}"""))
+        assertFalse(hub.submit("""{"t":"nope"}"""))
+    }
+
+    @Test
+    fun `hundreds of subtitles still fit through the relay`() {
+        val state = RemoteState(RemotePlayback("Dune", subtitles = List(2_000) { RemoteTrack("English - ".padEnd(200, 'x'), it == 0) }))
+        assertTrue(RemoteCloud.stateMessage(state, 0).length < 65_536)
+    }
+}

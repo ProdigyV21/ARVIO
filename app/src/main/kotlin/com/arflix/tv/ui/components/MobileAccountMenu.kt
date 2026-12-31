@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -51,11 +52,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arflix.tv.R
 import com.arflix.tv.data.model.Profile
+import com.arflix.tv.remote.PhoneRemoteActivity
 import com.arflix.tv.ui.screens.profile.profileChooseTarget
 import kotlinx.coroutines.launch
 
 /** Destinations that left the phone tab bar and now live behind the profile avatar. */
-internal enum class MobileAccountAction { SWITCH_PROFILE, NEWS, DOWNLOADS, SETTINGS }
+internal enum class MobileAccountAction { SWITCH_PROFILE, NEWS, DOWNLOADS, REMOTE, SETTINGS }
 
 /**
  * News stays out of the menu when the profile hid it or is a kids profile, like its old tab.
@@ -202,6 +204,9 @@ private fun MobileAccountSheet(
                         MobileAccountAction.DOWNLOADS -> AccountRow(
                             Icons.Filled.Download, stringResource(R.string.downloads),
                         ) { closeThen { DownloadsNavigation.open() } }
+                        MobileAccountAction.REMOTE -> AccountRow(
+                            Icons.Filled.SettingsRemote, stringResource(R.string.remote_tvs_title),
+                        ) { closeThen { appContext.startActivity(PhoneRemoteActivity.intent(appContext)) } }
                         MobileAccountAction.SETTINGS -> AccountRow(
                             Icons.Filled.Settings, stringResource(R.string.settings),
                         ) { closeThen(onOpenSettings) }

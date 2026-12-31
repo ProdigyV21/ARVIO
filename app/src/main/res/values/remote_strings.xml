@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > System > Phone remote -->
+    <string name="remote_title">Phone remote</string>
+    <string name="remote_desc">Use a phone, tablet or computer to control ARVIO on this device, type on it and pick what to play.</string>
+    <string name="remote_about_off">Turn this on to control ARVIO from any phone, tablet or computer on the same network. There is nothing to install.</string>
+    <string name="remote_about_on">Scan with your phone\'s camera, or open the address and enter the code.</string>
+    <string name="remote_no_network">Connect this device to your network first.</string>
+    <string name="remote_address">Address</string>
+    <string name="remote_code">Pairing code</string>
+    <string name="remote_home_switch">Control on this network</string>
+    <string name="remote_cloud_switch">Control from ARVIO Web, anywhere</string>
+    <string name="remote_unpair_all">Unpair all phones</string>
+    <string name="remote_unpaired_all">All phones were unpaired. They need the new code.</string>
+    <string name="remote_note">A paired phone controls everything in ARVIO on this device.</string>
+    <!-- The page a phone opens -->
+    <string name="remote_left">Left</string>
+    <string name="remote_right">Right</string>
+    <string name="remote_volume_up">Volume up</string>
+    <string name="remote_volume_down">Volume down</string>
+    <string name="remote_mute">Mute</string>
+    <string name="remote_rewind">Back 10 seconds</string>
+    <string name="remote_forward">Forward 10 seconds</string>
+    <string name="remote_next">Next episode</string>
+    <string name="remote_previous">Previous episode</string>
+    <string name="remote_position">Position</string>
+    <string name="remote_pad">Navigation pad</string>
+    <string name="remote_type">Type on the TV</string>
+    <string name="remote_no_field">Choose a text field on the TV first.</string>
+    <string name="remote_send">Send</string>
+    <string name="remote_subtitle_timing">Subtitle timing</string>
+    <string name="remote_speed">Speed</string>
+    <string name="remote_options">Playback options</string>
+    <string name="remote_tab_remote">Remote</string>
+    <string name="remote_tab_browse">Browse</string>
+    <string name="remote_search">Search films and series</string>
+    <string name="remote_play_on_tv">Play on TV</string>
+    <string name="remote_show_on_tv">Show on TV</string>
+    <string name="remote_play_here">Continue on this phone</string>
+    <string name="remote_playing">Starting on the TV</string>
+    <string name="remote_opened">Opened on the TV</string>
+    <string name="remote_last_channel">Last channel</string>
+    <string name="remote_numbers">Number pad</string>
+    <string name="remote_no_channels">There are no TV channels here yet.</string>
+    <string name="remote_nothing">Nothing found.</string>
+    <string name="remote_browse_hint">Search for something to play on the TV.</string>
+    <string name="remote_no_profile">Choose a profile on the TV first.</string>
+    <string name="remote_failed">That did not work. Try again.</string>
+    <string name="remote_connecting">Looking for the TV…</string>
+    <string name="remote_pair_title">Pair with your TV</string>
+    <string name="remote_unpaired">On the TV, open Settings &gt; System &gt; Phone remote. Scan the code there, or type the six digits here.</string>
+    <string name="remote_wrong_code">That is not the code on the TV.</string>
+    <!-- The phone's own remote -->
+    <string name="remote_tvs_title">TV remote</string>
+    <string name="remote_tvs_about">On the TV, turn on Settings &gt; System &gt; Phone remote. Both devices need to be on the same network.</string>
+    <string name="remote_tvs_searching">Looking for TVs with ARVIO…</string>
+    <string name="remote_tvs_address">Address shown on the TV</string>
+    <string name="remote_tvs_pair">Pair</string>
+    <string name="remote_tvs_unreachable">The TV could not be reached. Check that ARVIO is open there and Phone remote is on.</string>
+</resources>

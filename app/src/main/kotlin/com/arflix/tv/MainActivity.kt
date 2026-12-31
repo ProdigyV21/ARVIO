@@ -106,6 +106,7 @@ import com.arflix.tv.util.LocalAppLanguage
 import com.arflix.tv.util.resolveAppLanguage
 import com.arflix.tv.util.detectDeviceType
 import com.arflix.tv.util.deviceHasTouchScreen
+import com.arflix.tv.util.inAppLanguage
 import com.arflix.tv.util.findActivity
 import com.arflix.tv.util.settingsDataStore
 import androidx.datastore.preferences.core.Preferences
@@ -196,6 +197,9 @@ class MainActivity : ComponentActivity() {
     lateinit var authRepository: Lazy<AuthRepository>
 
     @Inject
+    lateinit var remoteControl: com.arflix.tv.remote.RemoteControl
+
+    @Inject
     lateinit var partnerDeliveryRepository: Lazy<com.arflix.tv.data.repository.PartnerDeliveryRepository>
 
     @Inject
@@ -246,19 +250,7 @@ class MainActivity : ComponentActivity() {
     // StartupViewModel for parallel loading during splash
     private val startupViewModel: StartupViewModel by viewModels()
 
-    override fun attachBaseContext(newBase: Context) {
-        val tag = newBase.getSharedPreferences("app_locale", Context.MODE_PRIVATE)
-            .getString("locale_tag", null)
-        if (!tag.isNullOrEmpty()) {
-            val locale = java.util.Locale.forLanguageTag(tag)
-            java.util.Locale.setDefault(locale)
-            val config = Configuration(newBase.resources.configuration)
-            config.setLocale(locale)
-            super.attachBaseContext(newBase.createConfigurationContext(config))
-        } else {
-            super.attachBaseContext(newBase)
-        }
-    }
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(newBase.inAppLanguage())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Install splash screen BEFORE super.onCreate()
@@ -281,6 +273,9 @@ class MainActivity : ComponentActivity() {
                     partnerDeliveryRepository.get().runForegroundSession()
                 }
             }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { remoteControl.run(this@MainActivity) }
         }
         window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.BLACK))
         window.decorView.setBackgroundColor(android.graphics.Color.BLACK)
@@ -1122,6 +1117,8 @@ fun ArflixApp(
         // Last, so over the bars too: it runs from the profile picker into Home.
         ProfileChooseOverlay()
     }
+
+    com.arflix.tv.remote.RemoteNavigationEffect(navController, isProfileOpen = canOpenPendingLink)
 
     LaunchedEffect(activeProfile?.id, canOpenPendingLink, pendingLauncherRequest) {
         val request = pendingLauncherRequest ?: return@LaunchedEffect

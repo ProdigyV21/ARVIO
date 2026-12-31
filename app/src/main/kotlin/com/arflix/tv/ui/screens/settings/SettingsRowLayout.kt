@@ -70,6 +70,8 @@ internal const val SUBTITLE_OUTLINE_COLOR_ROW = 76
 internal const val HOME_BILLBOARD_ROW = 77
 /** Settings > Playback: storage overview (guide, channels, recordings, caches) with a clear button each. */
 internal const val STORAGE_ROW = 79
+/** Settings > System: phones, and ARVIO Web, as a remote control. */
+internal const val REMOTE_ROW = 92
 /** Settings > Interface: custom poster URL template for title cards (issue #1209). */
 internal const val CUSTOM_POSTER_ROW = 88
 /** Settings > Interface: light behind the rows and a focus ring in the focused title's colours. */
@@ -165,7 +167,7 @@ internal fun tvGeneralRowGroups(section: String): List<TvSettingsRowGroup> {
             listOf(group(null, MUSIC_TAB_ROW, MUSIC_PHONE_TAB_ROW), group(null, MUSIC_SOURCES_ROW, MUSIC_CACHE_ROW))
         SYSTEM_SECTION -> listOf(
             group(null, LINK_UPDATES_ROW, LINK_DEVICE_ROW, LINK_PRIVACY_ROW),
-            group(R.string.network, 25, 26, 35)
+            group(R.string.network, REMOTE_ROW, 25, 26, 35)
         )
         DEVICE_SECTION -> listOf(TvSettingsRowGroup(null, DEVICE_ROWS))
         else -> emptyList()

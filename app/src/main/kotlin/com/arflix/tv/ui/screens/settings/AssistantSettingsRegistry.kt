@@ -442,6 +442,7 @@ private fun deviceSpecs(vm: SettingsViewModel): List<SettingSpec> {
     return listOf(
         choice(R.string.dns_provider, R.string.setting_dns_about, 25, s().dnsProviderOptions, read = { s().dnsProvider }, write = vm::setDnsProvider),
         switch(R.string.show_loading_stats, R.string.show_loading_stats_desc, 26, read = { s().showLoadingStats }, write = vm::setShowLoadingStats),
+        link(R.string.remote_title, R.string.remote_desc, REMOTE_ROW),
         link(R.string.custom_user_agent, R.string.custom_user_agent_desc, 35),
         switch(
             R.string.skip_profile, R.string.skip_profile_desc, null, MobilePages.ACCOUNTS, page = "accounts",

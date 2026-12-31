@@ -3569,6 +3569,30 @@ fun LiveTvScreen(
     var playerIsPlaying by remember { mutableStateOf(false) }
     var playerPlayWhenReady by remember { mutableStateOf(true) }
     var playerIsBuffering by remember { mutableStateOf(false) }
+    val remoteBrowser = com.arflix.tv.remote.rememberRemote().remoteBrowser()
+    com.arflix.tv.remote.RemotePlayerEffect(
+        playback = {
+            playingChannel?.let { channel ->
+                com.arflix.tv.remote.RemotePlayback(
+                    title = channel.name,
+                    subtitle = (playingCatchupProgram ?: currentProgramForAction(channel))?.title.orEmpty(),
+                    artwork = channel.logo,
+                    isLive = true,
+                    isPlaying = playerPlayWhenReady,
+                    hasPrevious = previousChannelId != null,
+                )
+            }
+        },
+        onCommand = { command ->
+            when (command) {
+                is com.arflix.tv.remote.RemoteCommand.Channel ->
+                    remoteBrowser.visibleChannel(command.id)?.let { tuneToDisplayChannel(visibleChannelsById[it.id] ?: it.enrichForFastStartup(1)) }
+                is com.arflix.tv.remote.RemoteCommand.ChannelStep -> zap(command.by)
+                com.arflix.tv.remote.RemoteCommand.LastChannel -> tunePreviousChannel()
+                else -> Unit
+            }
+        },
+    )
 
     // -- Live TV AI subtitles ------------------------------------------------------------------
     // The channel's audio is copied as it downloads, cut into speech segments and sent to Gemini;

@@ -47,8 +47,9 @@ internal class LiveSyncChannel(
     /** Null when the channel is switched off or nobody is signed in. */
     private val access: suspend () -> LiveChannelAccess?,
     private val onConnected: (Boolean) -> Unit,
-    private val onMessage: (LiveSyncMessage) -> Unit,
+    onMessage: (LiveSyncMessage) -> Unit,
     private val clock: () -> Long,
+    private val onText: (WebSocket, String) -> Unit = { _, text -> LiveSyncMessage.parse(text)?.let(onMessage) },
 ) {
     private val client = client.newBuilder()
         .readTimeout(0, TimeUnit.MILLISECONDS)
@@ -96,7 +97,7 @@ internal class LiveSyncChannel(
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
-                if (!ended.isCompleted) LiveSyncMessage.parse(text)?.let(onMessage)
+                if (!ended.isCompleted) onText(webSocket, text)
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
