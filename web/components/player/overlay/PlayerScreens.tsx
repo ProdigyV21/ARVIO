@@ -4,7 +4,7 @@ import { canProviderTranscode } from "@/lib/streamCompatibility";
 import { MediaCard } from "@/components/media/MediaCard";
 import { isAndroid, type ExternalPlayerOption } from "@/lib/externalPlayers";
 import { HELPER_PAGE, helperInstalled, helperSupported } from "@/lib/browserHelper";
-import { separateWindowReady, separateWindowUrl } from "@/lib/separateWindow";
+import { blockedCopies, rememberBlockedCopy, separateWindowReady, separateWindowUrl } from "@/lib/separateWindow";
 import { getMediaCapabilities } from "@/lib/capabilities";
 import { xtreamTwinUrl } from "@/lib/liveTvPlayback";
 import { arvioAppLink } from "@/lib/appLink";
@@ -36,19 +36,29 @@ export function PlayerStatusLayers({ booted, bootLogo, bootStatus, bufferAheadSe
   const offerHelper = blockedHere && helperSupported();
   // "Could not be reached" can also be a server that answers, but not to a web page.
   const [answering, setAnswering] = useState("");
+  const [windowHelps, setWindowHelps] = useState("");
   const askServer = blockedHere && liveTv && liveFailure?.kind === "network" && /^https:/i.test(stream.url ?? "") ? stream.url! : "";
   useEffect(() => {
     if (!askServer) return;
     const asked = new AbortController();
-    fetch(askServer, { mode: "no-cors", cache: "no-store", signal: asked.signal })
-      .then(() => { setAnswering(askServer); asked.abort(); }).catch(() => undefined);
+    const ask = (mode: RequestMode) => fetch(askServer, { mode, cache: "no-store", signal: asked.signal });
+    // Readable: only the pieces are blocked, and the window can load those. Chrome's own player
+    // can do nothing with a playlist that no page may read; Safari's can.
+    ask("cors").then((response) => { if (response.ok) setWindowHelps(askServer); return response.ok; })
+      .catch(() => ask("no-cors").then(() => { if (!/Chrom(e|ium)\//.test(navigator.userAgent)) setWindowHelps(askServer); return true; }))
+      .then((answers) => { if (answers) setAnswering(askServer); asked.abort(); }).catch(() => undefined);
     return () => asked.abort();
   }, [askServer]);
   const closedToPages = !!askServer && answering === askServer;
-  const windowUrl = blockedHere && stream.url ? separateWindowUrl([stream.url, (liveTv && xtreamTwinUrl(stream.url)) || ""], title,
-    translateUi("This could not be played here. Open it in VLC or the ARVIO app."), getMediaCapabilities().nativeHls, closedToPages) : null;
+  const piecesBlocked = !!askServer && windowHelps === askServer;
+  const windowLink = (urls: string[]) => separateWindowUrl(urls, title,
+    translateUi("This could not be played here. Open it in VLC or the ARVIO app."), getMediaCapabilities().nativeHls, true);
+  const own = blockedHere && stream.url ? [stream.url, (liveTv && xtreamTwinUrl(stream.url)) || ""].filter((url) => /^http:/i.test(url) || (piecesBlocked && url === stream.url)) : [];
+  const ownKey = liveTv ? own.join("\n") : "";
+  useEffect(() => { if (ownKey) rememberBlockedCopy(ownKey.split("\n")); }, [ownKey]);
+  const windowUrl = blockedHere ? windowLink([...new Set([...own, ...(liveTv ? blockedCopies() : [])])]) : null;
   // Without the helper to offer, there is only something to say when the window can play it.
-  const explainBlock = closedToPages && (offerHelper || !!windowUrl);
+  const explainBlock = (closedToPages && offerHelper) || (liveFailure?.kind === "network" && !!windowUrl);
   return (<>
       {playBlocked && !error && <div className="player-start-prompt">
         <button type="button" className="player-error-external" onClick={togglePlay}>
@@ -105,10 +115,10 @@ export function PlayerStatusLayers({ booted, bootLogo, bootStatus, bufferAheadSe
                 : translateUi(errorDetail) || translateUi("The source could not be opened. Its network access, browser permissions or media format may be unsupported. Try another source or an external player.")}
             </span>
             <div className="player-error-actions">
-              {offerHelper && <a className="player-error-external" href={HELPER_PAGE} target="_blank" rel="noopener">
-                <Puzzle size={15} /> {translateUi("Get the Browser Helper")}</a>}
               {windowUrl && <a className="player-error-external" href={windowUrl} target="_blank" rel="noopener noreferrer">
                 <ExternalLink size={15} /> {translateUi("Play in a separate window")}</a>}
+              {offerHelper && <a className="player-error-external" href={HELPER_PAGE} target="_blank" rel="noopener">
+                <Puzzle size={15} /> {translateUi("Get the Browser Helper")}</a>}
               <button type="button" className="player-error-external" onClick={retryPlayback}>
                 <RotateCw size={15} /> {translateUi("Retry")}</button>
               {!liveTv && <button type="button" className="player-error-external" onClick={() => openPanel("sources")}>

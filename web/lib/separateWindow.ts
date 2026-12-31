@@ -22,6 +22,13 @@ export function separateWindowReady(): Promise<boolean> {
     .catch(() => { asked = undefined; return false; });
 }
 
+// A channel moves on to its other copies ("RTL 4 HD", "RTL 4 FHD") when one is blocked. The last
+// copy is not always the one the window can play, so the earlier ones go along.
+let copies: string[] = [];
+export const blockedCopies = () => copies;
+export const forgetBlockedCopies = () => { copies = []; };
+export function rememberBlockedCopy(urls: string[]) { copies = [...new Set([...copies, ...urls])]; }
+
 /**
  * A link that plays these addresses (in order) in a window of its own; null when that would not help.
  * `piecesBlocked`: also an https:// playlist, for a channel whose playlist opens but whose pieces lead to http://.
