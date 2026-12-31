@@ -176,7 +176,7 @@ test('the screenshots page has the full tour with controls, inline playback and 
   assert.match(html, /href="\/assets\/promo\/arvio-promo-1080p.mp4" download/);
   assert.match(html, /promo-video.js\?v=2/);
   assert.ok(html.match(/<section id="demo"[^>]*>([\s\S]*?)<\/section>/)?.[1].includes('id="promo-video"'), 'The tour section holds the video');
-  assert.equal((html.match(/<figure>/g) || []).length, 40);
+  assert.equal((html.match(/<figure>/g) || []).length, 46);
   for (const [, file] of html.matchAll(/(?:src|href)="(\/assets\/[^"?]+)/g)) assert.ok(fs.existsSync(path.join(root, file)), file);
 });
 

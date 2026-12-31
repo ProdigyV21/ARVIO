@@ -19,6 +19,11 @@
       "title": "ARVIO on Fire TV",
       "text": "Check whether your Fire TV can run Android apps, then install the official APK."
     },
+    "/samsung-tv/": {
+      "search": "samsung tizen apps2samsung wgt smart tv developer mode beta sideload",
+      "title": "ARVIO on your Samsung TV (beta)",
+      "text": "Check your TV, turn on Developer Mode and install the free beta with Apps2Samsung."
+    },
     "/arvio-iphone-ipad/": {
       "search": "iphone ipad ios safari apple",
       "title": "ARVIO on iPhone and iPad",
