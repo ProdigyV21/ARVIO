@@ -424,7 +424,7 @@ async function loadActiveAuthAccount(event, identity, allowPropagationGrace = fa
   const account = await loadAuthAccount(event, identity.email);
   if (account) {
     if (String(account.accountId) !== String(identity.supabaseUserId)) {
-      throw new Error("Account identity no longer matches");
+      throw rejectedAccount("Account identity no longer matches");
     }
     return account;
   }
@@ -448,7 +448,15 @@ async function loadActiveAuthAccount(event, identity, allowPropagationGrace = fa
       };
     }
   }
-  throw new Error("Account no longer exists");
+  throw rejectedAccount("Account no longer exists");
+}
+
+// Only these mean the session is over. A storage error while loading the account is not a
+// rejection: answered as 401 it made the app give up on a refresh token that was still good.
+function rejectedAccount(message) {
+  const error = new Error(message);
+  error.statusCode = 401;
+  return error;
 }
 
 async function saveAuthAccount(event, account) {
@@ -537,7 +545,8 @@ async function refreshArvioSession(event, refreshToken) {
     let account;
     try {
       account = await loadActiveAuthAccount(event, identity, true);
-    } catch {
+    } catch (cause) {
+      if (cause?.statusCode !== 401) throw unavailable(cause);
       const error = new Error("Invalid refresh token");
       error.statusCode = 401;
       throw error;
@@ -2326,17 +2335,28 @@ function bearerToken(event) {
 async function resolveIdentity(event) {
   const token = bearerToken(event);
   if (!token) {
-    throw new Error("Missing Authorization bearer token");
+    throw rejectedAccount("Missing Authorization bearer token");
+  }
+  let identity;
+  try {
+    identity = verifyArvioAccessToken(token);
+  } catch (error) {
+    throw rejectedAccount(`Token rejected (${publicError(error)})`);
   }
   try {
-    const identity = verifyArvioAccessToken(token);
     await loadActiveAuthAccount(event, identity, true);
-    return identity;
   } catch (error) {
-    const rejected = new Error(`Token rejected (${publicError(error)})`);
-    rejected.statusCode = 401;
-    throw rejected;
+    if (error?.statusCode !== 401) throw unavailable(error);
+    throw rejectedAccount(`Token rejected (${publicError(error)})`);
   }
+  return identity;
+}
+
+function unavailable(cause) {
+  console.error("account storage unavailable", cause?.message);
+  const error = new Error("Account service temporarily unavailable");
+  error.statusCode = 503;
+  return error;
 }
 
 /**
@@ -2486,29 +2506,6 @@ async function loadSnapshotRevision(event, identity) {
   if (!meta) return null;
   const revision = String(meta.etag || meta.metadata?.updatedAt || "").trim();
   return revision || null;
-}
-
-async function appendSnapshotEvent(event, identity, snapshot) {
-  const stores = snapshotStores(event);
-  const cursor = Date.now();
-  const keys = snapshotKeys(identity);
-  await stores.events.setJSON(`supabase/${identity.supabaseUserId}/${cursor}.json`, {
-    event_id: cursor,
-    scope: "snapshot",
-    profile_id: "",
-    entity_key: "account",
-    operation: "upsert",
-    payload: snapshot.payload,
-    item_version: cursor,
-    created_at: new Date(cursor).toISOString()
-  }, {
-    metadata: {
-      supabaseUserId: identity.supabaseUserId,
-      email: normalizeEmail(identity.email),
-      accountKey: keys.supabase
-    }
-  });
-  return cursor;
 }
 
 async function getOrCreateAccount(client, identity) {
@@ -2718,6 +2715,12 @@ async function deletePremiumDataForAccount(event, email) {
   const linkedEmail = normalizeEmail(entitlementRecord && entitlementRecord.linkedFrom);
   const entitlementKey = `email/${emailHash}.json`;
   const entitlementDeleted = await entitlementStore.delete(entitlementKey).then(() => 1).catch(() => 0);
+  // Free the billing email this account had linked, or no later account can ever link it.
+  if (linkedEmail && linkedEmail !== normalizedEmail) {
+    const ownerKey = `link-owner/${sha256(linkedEmail)}`;
+    const linkOwner = await entitlementStore.get(ownerKey, { type: "json" }).catch(() => null);
+    if (linkOwner?.accountHash === emailHash) await entitlementStore.delete(ownerKey).catch(() => {});
+  }
   // Member emails, invite codes and exit-survey answers (see _member-emails.js,
   // _referrals.js and premium-exit-survey.js; keys are derived the same way).
   const memberEmailStore = getStore("premium-member-emails");
@@ -2852,7 +2855,8 @@ async function purgeAccountData(event, email, accountId) {
     [stores.legacy, keys.supabase],
     [stores.legacy, keys.email]
   ];
-  await Promise.all(fixedKeys.map(([store, key]) => store.delete(key).catch(() => {})));
+  // A failed delete fails the job, which retries: "complete" must mean the copies are gone.
+  await Promise.all(fixedKeys.map(([store, key]) => store.delete(key)));
 
   return {
     syncSnapshots: fixedKeys.length,
@@ -3168,13 +3172,16 @@ async function handleRetentionCleanup(event) {
     revocations++;
   });
 
-  const expiredUsageDate = new Date(now.getTime() - 31 * 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
-  const usageEvents = await deleteBlobPrefix(
-    snapshotStores(event).usage,
-    `date/${expiredUsageDate}/`
-  );
+  // Every day past the limit, not only the one that just crossed it: a run that failed or was
+  // skipped would otherwise leave its day behind for good.
+  const usageCutoff = new Date(now.getTime() - 31 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const usageStore = snapshotStores(event).usage;
+  const usageDays = (await usageStore.list({ prefix: "date/", directories: true })).directories || [];
+  let usageEvents = 0;
+  for (const day of usageDays) {
+    const date = day.split("/")[1] || "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date <= usageCutoff) usageEvents += await deleteBlobPrefix(usageStore, `date/${date}/`);
+  }
 
   return json(200, {
     ok: true,
@@ -3209,7 +3216,6 @@ module.exports = {
   loadSnapshotForUpdate,
   loadSnapshotRevision,
   saveSnapshotToBlobs,
-  appendSnapshotEvent,
   listBlobKeys,
   deleteBlobPrefix,
   handleAccountDeleteStart,

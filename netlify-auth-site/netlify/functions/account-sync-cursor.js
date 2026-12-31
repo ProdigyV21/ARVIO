@@ -21,6 +21,6 @@ exports.handler = async (event) => {
     return json(200, { cursor: Date.now(), revision });
   } catch (error) {
     console.error("account-sync-cursor failed", error);
-    return json(401, { error: "cursor_failed", message: error.message });
+    return json(error?.statusCode || 500, { error: "cursor_failed", message: error.message });
   }
 };

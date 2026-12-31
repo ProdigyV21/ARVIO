@@ -109,7 +109,6 @@ function endpointFixture(initial, competing, alwaysConflict = false) {
   let snapshot = { payload: initial };
   let version = 1;
   let saves = 0;
-  const appended = [];
   vm.runInNewContext(fs.readFileSync(require.resolve("../netlify/functions/account-sync-push"), "utf8"), {
     exports, console,
     require: (name) => name === "./_watchlist-sync" ? require("../netlify/functions/_watchlist-sync")
@@ -127,13 +126,12 @@ function endpointFixture(initial, competing, alwaysConflict = false) {
         if (saves === 1 && competing) { snapshot = { payload: competing }; version += 1; }
         if (alwaysConflict || condition.etag !== String(version)) return null;
         snapshot = next; version += 1; return next;
-      },
-      appendSnapshotEvent: async (_event, _identity, value) => appended.push(value)
+      }
     }
   });
   return {
     request: (value) => exports.handler({ httpMethod: "POST", body: { payload: value } }),
-    snapshot: () => snapshot, saves: () => saves, appended
+    snapshot: () => snapshot, saves: () => saves
   };
 }
 
@@ -145,7 +143,6 @@ test("concurrent uploads retry against the latest snapshot before accepting a st
   assert.equal(fixture.saves(), 2);
   assert.deepEqual(fixture.snapshot().payload.watchlistByProfile.p1, [item(2, 300)]);
   assert.deepEqual(fixture.snapshot().payload.watchlistChangesByProfile.p1["movie:1"], removed(200));
-  assert.equal(fixture.appended.length, 1);
 });
 
 test("exhausted write conflicts report a retryable failure without appending an uncommitted snapshot", async () => {
@@ -154,7 +151,6 @@ test("exhausted write conflicts report a retryable failure without appending an 
   assert.equal(result.statusCode, 409);
   assert.equal(result.body.accepted, false);
   assert.equal(fixture.saves(), 5);
-  assert.equal(fixture.appended.length, 0);
 });
 
 test("a re-stamped copy cannot make an old title look new but a real add can", () => {
