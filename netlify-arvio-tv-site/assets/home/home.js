@@ -11,7 +11,7 @@ const say=JSON.parse($('#home-copy').textContent),visitor=root.dataset.device,io
 const samsung=/Tizen/i.test(navigator.userAgent);
 // On an iPhone, iPad or computer the TV tab links to Premium instead of the Downloader code, which only helps on the TV itself.
 const DEVICES={
-  tv:{set:'tv',screens:['title','tv','sport'],where:say.whereTv,main:samsung?[say.samsungGo,'/samsung-tv/']:[say.play,PLAY],alt:!samsung&&/^(android|tv)$/.test(visitor)?[say.code,'/apk']:[say.seePremium,'#premium']},
+  tv:{set:'tv',screens:['title','tv','sport'],where:say.whereTv,main:samsung?[say.samsungGo,$('.also a').href]:[say.play,PLAY],alt:!samsung&&/^(android|tv)$/.test(visitor)?[say.code,'/apk']:[say.seePremium,'#premium']},
   mobile:{set:'ph',screens:['tv','library','music'],
     ...(ios?{where:say.whereIos,main:[say.openWeb,WEB],alt:[say.seePremium,'#premium']}
       :{where:say.whereAndroid,main:[say.play,PLAY],alt:[say.iphone,WEB]})},

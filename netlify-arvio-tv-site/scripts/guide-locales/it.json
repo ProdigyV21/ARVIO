@@ -707,6 +707,7 @@
   }
  },
  "directoryLabels": {
+  "samsung": ["TV Samsung", "ARVIO sulla tua TV Samsung (beta)", "Controlla la TV, attiva la modalità sviluppatore e installa la beta gratuita con Apps2Samsung."],
   "hub": [
    "Inizia da qui",
    "Media center su più dispositivi",
@@ -765,6 +766,7 @@
  },
  "slugs": {
   "home": "/it/",
+  "samsung": "/it/samsung-tv/",
   "guides": "/it/guide/",
   "hub": "/it/media-center-android-tv/",
   "jellyfin": "/it/jellyfin-android-tv/",
@@ -796,11 +798,6 @@
    "Profili · In inglese",
    "Profili, modalità bambini, sincronizzazione e colori",
    "Profili con PIN, profili bambini, ARVIO Cloud e colore di accento."
-  ],
-  "/samsung-tv/": [
-   "TV Samsung · In inglese",
-   "ARVIO sulla tua TV Samsung (beta)",
-   "Controlla la TV, attiva la modalità sviluppatore e installa la beta gratuita con Apps2Samsung."
   ],
   "/arvio-iphone-ipad/": [
    "iPhone e iPad · In inglese",

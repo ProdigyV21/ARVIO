@@ -707,6 +707,7 @@
   }
  },
  "directoryLabels": {
+  "samsung": ["Samsung TV", "आपके Samsung TV पर ARVIO (बीटा)", "अपना टीवी जाँचें, डेवलपर मोड चालू करें और Apps2Samsung से मुफ़्त बीटा इंस्टॉल करें।"],
   "hub": [
    "यहाँ से शुरू करें",
    "कई डिवाइसों के लिए मीडिया हब",
@@ -765,6 +766,7 @@
  },
  "slugs": {
   "home": "/hi/",
+  "samsung": "/hi/samsung-tv/",
   "guides": "/hi/guides/",
   "hub": "/hi/android-tv-media-hub/",
   "jellyfin": "/hi/jellyfin-android-tv/",
@@ -796,11 +798,6 @@
    "प्रोफ़ाइल · अंग्रेज़ी में",
    "प्रोफ़ाइल, किड्स मोड, सिंक और रंग",
    "PIN वाले प्रोफ़ाइल, बच्चों के प्रोफ़ाइल, ARVIO Cloud और एक्सेंट रंग।"
-  ],
-  "/samsung-tv/": [
-   "Samsung TV · अंग्रेज़ी में",
-   "आपके Samsung TV पर ARVIO (बीटा)",
-   "अपना टीवी जाँचें, डेवलपर मोड चालू करें और Apps2Samsung से मुफ़्त बीटा इंस्टॉल करें।"
   ],
   "/arvio-iphone-ipad/": [
    "iPhone और iPad · अंग्रेज़ी में",

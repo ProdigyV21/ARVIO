@@ -708,6 +708,7 @@
     }
   },
   "directoryLabels": {
+    "samsung": ["טלוויזיית Samsung", "ARVIO בטלוויזיית Samsung (בטא)", "בדיקת הטלוויזיה, הפעלת מצב מפתחים והתקנת גרסת הבטא החינמית עם Apps2Samsung."],
     "hub": [
       "כאן מתחילים",
       "מרכז מדיה לכל המכשירים",
@@ -766,6 +767,7 @@
   },
   "slugs": {
     "home": "/he/",
+    "samsung": "/he/samsung-tv/",
     "guides": "/he/guides/",
     "hub": "/he/media-hub-android-tv/",
     "jellyfin": "/he/jellyfin-android-tv/",
@@ -797,11 +799,6 @@
       "פרופילים · באנגלית",
       "פרופילים, מצב ילדים, סנכרון וצבעים",
       "פרופילים עם PIN, פרופילי ילדים, ARVIO Cloud וצבע הדגשה."
-    ],
-    "/samsung-tv/": [
-      "טלוויזיית Samsung · באנגלית",
-      "ARVIO בטלוויזיית Samsung (בטא)",
-      "בדיקת הטלוויזיה, הפעלת מצב מפתחים והתקנת גרסת הבטא החינמית עם Apps2Samsung."
     ],
     "/arvio-iphone-ipad/": [
       "iPhone ו-iPad · באנגלית",

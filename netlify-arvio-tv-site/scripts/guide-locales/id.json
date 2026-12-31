@@ -26,6 +26,7 @@
     "languageHref": "/"
   },
   "directoryLabels": {
+    "samsung": ["TV Samsung", "ARVIO di TV Samsung Anda (beta)", "Periksa TV Anda, aktifkan mode pengembang, lalu pasang beta gratis dengan Apps2Samsung."],
     "hub": [
       "Mulai di sini · Bahasa Inggris",
       "Pusat media untuk semua perangkat",
@@ -84,6 +85,7 @@
   },
   "slugs": {
     "home": "/id/",
+    "samsung": "/id/samsung-tv/",
     "guides": "/id/panduan/"
   },
   "standaloneLabels": {
@@ -106,11 +108,6 @@
       "Profil · Bahasa Inggris",
       "Profil, mode anak, sinkronisasi, dan warna",
       "Profil dengan PIN, profil anak, ARVIO Cloud, dan warna aksen."
-    ],
-    "/samsung-tv/": [
-      "TV Samsung · Bahasa Inggris",
-      "ARVIO di TV Samsung Anda (beta)",
-      "Periksa TV Anda, aktifkan mode pengembang, lalu pasang beta gratis dengan Apps2Samsung."
     ],
     "/arvio-iphone-ipad/": [
       "iPhone dan iPad · Bahasa Inggris",

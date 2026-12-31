@@ -707,6 +707,7 @@
   }
  },
  "directoryLabels": {
+  "samsung": ["Samsung-tv", "ARVIO på din Samsung-tv (beta)", "Kontrollera din tv, slå på utvecklarläget och installera gratisbetan med Apps2Samsung."],
   "hub": [
    "Börja här",
    "Mediacenter på flera enheter",
@@ -765,6 +766,7 @@
  },
  "slugs": {
   "home": "/sv/",
+  "samsung": "/sv/samsung-tv/",
   "guides": "/sv/guider/",
   "hub": "/sv/mediacenter-android-tv/",
   "jellyfin": "/sv/jellyfin-android-tv/",
@@ -796,11 +798,6 @@
    "Profiler · På engelska",
    "Profiler, barnläge, synkning och färger",
    "Profiler med PIN, barnprofiler, ARVIO Cloud och accentfärg."
-  ],
-  "/samsung-tv/": [
-   "Samsung-tv · På engelska",
-   "ARVIO på din Samsung-tv (beta)",
-   "Kontrollera din tv, slå på utvecklarläget och installera gratisbetan med Apps2Samsung."
   ],
   "/arvio-iphone-ipad/": [
    "iPhone och iPad · På engelska",

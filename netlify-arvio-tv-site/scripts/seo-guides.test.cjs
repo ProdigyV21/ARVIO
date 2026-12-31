@@ -8,7 +8,7 @@ const siteRoot = path.resolve(__dirname, '..');
 const extraLocales = fs.readdirSync(path.join(siteRoot, 'scripts/guide-locales')).filter((name) => name.endsWith('.json'))
   .map((name) => JSON.parse(fs.readFileSync(path.join(siteRoot, 'scripts/guide-locales', name), 'utf8')));
 const englishSlugs = { hub: '/android-tv-media-hub/', jellyfin: '/jellyfin-android-tv/', servers: '/plex-emby-jellyfin/', sources: '/debrid-usenet-android-tv/',
-  tracking: '/trakt-simkl-sync/', live: '/live-tv-epg/', subtitles: '/ai-subtitles-android-tv/', firetv: '/fire-tv-media-player/', web: '/arvio-web/' };
+  tracking: '/trakt-simkl-sync/', live: '/live-tv-epg/', subtitles: '/ai-subtitles-android-tv/', firetv: '/fire-tv-media-player/', web: '/arvio-web/', samsung: '/samsung-tv/' };
 const origin = 'https://arvio.tv';
 const routes = [
   { route: '/android-tv-media-hub/', pt: '/pt-br/central-midia-android-tv/', es: '/es/centro-multimedia-android-tv/', updated: '2026-10-04' },
@@ -21,7 +21,7 @@ const routes = [
   { route: '/stremio-addons-android-tv/', updated: '2026-10-08' },
   { route: '/live-tv-epg/', pt: '/pt-br/tv-ao-vivo-epg/', es: '/es/tv-en-vivo-epg/', updated: '2026-10-05' },
   { route: '/trakt-simkl-sync/', pt: '/pt-br/sincronizacao-trakt-simkl/', es: '/es/sincronizacion-trakt-simkl/', updated: '2026-10-05' },
-  { route: '/samsung-tv/', updated: '2026-12-31' },
+  { route: '/samsung-tv/', pt: '/pt-br/samsung-tv/', es: '/es/samsung-tv/', updated: '2026-12-31' },
   { route: '/how-arvio-works/', updated: '2026-12-31' },
   { route: '/music-guide/', updated: '2026-12-26' },
   { route: '/live-sports/', updated: '2026-11-26' },

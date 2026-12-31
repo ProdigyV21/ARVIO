@@ -707,6 +707,7 @@
   }
  },
  "directoryLabels": {
+  "samsung": ["Samsung-tv", "ARVIO op je Samsung-tv (bèta)", "Controleer je tv, zet de ontwikkelaarsmodus aan en installeer de gratis bèta met Apps2Samsung."],
   "hub": [
    "Begin hier",
    "Mediacentrum voor al je apparaten",
@@ -765,6 +766,7 @@
  },
  "slugs": {
   "home": "/nl/",
+  "samsung": "/nl/samsung-tv/",
   "guides": "/nl/handleidingen/",
   "hub": "/nl/mediacentrum-android-tv/",
   "jellyfin": "/nl/jellyfin-android-tv/",
@@ -796,11 +798,6 @@
    "Profielen · In het Engels",
    "Profielen, kindermodus, synchronisatie en kleuren",
    "Profielen met pincode, kinderprofielen, ARVIO Cloud en accentkleur."
-  ],
-  "/samsung-tv/": [
-   "Samsung-tv · In het Engels",
-   "ARVIO op je Samsung-tv (bèta)",
-   "Controleer je tv, zet de ontwikkelaarsmodus aan en installeer de gratis bèta met Apps2Samsung."
   ],
   "/arvio-iphone-ipad/": [
    "iPhone en iPad · In het Engels",
