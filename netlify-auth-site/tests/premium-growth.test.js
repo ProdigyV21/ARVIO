@@ -431,3 +431,33 @@ test('exit survey only accepts the listed reasons and trims free text', () => {
   assert.deepEqual(exitSurvey._test.REASONS, ['too_expensive', 'playback_problems', 'missing_feature', 'only_needed_briefly', 'use_android_instead', 'other']);
   assert.equal(exitSurvey._test.cleanDetail(` a\nb\t${'x'.repeat(400)}`).length, 300);
 });
+
+test('admin revoke also ends the copy a linked account holds, and a revoked copy is not copied back', async () => {
+  const account = sha256('account@example.test');
+  const payAndLink = async (id) => {
+    reset();
+    await kofi({ type: 'Subscription', email: 'pass@example.test', is_subscription_payment: true, is_first_subscription_payment: true, kofi_transaction_id: id, tier_name: 'Premium' });
+    store('entitlements').data.set(`link-owner/${sha256('pass@example.test')}`, { accountHash: account });
+    store('entitlements').data.set(`email/${account}.json`, { ...entitlement('pass@example.test'), linkedFrom: 'pass@example.test' });
+  };
+  const entitled = (email) => evaluateEntitlement(entitlement(email)).entitled;
+
+  // The billing email is revoked, say after a refund: the account's copy goes with it.
+  await payAndLink('r1');
+  const revoked = await adminCall({ email: 'pass@example.test', action: 'revoke' });
+  assert.deepEqual([revoked.entitled, revoked.linkedAccountUpdated], [false, true]);
+  assert.deepEqual([entitled('pass@example.test'), entitled('account@example.test')], [false, false]);
+
+  // Only the account is revoked: entitlement-status restores a record from the billing email its
+  // linkedFrom names, so the revoked record no longer names one.
+  await payAndLink('r2');
+  await adminCall({ email: 'account@example.test', action: 'revoke' });
+  assert.deepEqual([entitled('pass@example.test'), entitled('account@example.test')], [true, false]);
+  assert.equal('linkedFrom' in entitlement('account@example.test'), false);
+
+  // An account with its own membership is not touched by another email's revoke.
+  await payAndLink('r3');
+  store('entitlements').data.set(`email/${account}.json`, { ...entitlement('pass@example.test') });
+  assert.equal((await adminCall({ email: 'pass@example.test', action: 'revoke' })).linkedAccountUpdated, false);
+  assert.equal(entitled('account@example.test'), true);
+});

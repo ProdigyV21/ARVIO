@@ -57,16 +57,27 @@ exports.handler = async (event) => {
       return json(200, { email, linkedAccountUpdated, ...evaluateEntitlement(record) });
     }
     if (action === "revoke") {
-      const record = {
-        ...(existing || {}),
+      const cancelled = {
         status: "cancelled",
-        source: existing ? existing.source : "manual",
         expiresAt: new Date().toISOString(),
         lastEvent: "admin-revoked",
         updatedAt: new Date().toISOString()
       };
+      // Without linkedFrom: the status check copies an active billing record back over a linked one.
+      const { linkedFrom, ...own } = existing || {};
+      const record = { ...own, source: existing ? existing.source : "manual", ...cancelled };
       await writeEntitlement(store, emailHash, record);
-      return json(200, { email, ...evaluateEntitlement(record) });
+      // An ARVIO account that linked this billing email holds its own copy.
+      const owner = await store.get(`link-owner/${emailHash}`, { type: "json" });
+      let linkedAccountUpdated = false;
+      if (owner?.accountHash && owner.accountHash !== emailHash) {
+        const copy = await readEntitlement(store, owner.accountHash);
+        if (copy && normalizeEmail(copy.linkedFrom) === email) {
+          await writeEntitlement(store, owner.accountHash, { ...copy, ...cancelled });
+          linkedAccountUpdated = true;
+        }
+      }
+      return json(200, { email, linkedAccountUpdated, ...evaluateEntitlement(record) });
     }
     if (action === "grant") {
       const days = body.days === null || body.days === undefined ? null : Number(body.days);

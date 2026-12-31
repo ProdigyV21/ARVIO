@@ -109,7 +109,8 @@ exports.handler = async (event) => {
     }
     const kofiRecord = await readEntitlement(store, kofiHash);
     const kofiState = evaluateEntitlement(kofiRecord);
-    if (!kofiState.entitled || kofiState.reason === "trial") {
+    // A copy made by an earlier link is not a payment: linking from it would pass one membership on and on.
+    if (!kofiState.entitled || kofiState.reason === "trial" || kofiRecord.linkedFrom) {
       return json(404, { error: "no_active_entitlement_for_kofi_email" });
     }
 
