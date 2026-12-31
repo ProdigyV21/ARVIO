@@ -46,7 +46,8 @@ async function connect(path, protocolTicket) {
       await new Promise((done) => waiting.push(done));
     }
   };
-  const opened = await Promise.race([new Promise((done) => { socket.onopen = () => done(true); }), closed.then(() => false)]);
+  // Node 22 reports a refused socket only as an error, without closing it.
+  const opened = await new Promise((done) => { socket.onopen = () => done(true); socket.onerror = () => done(false); });
   return { opened, closed, heard, next, send: (value) => socket.send(JSON.stringify(value)), close: () => socket.close() };
 }
 
@@ -73,9 +74,9 @@ test("a command reaches the one TV of the same account, and its answer comes bac
 test("only a remote ticket opens a remote, and only until it ends", { timeout: 30_000 }, async () => {
   assert.equal((await connect("/remote/control", await ticket("live1", ann))).opened, false);
   assert.equal((await connect("/remote/control", (await ticket("remote1", ann)).replace(ann, bo))).opened, false);
-  const brief = await connect("/remote/control", await ticket("remote1", ann, inSeconds(1)));
+  const brief = await connect("/remote/control", await ticket("remote1", ann, inSeconds(3)));
   assert.equal(brief.opened, true);
-  await new Promise((done) => setTimeout(done, 2_100));
+  await new Promise((done) => setTimeout(done, 3_100));
   brief.send({ to: "living-room", command: { t: "home" } });
   assert.equal(await brief.closed, 4001);
 });
