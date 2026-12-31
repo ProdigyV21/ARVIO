@@ -443,6 +443,7 @@
           <button class="btn primary" id="signin">Sign In</button>
           <button class="btn" id="signup">Create Account</button>
           <button class="btn" id="savepass" style="display:none;">Save New Password</button>
+          <button class="btn primary" id="confirmemail" hidden></button>
         </div>
 
         <p class="checkout-switch" id="checkoutSwitch" hidden><span id="checkoutSwitchText"></span> <button type="button" id="checkoutSwitchBtn"></button></p>
@@ -660,7 +661,8 @@
     const hashType = (hashParams.get("type") || "").trim().toLowerCase();
     const isRecoveryMode = queryMode === "recovery" || hashType === "recovery";
     const isPasswordSetupMode = queryMode === "set-password" && !!setupToken;
-    const standaloneAccount = !pairCode && !redirectUri && !isRecoveryMode && !isPasswordSetupMode;
+    const isConfirmMode = queryMode === "confirm-email" && !!setupToken;
+    const standaloneAccount = !pairCode && !redirectUri && !isRecoveryMode && !isPasswordSetupMode && !isConfirmMode;
     const badgeMessages = {
       linked: "Your Discord account is linked and your Premium User badge is active.",
       join: "Join the ARVIO Discord, then sign in here and link Discord again to claim your badge.",
@@ -834,6 +836,118 @@
     }
     if (isRecoveryMode || isPasswordSetupMode) applyRecoveryModeUi();
 
+    // A new account starts when its owner opens the emailed link. The browser that signed up only
+    // has to tap the button; any other one asks for the chosen password (cloud-auth-confirm).
+    const CONFIRM_TEXT = {
+      en: { sent: "Almost done: open the link we sent to {email} to finish your account. Check your spam folder too.", title: "Confirm your email", who: "You are creating an ARVIO account with {email}. Not you? Then close this page and no account is created.", button: "Confirm and continue", password: "Enter the password you chose", ready: "Your account is ready.", tvReady: "Your account is ready and your TV is signed in.", tvLate: "Your account is ready. The code on your TV has expired: open sign-in on your TV again and sign in with this account." },
+      nl: { sent: "Bijna klaar: open de link die we naar {email} hebben gestuurd om je account af te maken. Kijk ook in je spammap.", title: "Bevestig je e-mailadres", who: "Je maakt een ARVIO-account aan met {email}. Was jij dit niet? Sluit deze pagina dan, er wordt geen account gemaakt.", button: "Bevestigen en doorgaan", password: "Vul het wachtwoord in dat je hebt gekozen", ready: "Je account is klaar.", tvReady: "Je account is klaar en je tv is aangemeld.", tvLate: "Je account is klaar. De code op je tv is verlopen: open aanmelden opnieuw op je tv en log in met dit account." },
+      de: { sent: "Fast fertig: Öffne den Link, den wir an {email} geschickt haben, um dein Konto fertigzustellen. Sieh auch im Spam-Ordner nach.", title: "Bestätige deine E-Mail", who: "Du erstellst ein ARVIO-Konto mit {email}. Das warst du nicht? Dann schließe diese Seite, es wird kein Konto erstellt.", button: "Bestätigen und weiter", password: "Gib das Passwort ein, das du gewählt hast", ready: "Dein Konto ist fertig.", tvReady: "Dein Konto ist fertig und dein TV ist angemeldet.", tvLate: "Dein Konto ist fertig. Der Code auf deinem TV ist abgelaufen: Öffne dort die Anmeldung erneut und melde dich mit diesem Konto an." },
+      fr: { sent: "Presque fini : ouvrez le lien envoyé à {email} pour terminer votre compte. Vérifiez aussi vos spams.", title: "Confirmez votre e-mail", who: "Vous créez un compte ARVIO avec {email}. Ce n'est pas vous ? Fermez cette page et aucun compte ne sera créé.", button: "Confirmer et continuer", password: "Saisissez le mot de passe que vous avez choisi", ready: "Votre compte est prêt.", tvReady: "Votre compte est prêt et votre TV est connectée.", tvLate: "Votre compte est prêt. Le code affiché sur votre TV a expiré : rouvrez la connexion sur la TV et connectez-vous avec ce compte." },
+      es: { sent: "Ya casi está: abre el enlace que enviamos a {email} para terminar tu cuenta. Mira también en la carpeta de spam.", title: "Confirma tu correo", who: "Estás creando una cuenta de ARVIO con {email}. ¿No eres tú? Cierra esta página y no se creará ninguna cuenta.", button: "Confirmar y continuar", password: "Escribe la contraseña que elegiste", ready: "Tu cuenta está lista.", tvReady: "Tu cuenta está lista y tu TV ha iniciado sesión.", tvLate: "Tu cuenta está lista. El código de tu TV ha caducado: vuelve a abrir el inicio de sesión en la TV y entra con esta cuenta." },
+      pt: { sent: "Quase pronto: abra o link que enviamos para {email} para concluir a sua conta. Veja também a pasta de spam.", title: "Confirme o seu e-mail", who: "Está a criar uma conta ARVIO com {email}. Não foi você? Feche esta página e nenhuma conta será criada.", button: "Confirmar e continuar", password: "Digite a senha que escolheu", ready: "A sua conta está pronta.", tvReady: "A sua conta está pronta e a sua TV está conectada.", tvLate: "A sua conta está pronta. O código na TV expirou: abra novamente o início de sessão na TV e entre com esta conta." },
+      it: { sent: "Ci siamo quasi: apri il link inviato a {email} per completare il tuo account. Controlla anche lo spam.", title: "Conferma la tua email", who: "Stai creando un account ARVIO con {email}. Non sei tu? Chiudi questa pagina e non verrà creato alcun account.", button: "Conferma e continua", password: "Inserisci la password che hai scelto", ready: "Il tuo account è pronto.", tvReady: "Il tuo account è pronto e la TV è connessa.", tvLate: "Il tuo account è pronto. Il codice sulla TV è scaduto: riapri l'accesso sulla TV e accedi con questo account." },
+      pl: { sent: "Prawie gotowe: otwórz link wysłany na {email}, aby dokończyć zakładanie konta. Sprawdź też folder ze spamem.", title: "Potwierdź swój e-mail", who: "Zakładasz konto ARVIO z adresem {email}. To nie Ty? Zamknij tę stronę, a konto nie powstanie.", button: "Potwierdź i kontynuuj", password: "Wpisz hasło, które zostało wybrane", ready: "Twoje konto jest gotowe.", tvReady: "Twoje konto jest gotowe, a telewizor zalogowany.", tvLate: "Twoje konto jest gotowe. Kod na telewizorze wygasł: otwórz logowanie na telewizorze ponownie i zaloguj się tym kontem." },
+      tr: { sent: "Neredeyse bitti: hesabınızı tamamlamak için {email} adresine gönderdiğimiz bağlantıyı açın. Spam klasörüne de bakın.", title: "E-postanızı onaylayın", who: "{email} ile bir ARVIO hesabı oluşturuyorsunuz. Siz değil misiniz? Bu sayfayı kapatın, hesap oluşturulmaz.", button: "Onayla ve devam et", password: "Seçtiğiniz şifreyi girin", ready: "Hesabınız hazır.", tvReady: "Hesabınız hazır ve TV'niz oturum açtı.", tvLate: "Hesabınız hazır. TV'nizdeki kodun süresi doldu: TV'de oturum açmayı yeniden açın ve bu hesapla giriş yapın." },
+      ar: { sent: "اقتربنا من النهاية: افتح الرابط الذي أرسلناه إلى {email} لإكمال حسابك. تحقق أيضًا من مجلد الرسائل غير المرغوب فيها.", title: "أكّد بريدك الإلكتروني", who: "أنت تنشئ حساب ARVIO باستخدام {email}. لست أنت؟ أغلق هذه الصفحة ولن يتم إنشاء أي حساب.", button: "تأكيد ومتابعة", password: "أدخل كلمة المرور التي اخترتها", ready: "حسابك جاهز.", tvReady: "حسابك جاهز وتم تسجيل الدخول على التلفزيون.", tvLate: "حسابك جاهز. انتهت صلاحية الرمز على التلفزيون: افتح تسجيل الدخول على التلفزيون مرة أخرى وسجّل الدخول بهذا الحساب." },
+      he: { sent: "כמעט סיימנו: פתחו את הקישור ששלחנו אל {email} כדי להשלים את החשבון. בדקו גם בתיקיית הספאם.", title: "אשרו את כתובת האימייל", who: "אתם יוצרים חשבון ARVIO עם {email}. לא אתם? סגרו את הדף ולא ייווצר חשבון.", button: "אישור והמשך", password: "הזינו את הסיסמה שבחרתם", ready: "החשבון מוכן.", tvReady: "החשבון מוכן והטלוויזיה מחוברת.", tvLate: "החשבון מוכן. תוקף הקוד בטלוויזיה פג: פתחו שוב את ההתחברות בטלוויזיה והתחברו עם החשבון הזה." },
+      ur: { sent: "بس تھوڑا سا باقی ہے: اپنا اکاؤنٹ مکمل کرنے کے لیے {email} پر بھیجا گیا لنک کھولیں۔ اسپام فولڈر بھی دیکھیں۔", title: "اپنی ای میل کی تصدیق کریں", who: "آپ {email} سے ARVIO اکاؤنٹ بنا رہے ہیں۔ یہ آپ نہیں؟ یہ صفحہ بند کر دیں، کوئی اکاؤنٹ نہیں بنے گا۔", button: "تصدیق کریں اور جاری رکھیں", password: "وہ پاس ورڈ درج کریں جو آپ نے منتخب کیا تھا", ready: "آپ کا اکاؤنٹ تیار ہے۔", tvReady: "آپ کا اکاؤنٹ تیار ہے اور آپ کا TV سائن ان ہو گیا ہے۔", tvLate: "آپ کا اکاؤنٹ تیار ہے۔ TV پر کوڈ کی میعاد ختم ہو گئی: TV پر سائن ان دوبارہ کھولیں اور اس اکاؤنٹ سے سائن ان کریں۔" },
+      ru: { sent: "Почти готово: откройте ссылку, отправленную на {email}, чтобы завершить создание аккаунта. Проверьте и папку «Спам».", title: "Подтвердите адрес эл. почты", who: "Вы создаёте аккаунт ARVIO с адресом {email}. Это не вы? Закройте страницу, и аккаунт не будет создан.", button: "Подтвердить и продолжить", password: "Введите пароль, который вы выбрали", ready: "Ваш аккаунт готов.", tvReady: "Ваш аккаунт готов, вход на телевизоре выполнен.", tvLate: "Ваш аккаунт готов. Код на телевизоре истёк: снова откройте вход на телевизоре и войдите с этим аккаунтом." },
+      zh: { sent: "即将完成：请打开我们发送到 {email} 的链接以完成账户创建。也请查看垃圾邮件文件夹。", title: "确认你的邮箱", who: "你正在使用 {email} 创建 ARVIO 账户。不是你本人？关闭此页面即可，不会创建任何账户。", button: "确认并继续", password: "输入你设置的密码", ready: "你的账户已就绪。", tvReady: "你的账户已就绪，电视已登录。", tvLate: "你的账户已就绪。电视上的代码已过期：请在电视上重新打开登录，并使用此账户登录。" },
+      id: { sent: "Hampir selesai: buka tautan yang kami kirim ke {email} untuk menyelesaikan akunmu. Periksa juga folder spam.", title: "Konfirmasi emailmu", who: "Kamu membuat akun ARVIO dengan {email}. Bukan kamu? Tutup halaman ini dan tidak ada akun yang dibuat.", button: "Konfirmasi dan lanjutkan", password: "Masukkan kata sandi yang kamu pilih", ready: "Akunmu sudah siap.", tvReady: "Akunmu sudah siap dan TV-mu sudah masuk.", tvLate: "Akunmu sudah siap. Kode di TV sudah kedaluwarsa: buka lagi halaman masuk di TV dan masuk dengan akun ini." },
+      bn: { sent: "প্রায় শেষ: অ্যাকাউন্ট সম্পূর্ণ করতে {email}-এ পাঠানো লিংকটি খুলুন। স্প্যাম ফোল্ডারও দেখুন।", title: "আপনার ইমেইল নিশ্চিত করুন", who: "আপনি {email} দিয়ে একটি ARVIO অ্যাকাউন্ট তৈরি করছেন। আপনি নন? এই পৃষ্ঠাটি বন্ধ করুন, কোনো অ্যাকাউন্ট তৈরি হবে না।", button: "নিশ্চিত করে এগিয়ে যান", password: "আপনার বেছে নেওয়া পাসওয়ার্ডটি লিখুন", ready: "আপনার অ্যাকাউন্ট প্রস্তুত।", tvReady: "আপনার অ্যাকাউন্ট প্রস্তুত এবং টিভিতে সাইন ইন হয়েছে।", tvLate: "আপনার অ্যাকাউন্ট প্রস্তুত। টিভির কোডটির মেয়াদ শেষ: টিভিতে আবার সাইন ইন খুলুন এবং এই অ্যাকাউন্ট দিয়ে সাইন ইন করুন।" },
+      hi: { sent: "लगभग हो गया: अपना खाता पूरा करने के लिए {email} पर भेजा गया लिंक खोलें। स्पैम फ़ोल्डर भी देखें।", title: "अपने ईमेल की पुष्टि करें", who: "आप {email} से ARVIO खाता बना रहे हैं। यह आप नहीं हैं? यह पेज बंद कर दें, कोई खाता नहीं बनेगा।", button: "पुष्टि करें और आगे बढ़ें", password: "वह पासवर्ड डालें जो आपने चुना था", ready: "आपका खाता तैयार है।", tvReady: "आपका खाता तैयार है और आपका टीवी साइन इन हो गया है।", tvLate: "आपका खाता तैयार है। टीवी पर दिखा कोड समाप्त हो गया है: टीवी पर साइन इन फिर से खोलें और इस खाते से साइन इन करें।" },
+      da: { sent: "Næsten færdig: Åbn linket, vi har sendt til {email}, for at færdiggøre din konto. Tjek også din spammappe.", title: "Bekræft din e-mail", who: "Du er ved at oprette en ARVIO-konto med {email}. Er det ikke dig? Luk siden, så oprettes der ingen konto.", button: "Bekræft og fortsæt", password: "Indtast den adgangskode, du valgte", ready: "Din konto er klar.", tvReady: "Din konto er klar, og dit tv er logget ind.", tvLate: "Din konto er klar. Koden på dit tv er udløbet: Åbn login på tv'et igen, og log ind med denne konto." },
+      sv: { sent: "Nästan klart: öppna länken vi skickade till {email} för att slutföra ditt konto. Kolla även skräpposten.", title: "Bekräfta din e-post", who: "Du skapar ett ARVIO-konto med {email}. Är det inte du? Stäng sidan så skapas inget konto.", button: "Bekräfta och fortsätt", password: "Ange lösenordet du valde", ready: "Ditt konto är klart.", tvReady: "Ditt konto är klart och din tv är inloggad.", tvLate: "Ditt konto är klart. Koden på din tv har gått ut: öppna inloggningen på tv:n igen och logga in med det här kontot." },
+      nb: { sent: "Nesten ferdig: Åpne lenken vi sendte til {email} for å fullføre kontoen din. Sjekk også søppelposten.", title: "Bekreft e-posten din", who: "Du oppretter en ARVIO-konto med {email}. Er det ikke deg? Lukk siden, så opprettes ingen konto.", button: "Bekreft og fortsett", password: "Skriv inn passordet du valgte", ready: "Kontoen din er klar.", tvReady: "Kontoen din er klar, og TV-en er logget inn.", tvLate: "Kontoen din er klar. Koden på TV-en er utløpt: Åpne innloggingen på TV-en igjen og logg inn med denne kontoen." },
+      fi: { sent: "Melkein valmista: viimeistele tilisi avaamalla linkki, jonka lähetimme osoitteeseen {email}. Tarkista myös roskaposti.", title: "Vahvista sähköpostisi", who: "Olet luomassa ARVIO-tiliä osoitteella {email}. Etkö se ollut sinä? Sulje tämä sivu, niin tiliä ei luoda.", button: "Vahvista ja jatka", password: "Anna valitsemasi salasana", ready: "Tilisi on valmis.", tvReady: "Tilisi on valmis ja televisiosi on kirjattu sisään.", tvLate: "Tilisi on valmis. Television koodi on vanhentunut: avaa kirjautuminen televisiossa uudelleen ja kirjaudu tällä tilillä." }
+    };
+    const SIGNUP_KEY = "arvio:signup-key";
+    const confirmBtn = document.getElementById("confirmemail");
+    function pageLanguage() {
+      const lang = String(navigator.language || "en").slice(0, 2).toLowerCase();
+      return lang === "no" || lang === "nn" ? "nb" : lang;
+    }
+    const confirmLang = CONFIRM_TEXT[pageLanguage()] ? pageLanguage() : "en";
+    const confirmText = CONFIRM_TEXT[confirmLang];
+
+    async function confirmRequest(body) {
+      const resp = await fetch(`${FUNCTION_BASE}/cloud-auth-confirm`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: APP_ANON_KEY,
+          Authorization: `Bearer ${APP_ANON_KEY}`,
+        },
+        body: JSON.stringify({ token: setupToken, browser_key: window.localStorage.getItem(SIGNUP_KEY) || "", ...body })
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(json.error || "Confirming your email failed. Please try again.");
+      return json;
+    }
+
+    function showConfirmationSent(email) {
+      document.getElementById("accountForm").hidden = true;
+      if (["ar", "he", "ur"].includes(confirmLang)) statusEl.dir = "rtl";
+      setStatus(confirmText.sent.replace("{email}", email), "ok");
+    }
+
+    async function applyConfirmModeUi() {
+      const form = document.getElementById("accountForm");
+      const passwordLabel = document.querySelector('label[for="password"]');
+      document.querySelector(".title").textContent = confirmText.title;
+      if (["ar", "he", "ur"].includes(confirmLang)) for (const el of document.querySelectorAll(".head, #status, #accountForm")) el.dir = "rtl";
+      subtitleEl.textContent = "";
+      form.hidden = true;
+      for (const el of [signInBtn, signUpBtn, forgotBtn, emailEl, document.querySelector('label[for="email"]')]) el.style.display = "none";
+      for (const id of ["signupNotice", "tvHelp"]) document.getElementById(id).hidden = true;
+      confirmBtn.hidden = false;
+      confirmBtn.textContent = confirmText.button;
+      try {
+        const signup = await confirmRequest({ action: "check" });
+        subtitleEl.textContent = confirmText.who.replace("{email}", signup.email);
+        passwordLabel.textContent = confirmText.password;
+        passEl.placeholder = "";
+        // For password managers, which fill in the password of this address.
+        emailEl.value = signup.email;
+        if (!signup.password_required) for (const el of [passwordLabel, passEl]) el.style.display = "none";
+        form.hidden = false;
+        confirmBtn.onclick = () => confirmEmail(signup);
+        passEl.onkeydown = (event) => { if (event.key === "Enter") confirmBtn.click(); };
+      } catch (err) {
+        setStatus(err.message || String(err), "error");
+        // Most often a link that was already used: the account is there, so lead on to sign-in.
+        for (const el of [passwordLabel, passEl]) el.style.display = "none";
+        confirmBtn.textContent = (CHECKOUT_TEXT[pageLanguage()] || CHECKOUT_TEXT.en).signin;
+        confirmBtn.onclick = () => { window.location.href = "/"; };
+        form.hidden = false;
+      }
+    }
+
+    async function confirmEmail(signup) {
+      confirmBtn.disabled = true;
+      setStatus("");
+      try {
+        const account = await confirmRequest(signup.password_required ? { password: passEl.value } : {});
+        window.localStorage.removeItem(SIGNUP_KEY);
+        document.getElementById("accountForm").hidden = true;
+        subtitleEl.textContent = "";
+        setStatus(account.tv_requested ? (account.tv_paired ? confirmText.tvReady : confirmText.tvLate) : confirmText.ready, "ok");
+        if (!account.tv_requested) setTimeout(() => { window.location.href = signedInUrl(account.redirect_uri || "", signup.email, account); }, 1200);
+      } catch (err) {
+        setStatus(err.message || String(err), "error");
+        confirmBtn.disabled = false;
+      }
+    }
+
+    function signedInUrl(uri, email, tokens) {
+      if (!isValidRedirectUri(uri)) return "https://arvio.tv";
+      const url = new URL(uri);
+      // The chosen plan counts from now: the email may have taken longer than the plan is kept.
+      if (url.searchParams.has("premium_plan")) url.searchParams.delete("premium_intent_at");
+      url.hash = `access_token=${tokens.access_token}&refresh_token=${tokens.refresh_token}&email=${encodeURIComponent(email)}&expires_in=${tokens.expires_in || 3600}`;
+      return url.toString();
+    }
+
     // Came from a Premium plan button on arvio.tv (the web app passes the plan
     // in redirect_uri). Most of these buyers are new: lead with Create Account
     // and say what happens next, instead of a generic sign-in page.
@@ -844,7 +958,7 @@
         return ["monthly", "yearly", "lifetime"].includes(plan) ? plan : "";
       } catch { return ""; }
     }
-    const checkoutPlan = !pairCode && !isRecoveryMode && !isPasswordSetupMode ? checkoutPlanFrom(redirectUri) : "";
+    const checkoutPlan = !pairCode && !isRecoveryMode && !isPasswordSetupMode && !isConfirmMode ? checkoutPlanFrom(redirectUri) : "";
     // What Ko-fi charges for each plan, in US dollars (web/lib/premiumPrices.ts).
     const PLAN_PRICES = { monthly: "$2.99", yearly: "$25", lifetime: "$69" };
     const CHECKOUT_TEXT = {
@@ -869,8 +983,7 @@
       fi: { signinTitle: "Kirjaudu jatkaaksesi", title: "Luo ARVIO-tilisi", monthly: "Vaihe 1/2. Maksa sitten 2,99 $ kuukaudessa Ko-fissa samalla sähköpostilla.", yearly: "Vaihe 1/2. Osta sitten 12 kuukauden passi Ko-fissa samalla sähköpostilla.", lifetime: "Vaihe 1/2. Osta sitten elinikäinen Premium Ko-fissa samalla sähköpostilla.", steps: ["Tili", "Maksa Ko-fissa"], create: "Luo tili ja jatka", have: "Onko sinulla jo ARVIO-tili?", signin: "Kirjaudu", isNew: "Uusi ARVIOssa?", signup: "Luo tili", signinPrimary: "Kirjaudu ja jatka", pass: "Valitse salasana (väh. 6 merkkiä)", plans: { yearly: ["12 kuukauden passi", "/ 12 kk"], monthly: ["Kuukausijäsenyys", "/ kk"], lifetime: ["Elinikäinen Premium", "kerran"] }, email: "Sähköposti", password: "Salasana", forgot: "Unohditko salasanan?", ownPass: "Salasanasi" },
     };
     function applyCheckoutModeUi(plan) {
-      let lang = String(navigator.language || "en").slice(0, 2).toLowerCase();
-      if (lang === "no" || lang === "nn") lang = "nb";
+      const lang = pageLanguage();
       const t = CHECKOUT_TEXT[lang] || CHECKOUT_TEXT.en;
       if (CHECKOUT_TEXT[lang] && ["ar", "he", "ur"].includes(lang)) { for (const el of document.querySelectorAll(".head, #checkoutSwitch, .actions, #password, .label")) el.dir = "rtl"; }
       const title = document.querySelector(".title");
@@ -923,6 +1036,7 @@
       render();
     }
     if (checkoutPlan) applyCheckoutModeUi(checkoutPlan);
+    if (isConfirmMode) applyConfirmModeUi();
     if (standaloneAccount && !isDiscordMode) document.getElementById("discordEntry").hidden = false;
     if (isDiscordMode) {
       document.querySelector("h1").textContent = "Premium Discord badge";
@@ -1012,8 +1126,7 @@
         })
       });
       const json = await resp.json().catch(() => ({}));
-      if (!resp.ok) throw new Error(json.error || "Account creation or TV pairing failed");
-      markEmailSent("signup", normalizedEmail);
+      return requireConfirmation(resp, json, normalizedEmail);
     }
 
     async function createAccountViaServer(email, password) {
@@ -1028,16 +1141,20 @@
         },
         body: JSON.stringify({
           email: normalizedEmail,
-          password
+          password,
+          redirect_uri: isValidRedirectUri(redirectUri) ? redirectUri : ""
         })
       });
       const json = await resp.json().catch(() => ({}));
-      if (!resp.ok) throw new Error(json.error || "Account creation failed");
-      if (!json.access_token || !json.refresh_token) {
-        throw new Error("Account created but sign-in response was incomplete.");
-      }
-      markEmailSent("signup", normalizedEmail);
-      return { email: normalizedEmail, tokens: json };
+      return requireConfirmation(resp, json, normalizedEmail);
+    }
+
+    // The answer to every new account: an email is on its way.
+    function requireConfirmation(resp, json, email) {
+      if (json.code !== "email_confirmation_required") throw new Error(json.error || "Account creation failed. Please try again.");
+      markEmailSent("signup", email);
+      window.localStorage.setItem(SIGNUP_KEY, json.browser_key || "");
+      return email;
     }
 
     async function signInEmail() {
@@ -1068,14 +1185,6 @@
         throw new Error((json.error || "Sign in failed") + setupHint);
       }
       return { email, password, tokens: json };
-    }
-
-    async function signUpEmail() {
-      const email = requireValidEmail(emailEl.value);
-      const password = passEl.value;
-      if (!password) throw new Error("Password is required.");
-      if (password.length < 6) throw new Error("Password must be at least 6 characters.");
-      return await createAccountViaServer(email, password);
     }
 
     async function sendPasswordReset() {
@@ -1142,13 +1251,7 @@
         }
         setStatus(pairCode ? "TV paired. Redirecting..." : "Signed in. Redirecting...", "ok");
         setTimeout(() => {
-          if (isValidRedirectUri(redirectUri)) {
-            const url = new URL(redirectUri);
-            url.hash = `access_token=${creds.tokens.access_token}&refresh_token=${creds.tokens.refresh_token}&email=${encodeURIComponent(creds.email)}&expires_in=${creds.tokens.expires_in || 3600}`;
-            window.location.href = url.toString();
-          } else {
-            window.location.href = "https://arvio.tv";
-          }
+          window.location.href = signedInUrl(redirectUri, creds.email, creds.tokens);
         }, 900);
       } catch (err) {
         setStatus(err.message || String(err), "error");
@@ -1165,35 +1268,12 @@
         if (!password) throw new Error("Password is required.");
         if (password.length < 6) throw new Error("Password must be at least 6 characters.");
 
-        if (pairCode) {
-          setStatus("Creating account and pairing TV...");
-          await signUpAndPairViaServer(email, password);
-          setStatus("Account created and TV paired. Redirecting...", "ok");
-          setTimeout(() => { window.location.href = "https://arvio.tv"; }, 1200);
-          return;
-        }
-
         setStatus("Creating account...");
-        const creds = await signUpEmail();
-        if (pairCode) {
-          await approveTvViaServer(email, password);
-        }
-        setStatus(pairCode ? "Account created and TV paired. Redirecting..." : "Account created. Redirecting...", "ok");
-        setTimeout(() => {
-          if (isValidRedirectUri(redirectUri)) {
-            const url = new URL(redirectUri);
-            url.hash = `access_token=${creds.tokens.access_token}&refresh_token=${creds.tokens.refresh_token}&email=${encodeURIComponent(creds.email)}&expires_in=${creds.tokens.expires_in || 3600}`;
-            window.location.href = url.toString();
-          } else {
-            window.location.href = "https://arvio.tv";
-          }
-        }, 1200);
+        showConfirmationSent(pairCode ? await signUpAndPairViaServer(email, password) : await createAccountViaServer(email, password));
       } catch (err) {
         const msg = err.message || String(err);
         const lower = msg.toLowerCase();
-        if (lower.includes("email") && lower.includes("confirm")) {
-          setStatus("Account created. Check your email, then sign in.", "ok");
-        } else if (lower.includes("already exists")) {
+        if (lower.includes("already exists")) {
           if (checkoutPlan && !signUpBtn.hidden) {
             // Keep the typed email and password: one tap signs in instead.
             document.getElementById("checkoutSwitchBtn").click();
