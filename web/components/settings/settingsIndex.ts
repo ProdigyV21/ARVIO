@@ -114,6 +114,7 @@ export const SETTINGS_INDEX: SettingsIndexEntry[] = [
   { section: "appearance", label: "Show episode ratings", id: "episode-ratings", scope: "android" },
   { section: "appearance", label: "Anime episode ordering", id: "anime-order", keywords: "cours broadcast seasons", scope: "android" },
 
+  { section: "android", label: "TV remote", id: "tv-remote", keywords: "phone control remote guest" },
   { section: "android", label: "Frame rate matching", id: "frame-rate", keywords: "refresh rate afr", scope: "android" },
   { section: "android", label: "Dolby Vision compatibility", id: "dolby-vision", keywords: "hdr10 dv", scope: "android" },
   { section: "android", label: "Volume boost", id: "volume-boost", keywords: "louder audio db", scope: "android" },

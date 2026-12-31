@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: December 28, 2026**
+**Last updated: December 31, 2026**
 
 ## 1. Scope And Controller
 
@@ -33,6 +33,14 @@ The legal basis for account authentication and requested cloud sync is performan
 When you choose **Included with ARVIO Premium** as the AI model in Settings, the app sends the subtitle lines to translate, or for Live TV a few seconds of the channel's audio at a time together with the last few subtitle lines, to ARVIO's server on Cloudflare. That server passes them to the Google Gemini API and returns the translation. ARVIO does not store or log the lines, the audio or the translations, and does not send Google your account, email address or the title you are watching. A signed pass shows that the account has Premium; it contains a pseudonymous account value, not your email address. ARVIO stores only how many lines that pseudonymous account used in the current month, to apply the monthly allowance.
 
 Nothing is sent this way unless you make this choice. It is part of the Premium service you request (GDPR Article 6(1)(b)). If you use your own AI key instead, the app contacts the AI provider you chose directly and ARVIO's server is not involved.
+
+### The remote
+
+On your home network, your phone and the TV talk to each other directly. Nothing goes to ARVIO, and only devices you paired with the TV can control it. You switch this on under **Phone remote** in the TV's Settings.
+
+If you also switch on **Control from ARVIO Web, anywhere** on a TV, that TV stays connected to ARVIO's server on Cloudflare. The server passes on what you press and type, the name of the TV, and, while a remote is open, what the TV is playing: the title, artwork address, position, and the names of the audio and subtitle tracks. ARVIO does not store or log any of this, and source addresses are never sent. Signed passes identify the account by a pseudonymous value, not your email address.
+
+For a guest link, ARVIO stores the name you gave the guest, when the link ends, a hash of its secret, and the identifier and email address of your account, to check your membership when the guest uses it. It is removed when you end the link, or at the latest by the daily cleanup after it has ended. This is part of the service you request (GDPR Article 6(1)(b)).
 
 ### The assistant
 
@@ -86,7 +94,7 @@ Data is also sent to services you deliberately use or connect:
 | TMDB | Movie and TV metadata and images | [themoviedb.org/privacy-policy](https://www.themoviedb.org/privacy-policy) |
 | Trakt.tv | Optional watch history, progress, ratings, and watchlist sync | [trakt.tv/privacy](https://trakt.tv/privacy) |
 | Discord | Optional Rich Presence login and the title/playback status you choose to display | [discord.com/privacy](https://discord.com/privacy) |
-| Cloudflare | ARVIO's server for ARVIO Web streams, public reviews, Premium AI subtitles and the assistant | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/) |
+| Cloudflare | ARVIO's server for ARVIO Web streams, public reviews, the remote from anywhere, Premium AI subtitles and the assistant | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/) |
 | Anthropic Claude API | The optional assistant, through ARVIO Premium, and translating public reviews of a title (the review texts only, nothing about you) | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy) |
 | Google Gemini API | Optional AI subtitle translation, through ARVIO Premium or with your own key, and the assistant with your own key | [policies.google.com/privacy](https://policies.google.com/privacy) |
 | Groq | Optional AI subtitle translation and the assistant, with your own key | [groq.com/privacy-policy](https://groq.com/privacy-policy) |

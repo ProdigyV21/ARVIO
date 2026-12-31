@@ -102,7 +102,9 @@ export function openLiveChannel(options: {
   /** `renew`: the last ticket was not let in. Null when the channel is switched off. */
   access: (renew: boolean) => Promise<LiveChannelAccess | null>;
   onConnected: (connected: boolean) => void;
-  onChanged: (change: LiveChange) => void;
+  onChanged?: (change: LiveChange) => void;
+  /** Every message as it came in, for a channel that carries something else (lib/remote.ts). */
+  onText?: (text: string) => void;
   connect?: (url: string, protocols: string[]) => WebSocket;
 }) {
   const connect = options.connect ?? ((url: string, protocols: string[]) => new WebSocket(url, protocols));
@@ -172,11 +174,12 @@ export function openLiveChannel(options: {
     };
     next.onmessage = (event) => {
       clearTimeout(pongTimer);
+      options.onText?.(String(event.data));
       let message: { type?: unknown; revision?: unknown; origin?: unknown; kind?: unknown; peers?: unknown };
       try { message = JSON.parse(String(event.data)); } catch { return; }
       if (message?.type === "peers") peers = Number.isFinite(Number(message.peers)) ? Number(message.peers) : null;
       else if (message?.type === "changed" && message.origin !== syncClientId) {
-        options.onChanged({
+        options.onChanged?.({
           revision: typeof message.revision === "string" && message.revision ? message.revision : null,
           isProgress: message.kind === "progress"
         });
@@ -188,6 +191,11 @@ export function openLiveChannel(options: {
 
   void open();
   return {
+    /** False when there is no connection right now. */
+    send(text: string): boolean {
+      if (!connected || !socket) return false;
+      try { socket.send(text); return true; } catch { return false; }
+    },
     close() {
       closed = true;
       clearTimeout(retryTimer);

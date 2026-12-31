@@ -96,6 +96,20 @@ account. Home-server libraries and local playback progress do not require an
 ARVIO account. Leaving optional tracker credentials blank does not supply a
 replacement cloud watchlist service.
 
+## TV Remote
+
+The remote is free on a self-hosted installation, with no ARVIO account and no
+Premium prompt. On the TV, turn on Settings > System > Phone remote > Control on
+this network. Then open Settings > Android and TV > TV remote in ARVIO Web and
+enter the address the TV shows (for example `192.168.1.20:8120`). "Play on TV"
+then appears on titles.
+
+The TV itself serves the remote over plain HTTP, so your browser must be on the
+same network as the TV, or reach it through your VPN. Do not forward its port to
+the internet. Your server is not involved and needs no setting. The remote that
+works from anywhere, and guest links, use ARVIO's hosted relay and belong to the
+official service.
+
 ## Network and Security
 
 The provided Compose file binds `127.0.0.1:3000`. Node's documented start command
