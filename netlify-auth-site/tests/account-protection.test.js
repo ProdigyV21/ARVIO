@@ -21,7 +21,8 @@ function fixture() {
     getWithMetadata: async (key) => records.has(`${name}/${key}`) ? { data: records.get(`${name}/${key}`), etag: "1" } : null,
     setJSON: async (key, data) => { records.set(`${name}/${key}`, data); return { modified: true, etag: "1" }; },
     delete: async (key) => { records.delete(`${name}/${key}`); },
-    list: async () => ({ blobs: [], directories: [] })
+    // Awaited by some callers and paged through by others, as the real store allows.
+    list: () => { const page = { blobs: [], directories: [] }; return Object.assign(Promise.resolve(page), { async *[Symbol.asyncIterator]() { yield page; } }); }
   });
   const module = { exports: {} };
   vm.runInNewContext(fs.readFileSync(require.resolve("../netlify/functions/_backend"), "utf8"), {

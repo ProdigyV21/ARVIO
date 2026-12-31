@@ -42,7 +42,7 @@ function fixture({ emailStatus = 200 } = {}) {
   return {
     backend, sent, call, records,
     account: () => records.get(`arvio-auth/accounts/email/${backend.sha256(email)}.json`),
-    pending: () => records.get(`arvio-auth/signup-pending/${backend.sha256(email)}.json`),
+    pending: () => [...records].find(([key]) => key.startsWith(`arvio-auth/signup-pending/${backend.sha256(email)}/`))?.[1],
     token: (mail = sent.at(-1)) => new URL(mail.text.match(/https:\S+/)[0]).searchParams.get("token")
   };
 }
@@ -92,12 +92,15 @@ test("outside the browser that signed up, the link asks for the chosen password"
   assert.equal((await call("handleSignupConfirm", { token: token(), password })).status, 200);
 });
 
-test("a later sign-up for the same address replaces the earlier one", async () => {
+test("a later sign-up for the same address does not cancel the earlier link", async () => {
   const { call, sent, token } = fixture();
-  await call("handleCloudAuthEmail", { email, password: "somebody else" });
   await call("handleCloudAuthEmail", { email, password });
-  assert.equal((await call("handleSignupConfirm", { token: token(sent[0]), password: "somebody else" })).status, 400);
-  assert.equal((await call("handleSignupConfirm", { token: token(sent[1]), password })).status, 200);
+  await call("handleCloudAuthEmail", { email, password: "somebody else" }, "203.0.113.9");
+  // Both wait; each password gets the "confirm first" answer.
+  for (const waiting of [password, "somebody else"]) assert.equal((await call("handleAuthLogin", { email, password: waiting })).status, 403);
+  assert.equal((await call("handleSignupConfirm", { token: token(sent[0]), password })).status, 200);
+  // The first confirmed link wins: the other one can no longer make an account.
+  assert.equal((await call("handleSignupConfirm", { token: token(sent[1]), password: "somebody else" })).status, 409);
   assert.equal((await call("handleAuthLogin", { email, password: "somebody else" })).status, 401);
 });
 
@@ -153,6 +156,18 @@ test("sign-up emails are limited, and a refused email is reported", async () => 
   const failed = await fixture({ emailStatus: 429 }).call("handleCloudAuthEmail", { email, password });
   assert.equal(failed.status, 503);
   assert.match(failed.body.error, /could not send the email/);
+});
+
+test("one address gets at most five sign-up emails an hour", async () => {
+  const { backend, call, sent, records } = fixture();
+  const seen = [];
+  for (let index = 0; index < 6; index++) {
+    // A new caller and a new minute each time, so only the hourly count is left.
+    records.delete(`auth-rate-limits/ip/${backend.sha256(`signup-email:${email}`)}.json`);
+    seen.push((await call("handleCloudAuthEmail", { email, password }, `198.51.100.${index + 10}`)).status);
+  }
+  assert.deepEqual(seen, [403, 403, 403, 403, 403, 429]);
+  assert.equal(sent.length, 5);
 });
 
 test("every checkout language also has the confirmation texts", () => {

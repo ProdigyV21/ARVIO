@@ -300,8 +300,9 @@ function passwordSetupExpiryKey(expiresAt, token) {
   return `password-setup-expiry/${hour}/${sha256(token)}.json`;
 }
 
-function pendingSignupKey(emailHash) {
-  return `signup-pending/${emailHash}.json`;
+// One record per sign-up, so a later sign-up for the same address cannot cancel an earlier link.
+function pendingSignupKey(emailHash, secret) {
+  return `signup-pending/${emailHash}/${sha256(secret)}.json`;
 }
 
 function legacyAccountIdForEmail(email) {
@@ -817,14 +818,14 @@ async function throwPasswordSetupRequired(event, email, message) {
 
 // Slows password guessing and floods of reset emails: a few tries a minute for one account, more
 // for one caller. The daily cleanup empties the store.
-async function enforceAuthRateLimit(event, action, email, emailLimit, callerLimit) {
+async function enforceAuthRateLimit(event, action, email, emailLimit, callerLimit, windowMs = 60_000) {
   if (process.env.IS_LOCAL_DEV === "true") return;
   connectLambda(event);
   const store = getStore("auth-rate-limits");
   for (const [key, limit] of [[`${action}-email:${email}`, emailLimit], [`${action}-ip:${requestIp(event)}`, callerLimit]]) {
-    const rate = await consumeSimklRateLimit(store, sha256(key), limit);
+    const rate = await consumeSimklRateLimit(store, sha256(key), limit, Date.now(), windowMs);
     if (rate.exceeded) {
-      const error = new Error("Too many attempts. Try again in a minute.");
+      const error = new Error(windowMs > 60_000 ? "Too many attempts. Try again later." : "Too many attempts. Try again in a minute.");
       error.statusCode = 429;
       error.retryAfter = rate.resetSeconds;
       throw error;
@@ -851,8 +852,7 @@ async function authenticateNetlifyPassword(event, email, password) {
         "ARVIO Cloud moved to a new secure server. To keep your data protected, create a new ARVIO Cloud password from the email we sent you."
       );
     }
-    const pending = await getJSONOrNull(authStores(event), pendingSignupKey(sha256(email)));
-    if (pending && Date.now() < Date.parse(pending.expiresAt || "") && await verifyPassword(password, pending.passwordHash)) {
+    if (await waitingSignupHasPassword(event, email, password)) {
       throw confirmationRequired("Confirm your email first with the link we sent you. No email? Create the account again to get a new one.");
     }
     const error = new Error("Invalid email or password");
@@ -866,6 +866,19 @@ async function authenticateNetlifyPassword(event, email, password) {
     throw error;
   }
   return issueArvioSession(event, account);
+}
+
+async function waitingSignupHasPassword(event, email, password) {
+  const store = authStores(event);
+  const waiting = [];
+  await mapWithConcurrency(await listBlobKeys(store, `signup-pending/${sha256(email)}/`), 16, async (key) => {
+    const pending = await getJSONOrNull(store, key);
+    if (Date.now() < Date.parse(pending?.expiresAt || "")) waiting.push(pending);
+  });
+  // shortcut: only the 3 newest sign-ups are tried, a password check is slow; an older one gets the plain "invalid" answer.
+  waiting.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  for (const pending of waiting.slice(0, 3)) if (await verifyPassword(password, pending.passwordHash)) return true;
+  return false;
 }
 
 // Refuses an address that already has an account, or one that is still being deleted. Returns the
@@ -934,12 +947,14 @@ async function sendSignupConfirmation(email, confirmUrl) {
 async function startSignup(event, email, password, { tvCode = "", redirectUri = "" } = {}) {
   await enforceAuthRateLimit(event, "signup", email, 3, 10);
   await assertEmailCanSignUp(event, email);
+  // Each of these sends an email, so they are also counted by the hour.
+  await enforceAuthRateLimit(event, "signup-hour", email, 5, 30, 3_600_000);
   const secret = randomToken(32);
   const browserKey = randomToken(32);
   const emailHash = sha256(email);
   const now = Date.now();
   const store = authStores(event);
-  await store.setJSON(pendingSignupKey(emailHash), {
+  await store.setJSON(pendingSignupKey(emailHash, secret), {
     email,
     passwordHash: await hashPassword(password),
     secretHash: sha256(secret),
@@ -963,15 +978,16 @@ async function startSignup(event, email, password, { tvCode = "", redirectUri = 
 
 async function loadPendingSignup(event, token) {
   const [emailHash, secret] = String(token || "").split(".");
+  const key = pendingSignupKey(emailHash, secret || "");
   const pending = /^[a-f0-9]{64}$/.test(emailHash) && secret
-    ? await getJSONOrNull(authStores(event), pendingSignupKey(emailHash))
+    ? await getJSONOrNull(authStores(event), key)
     : null;
   if (!pending || !safeTokenEqual(secret, pending.secretHash) || Date.now() > Date.parse(pending.expiresAt || "")) {
     const error = new Error("This link is no longer valid. If you already used it, sign in. Otherwise create your account again.");
     error.statusCode = 400;
     throw error;
   }
-  return { key: pendingSignupKey(emailHash), pending };
+  return { key, pending };
 }
 
 // The browser that signed up holds a key; anywhere else the chosen password is asked for. So an
@@ -1805,12 +1821,12 @@ function requestIp(event) {
     "unknown";
 }
 
-async function consumeSimklRateLimit(store, keyHash, limit, now = Date.now()) {
+async function consumeSimklRateLimit(store, keyHash, limit, now = Date.now(), windowMs = 60_000) {
   const key = `ip/${keyHash}.json`;
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const existing = await store.getWithMetadata(key, { type: "json" });
     const previousStart = Date.parse(existing?.data?.windowStartedAt || "");
-    const isCurrentWindow = Number.isFinite(previousStart) && now - previousStart < 60_000;
+    const isCurrentWindow = Number.isFinite(previousStart) && now - previousStart < windowMs;
     const windowStartedAt = isCurrentWindow ? previousStart : now;
     const requestCount = isCurrentWindow
       ? Math.max(0, Number(existing?.data?.requestCount || 0)) + 1
@@ -1825,7 +1841,7 @@ async function consumeSimklRateLimit(store, keyHash, limit, now = Date.now()) {
     );
     if (!write.modified) continue;
 
-    const resetSeconds = Math.max(1, Math.ceil((windowStartedAt + 60_000 - now) / 1_000));
+    const resetSeconds = Math.max(1, Math.ceil((windowStartedAt + windowMs - now) / 1_000));
     return {
       exceeded: requestCount > limit,
       remaining: Math.max(0, limit - requestCount),
