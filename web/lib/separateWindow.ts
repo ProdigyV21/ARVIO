@@ -6,6 +6,7 @@ import { config } from "./config";
 const PAGE = "http://play.arvio.tv/";
 
 let live = false;
+let playsHttps = false;
 let asked: Promise<boolean> | undefined;
 
 /** Whether the page is there: the Worker that serves it names it in its /health. */
@@ -14,16 +15,23 @@ export function separateWindowReady(): Promise<boolean> {
   if (config.selfHosted || !/^https?:/.test(worker)) return Promise.resolve(false);
   return asked ??= fetch(`${worker}/health`, { cache: "no-store" })
     .then((response) => response.ok ? response.json() as Promise<{ features?: string[] }> : null)
-    .then((health) => live = !!health?.features?.includes("play-page"))
+    .then((health) => {
+      playsHttps = !!health?.features?.includes("play-page-https");
+      return live = !!health?.features?.includes("play-page");
+    })
     .catch(() => { asked = undefined; return false; });
 }
 
-/** A link that plays these addresses (in order) in a window of its own; null when that would not help. */
-export function separateWindowUrl(urls: string[], title: string, failed: string, nativeHls: boolean) {
+/**
+ * A link that plays these addresses (in order) in a window of its own; null when that would not help.
+ * `piecesBlocked`: also an https:// playlist, for a channel whose playlist opens but whose pieces lead to http://.
+ */
+export function separateWindowUrl(urls: string[], title: string, failed: string, nativeHls: boolean, piecesBlocked = false) {
   if (!live) return null;
   const playable = urls.filter((url) => {
     try {
       const { protocol, pathname } = new URL(url);
+      if (piecesBlocked && protocol === "https:") return playsHttps && nativeHls && /\.m3u8$/i.test(pathname);
       return protocol === "http:" && (/\.(mp4|m4v|webm)$/i.test(pathname) || (nativeHls && !/\.(ts|mkv|avi|mpd)$/i.test(pathname)));
     } catch { return false; }
   });

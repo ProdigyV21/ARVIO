@@ -28,11 +28,20 @@ const SCRIPT = `
   try { item = JSON.parse(decodeURIComponent(asked)); } catch (error) { /* opened without anything to play */ }
   var urls = (Array.isArray(item.urls) ? item.urls : []).filter(function (url) { return typeof url === "string" && /^https?:\\/\\//i.test(url); }).slice(0, 4);
   title.textContent = document.title = String(item.title || "ARVIO").slice(0, 200);
+  // Chrome refuses a playlist whose pieces come from another host, unless the page asks with CORS.
+  // A host without CORS only answers the plain way. So each address is opened both ways.
+  var tries = [];
+  urls.forEach(function (url) {
+    var secure = /^https:/i.test(url);
+    tries.push({ url: url, cors: secure }, { url: url, cors: !secure });
+  });
   var next = 0, played = false;
   function say(text) { note.textContent = text; note.hidden = false; }
   function open() {
-    if (next >= urls.length) { say(String(item.failed || "This could not be played here.").slice(0, 400)); return; }
-    video.src = urls[next++];
+    if (next >= tries.length) { say(String(item.failed || "This could not be played here.").slice(0, 400)); return; }
+    var attempt = tries[next++];
+    if (attempt.cors) video.crossOrigin = "anonymous"; else video.removeAttribute("crossorigin");
+    video.src = attempt.url;
     var start = video.play();
     if (start && start.catch) start.catch(function () { /* waits for a tap on Play */ });
   }
