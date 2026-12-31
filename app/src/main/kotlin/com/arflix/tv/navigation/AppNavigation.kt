@@ -482,6 +482,9 @@ fun AppNavigation(
                     onNavigateToSettings = {
                         navigateTopLevel(Screen.Settings.route)
                     },
+                    onNavigateToTrackingSettings = {
+                        navigateTopLevel(Screen.Settings.createRoute(initialSection = com.arflix.tv.ui.screens.settings.MobilePages.TRACKING))
+                    },
                     onSwitchProfile = {
                         onSwitchProfile()
                         navController.navigateToProfileSelection()
