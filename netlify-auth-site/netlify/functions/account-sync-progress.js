@@ -87,9 +87,6 @@ exports.handler = async (event) => {
       }, { etag });
       // Lost a race with another writer: re-read and re-apply on the newer snapshot.
       if (!saved) continue;
-      // No appendSnapshotEvent here: those events store a full payload copy and
-      // are not read by any client (account-sync-delta returns none), so a
-      // checkpoint every few seconds would only multiply blob storage.
       const revision = saved.revision || null;
       await notifyAccountChanged(event, identity, { revision, origin: body.clientId, peers: body.livePeers, kind: "progress" });
       return json(200, { accepted: true, applied: true, revision, previousRevision: etag || null });

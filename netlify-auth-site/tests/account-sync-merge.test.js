@@ -397,8 +397,7 @@ test("the push endpoint applies the field merges and reads baseUpdatedAtMs from 
         applyAddonWipeGuard: (_existing, incoming) => ({ payload: incoming, guarded: false }),
         payloadMetrics: (value) => ({ payload: value }), isExistingSnapshotRicher: () => false,
         loadSnapshotForUpdate: async () => ({ snapshot, etag: "1" }),
-        saveSnapshotToBlobs: async (_event, _identity, next) => { snapshot = next; return next; },
-        appendSnapshotEvent: async () => undefined
+        saveSnapshotToBlobs: async (_event, _identity, next) => { snapshot = next; return next; }
       }
   });
   const web = clone(read);
