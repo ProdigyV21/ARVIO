@@ -12,10 +12,9 @@
 // worker also counts AI subtitles per tag (resolver-worker/src/aiSubtitles.ts);
 // a trailing "r" marks the regional price, which includes half the allowance.
 const crypto = require("crypto");
-const { json, options, resolveIdentity, normalizeEmail, sha256, privacyHash } = require("./_backend");
-const { entitlementsStore, readEntitlement, evaluateEntitlement } = require("./_entitlements");
+const { json, options, resolveIdentity, normalizeEmail, privacyHash } = require("./_backend");
+const { premiumState } = require("./_premium-state");
 const { streamKeysStore, signTicketV2 } = require("./_stream-keys");
-const { partnerEntitlement } = require("./_partner-entitlement");
 
 // Long enough for a paused download or a tab left open for days; refreshed by
 // the web app well before it runs out.
@@ -69,17 +68,7 @@ exports.handler = async (event) => {
   const email = normalizeEmail(identity.email);
   if (!email) return json(400, { error: "no_email_on_account" });
   try {
-    const store = entitlementsStore(event);
-    let record = await readEntitlement(store, sha256(email));
-    let state = evaluateEntitlement(record);
-    if (!state.entitled && record && record.linkedFrom) {
-      record = await readEntitlement(store, sha256(normalizeEmail(record.linkedFrom)));
-      state = evaluateEntitlement(record);
-    }
-    if (!state.entitled) {
-      record = null;
-      state = await partnerEntitlement(identity) || state;
-    }
+    const { state, record } = await premiumState(event, identity);
     if (!state.entitled) return json(403, { error: "premium_required" });
     const ttl = ticketLifetime(state);
     if (!ttl) return json(403, { error: "premium_required" });

@@ -2873,7 +2873,9 @@ async function deleteUsageForAccount(event, accountId) {
     deleted += await deleteBlobPrefix(store, `date/${date}/account/${accountKey}/`);
   }
   // The date this account last asked for a live sync channel (_live.js).
-  await getStore("live-accounts").delete(privacyHash("live-sync", accountId).slice(0, 32)).catch(() => {});
+  const liveTag = privacyHash("live-sync", accountId).slice(0, 32);
+  await getStore("live-accounts").delete(liveTag).catch(() => {});
+  await deleteBlobPrefix(getStore("remote-guests"), `${liveTag}/`);
   return deleted;
 }
 
@@ -3329,6 +3331,13 @@ async function handleRetentionCleanup(event) {
   await mapWithConcurrency(await listBlobKeys(authStore, "signup-pending/"), 16, async (key) => {
     const pending = await getJSONOrNull(authStore, key);
     if (pending && !(Date.parse(pending.expiresAt || "") > now.getTime())) await authStore.delete(key).catch(() => {});
+  });
+
+  // Links of the cloud remote (_remote.js) that have ended; each names its owner's account.
+  const guestStore = getStore("remote-guests");
+  await mapWithConcurrency(await listBlobKeys(guestStore, ""), 16, async (key) => {
+    const guest = await getJSONOrNull(guestStore, key);
+    if (guest && !(Date.parse(guest.expiresAt || "") > now.getTime())) await guestStore.delete(key).catch(() => {});
   });
 
   const jobKeys = await listBlobKeys(deletionStore, "jobs/");
