@@ -273,4 +273,6 @@
     <string name="player_dubbing_local_no_subtitles">الدبلجة المجانية تقرأ الترجمة المكتوبة بصوت عالٍ. اختر ترجمة بهذه اللغة (%1$s) وابدأها من جديد</string>
     <string name="player_dubbing_local_device">توقفت الدبلجة: الدبلجة المجانية لا تعمل على هذا الجهاز</string>
     <string name="player_dubbing_local_pace">توقفت الدبلجة: هذا الجهاز بطيء جدًا للدبلجة المجانية</string>
+    <string name="live_dubbing_pace">توقفت الدبلجة: لا يمكنها مجاراة هذه القناة</string>
+    <string name="live_dubbing_untouched">توقفت الدبلجة لأنه لم يضغط أحد على أي زر منذ وقت طويل. اخترها مرة أخرى للمتابعة</string>
 </resources>

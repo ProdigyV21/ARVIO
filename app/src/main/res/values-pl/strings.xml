@@ -271,4 +271,6 @@
     <string name="player_dubbing_local_no_subtitles">Bezpłatny dubbing czyta napisy na głos. Wybierz napisy w tym języku (%1$s) i uruchom go ponownie</string>
     <string name="player_dubbing_local_device">Dubbing zatrzymany: bezpłatny dubbing nie działa na tym urządzeniu</string>
     <string name="player_dubbing_local_pace">Dubbing zatrzymany: to urządzenie jest za wolne na bezpłatny dubbing</string>
+    <string name="live_dubbing_pace">Dubbing zatrzymany: nie nadąża za tym kanałem</string>
+    <string name="live_dubbing_untouched">Dubbing zatrzymany, ponieważ od dawna nikt nie nacisnął żadnego przycisku. Wybierz go ponownie, aby kontynuować</string>
 </resources>

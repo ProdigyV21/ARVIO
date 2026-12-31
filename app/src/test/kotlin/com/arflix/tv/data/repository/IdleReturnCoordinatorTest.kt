@@ -37,6 +37,17 @@ class IdleReturnCoordinatorTest {
         coVerify(exactly = 0) { cloud.pullFromCloud(any()) }
     }
 
+    @Test fun aFilmThatPlaysIsNotSomebodyWhoTouchesTheRemote() = runTest {
+        val coordinator = coordinator()
+        coordinator.onUserInteraction()
+        now += 5_000L
+        coordinator.markActive()
+        assertEquals(0L, coordinator.idleForMs())
+        assertEquals(5_000L, coordinator.untouchedForMs())
+        coordinator.onUserInteraction()
+        assertEquals(0L, coordinator.untouchedForMs())
+    }
+
     @Test fun firstInputAfterIdlePullsWithoutPushingOnce() = runTest {
         val coordinator = coordinator()
         coEvery { cloud.pullFromCloud(any()) } returns CloudSyncRepository.RestoreResult.RESTORED

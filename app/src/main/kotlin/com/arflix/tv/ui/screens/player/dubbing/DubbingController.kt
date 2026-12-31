@@ -27,10 +27,12 @@ import kotlinx.coroutines.flow.asStateFlow
  * playback, turned into lines in another language with a voice for everybody who speaks, and
  * mixed back in by [mixer]. The result is kept on the device, and played from there the next time.
  *
+ * A live channel ([isLive]) is dubbed the same way, but nothing of it is kept.
+ *
  * Belongs to one player screen. [start], [stop], [onPlayhead], [onSource] and [release] come from
  * the main thread; the film's sound from the player's loading thread.
  */
-internal class DubbingController(context: Context) {
+internal class DubbingController(context: Context, private val isLive: Boolean = false) {
     private val appContext = context.applicationContext
     private val timeline = DubTimeline()
     private val shelf = DubShelf(DubShelf.directory(appContext))
@@ -48,6 +50,12 @@ internal class DubbingController(context: Context) {
      * shares. Null while that is not known.
      */
     @Volatile var film: String? = null
+
+    /** The player gets a channel as it is broadcast, so a pause in the loading is not the end of it. */
+    @Volatile var isComing = false
+
+    /** What a live channel shows now, instead of what was playing when the dub was chosen. Asked from any thread. */
+    @Volatile var onAir: () -> DubFilm? = { null }
 
     /** The subtitles there are for a part of the film, in milliseconds. Asked from any thread. */
     @Volatile var subtitles: (fromMs: Long, toMs: Long) -> List<String> = { _, _ -> emptyList() }
@@ -74,7 +82,12 @@ internal class DubbingController(context: Context) {
             }
         }
 
-    private val gate = DubGate(SystemClock::elapsedRealtime, DubLog::i) { positionUs -> run?.isReady(positionUs) ?: true }
+    private val gate = DubGate(
+        SystemClock::elapsedRealtime,
+        DubLog::i,
+        // A channel comes no faster than it plays, so whatever is not taken now is missing later.
+        mostLoadedUs = if (isLive) Long.MAX_VALUE / 2 else DubGate.MOST_LOADED_US,
+    ) { positionUs -> run?.isReady(positionUs) ?: true }
 
     init {
         // The sound output is emptied when the film starts from another place, before it loads there.
@@ -157,11 +170,14 @@ internal class DubbingController(context: Context) {
     /** Copies the film's sound while the player reads it; does nothing while dubbing is off. */
     fun wrapExtractors(factory: ExtractorsFactory): ExtractorsFactory = object : ExtractorsFactory {
         override fun createExtractors(): Array<Extractor> =
-            AudioSyncExtractorsFactory(factory, Tap(sourceGeneration)).createExtractors()
+            AudioSyncExtractorsFactory(factory, newTap()).createExtractors()
 
         override fun createExtractors(uri: Uri, responseHeaders: Map<String, List<String>>): Array<Extractor> =
-            AudioSyncExtractorsFactory(factory, Tap(sourceGeneration)).createExtractors(uri, responseHeaders)
+            AudioSyncExtractorsFactory(factory, newTap()).createExtractors(uri, responseHeaders)
     }
+
+    /** Takes the copy for what the player is about to load, until it loads something else. */
+    fun newTap(): AudioSampleSink = Tap(sourceGeneration)
 
     /** Where the film waits for its dub, or [DubGate.NONE]. */
     private fun heldAtUs(): Long = if (gate.isHolding) gate.heldAtUs else DubGate.NONE
@@ -238,6 +254,7 @@ internal class DubbingController(context: Context) {
                     nowMs = SystemClock::elapsedRealtime,
                     studio = newStudio(),
                     onStatus = ::report,
+                    isComing = { isComing && !gate.isFull },
                 )
                 synchronized(this) {
                     if (released) {
@@ -288,10 +305,10 @@ internal class DubbingController(context: Context) {
 
         private fun newStudio(): DubStudio = when (setup.engine) {
             DubEngine.LOCAL -> LocalDub.studio(appContext, setup.languageCode) { fromMs -> cues(fromMs) }
-            DubEngine.GOOGLE -> GeminiDubStudio(
-                setup.apiKey,
-                DubFilm(setup.title, setup.overview, setup.languageName) { fromMs, toMs -> subtitles(fromMs, toMs) },
-            )
+            DubEngine.GOOGLE -> {
+                val film = DubFilm(setup.title, setup.overview, setup.languageName) { fromMs, toMs -> subtitles(fromMs, toMs) }
+                GeminiDubStudio(setup.apiKey, setup.languageName) { onAir() ?: film }
+            }
         }.also {
             gate.maxWaitMs = it.terms.maxWaitMs
             longestLateMs = it.terms.longestLateMs
@@ -299,6 +316,7 @@ internal class DubbingController(context: Context) {
 
         /** Opens what is kept of the film that plays. False while it is not known which film that is. */
         private fun findArchive(dub: DubLoop): Boolean {
+            if (isLive) return true
             val film = film?.let { "$it|${setup.key}" }
             val track = audioFormat?.let { "${it.id?.replace(periodPrefix, "")}|${it.sampleMimeType}|${it.language}" }
             val wanted = if (film == null || track == null) null else "$film|$track"

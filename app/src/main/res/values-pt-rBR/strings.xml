@@ -1766,4 +1766,6 @@
     <string name="player_dubbing_local_no_subtitles">A dublagem grátis lê as legendas em voz alta. Escolha legendas neste idioma (%1$s) e inicie de novo</string>
     <string name="player_dubbing_local_device">Dublagem interrompida: a dublagem grátis não funciona neste dispositivo</string>
     <string name="player_dubbing_local_pace">Dublagem interrompida: este dispositivo é lento demais para a dublagem grátis</string>
+    <string name="live_dubbing_pace">Dublagem interrompida: ela não consegue acompanhar este canal</string>
+    <string name="live_dubbing_untouched">Dublagem interrompida porque ninguém aperta um botão há muito tempo. Escolha-a novamente para continuar</string>
 </resources>

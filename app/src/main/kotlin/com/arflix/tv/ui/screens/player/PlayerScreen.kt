@@ -2485,12 +2485,12 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     }
 
     val playerDubbing = remember(exoPlayer) {
-        com.arflix.tv.ui.screens.player.dubbing.PlayerDubbing(dubbing, aiRenderersFactory, exoPlayer, embeddedSubtitleStore) {
-            !playerReleased && iptvVodGate.session == null
-        }
+        com.arflix.tv.ui.screens.player.dubbing.PlayerDubbing(
+            dubbing, aiRenderersFactory, exoPlayer, embeddedSubtitleStore, isReleased = { playerReleased },
+        ) { iptvVodGate.reload(coroutineScope, exoPlayer) }
     }
     val dubbingMenu = playerDubbing.menu(
-        setups = if (args.isLiveStream || isCasting || audioTracks.isEmpty() || iptvVodGate.session != null) emptyList() else viewModel.dubbingSetups(),
+        setups = if (args.isLiveStream || isCasting || audioTracks.isEmpty()) emptyList() else viewModel.dubbingSetups(),
         title = "${args.mediaType}/${args.mediaId}/${args.seasonNumber}/${args.episodeNumber}",
         hasStarted = hasPlaybackStarted,
         menuOpen = showSubtitleMenu,

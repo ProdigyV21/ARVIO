@@ -82,6 +82,13 @@ class GeminiDubStudioTest {
     }
 
     @Test
+    fun `the writer is told about the channel and what is on`() {
+        fun start(title: String) = GeminiDubStudio.instructions(scene(), DubFilm(title, "", "French", channel = "Some Channel") { _, _ -> emptyList() }, emptyList())
+        assertTrue(start("The Quiz").startsWith("You write the French script for dubbing \"The Quiz\", live on the TV channel \"Some Channel\"."))
+        assertTrue(start("").startsWith("You write the French script for dubbing the live TV channel \"Some Channel\"."))
+    }
+
+    @Test
     fun `an actor is told how to play the line, and children apart`() {
         val line = DubLine(0, 1, "Tom", DubVoice.BOY, "happy, [loud]", "שלום")
         assertTrue(GeminiDubStudio.actorLine(line).contains("[a young boy, happy,  loud] שלום"))

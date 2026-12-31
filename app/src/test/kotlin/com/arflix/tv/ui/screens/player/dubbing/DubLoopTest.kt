@@ -23,11 +23,12 @@ class DubLoopTest {
     private var timeline = DubTimeline()
     private val studio = Studio()
     private val statuses = ArrayList<DubStatus>()
+    private var isBroadcast = false
     private var loop = newLoop()
 
     private fun newStore() = DubAudioStore(8_000, ByteBuffer.allocate(8_000 * DubAudioStore.FRAME_BYTES).order(ByteOrder.LITTLE_ENDIAN))
 
-    private fun newLoop() = DubLoop(store, timeline, { now }, studio, { statuses.add(it) }, { if (System.getenv("DUBLOG") != null) println("$now play ${playMs.toLong()}: $it") })
+    private fun newLoop() = DubLoop(store, timeline, { now }, studio, { statuses.add(it) }, { if (System.getenv("DUBLOG") != null) println("$now play ${playMs.toLong()}: $it") }, { isBroadcast })
 
     @get:Rule val folder = TemporaryFolder()
     @get:Rule val timeout: Timeout = Timeout.seconds(20)
@@ -214,12 +215,90 @@ class DubLoopTest {
         return stoodMs
     }
 
+    /** How a live channel went: when it was first heard, and how long it stood still after that. */
+    private class Watched(val firstMs: Long, val stoodMs: Int, val behindMs: Int)
+
+    /**
+     * Watches a live channel for [seconds]. Of it there is only what has been broadcast: [burstSec] of
+     * it when it is tuned in, and then another [chunkSec] each time they are complete. Everybody
+     * speaks for [lineSec] with half a second between them.
+     */
+    private fun watchLive(seconds: Int, chunkSec: Int, burstSec: Int, lineSec: Double): Watched {
+        gate.arm()
+        var loaded = 0
+        var firstMs = 0L
+        var stoodMs = 0
+        var stands = true
+        while (now < seconds * 1_000) {
+            now += 32
+            val broadcastMs = (now / 1_000 / chunkSec * chunkSec + burstSec) * 1_000
+            while ((loaded + 1) * 32 <= broadcastMs) {
+                val speaks = loaded * 0.032 % (lineSec + 0.5) < lineSec
+                store.put(loaded++, FloatArray(512) { if (speaks) 0.25f else 0f }, if (speaks) 0.9f else 0.02f)
+            }
+            studio.run()
+            val timeUs = (playMs * 1_000).toLong()
+            val couldStart = loaded * 32 - playMs >= LIVE_LEAD_MS
+            if (gate.stopsFilm) stands = true
+            if (stands) stands = gate.holds(timeUs, couldStart) || !couldStart
+            if (stands) {
+                if (firstMs != 0L) stoodMs += 32
+                loop.tick(Playhead(timeUs, held = gate.isHolding, mixedUs = if (gate.stopsFilm) DubLoop.OUTPUT_BUFFER_US else 0L))
+                continue
+            }
+            if (firstMs == 0L) firstMs = now
+            playMs += 32
+            loop.tick(Playhead(timeUs, isAlone = gate.gaveUp))
+            if (loop.isOvertaken) gate.interrupt() else if (loop.isReady(timeUs)) gate.onDubbed()
+            if (store.isSpeech(DubAudioStore.frameAt(timeUs)) && !timeline.speaks(timeUs - 1_500_000, timeUs + 1_500_000)) missed += playMs / 1_000
+        }
+        return Watched(firstMs, stoodMs, (loaded * 32 - playMs).toInt())
+    }
+
     private val gate = DubGate({ now }) { loop.isReady(it) }
 
     /** Those of [lines] that had no dub when the film in [play] got there. */
     private val missed = ArrayList<Double>()
 
     private fun speaksAt(sec: Double) = timeline.speaks((sec * 1_000_000).toLong(), (sec * 1_000_000).toLong() + 10_000)
+
+    @Test
+    fun `what there is of a channel that broke off is dubbed to the end`() {
+        isBroadcast = true
+        film(34, 1.0..10.0, 10.5..19.0, 19.5..28.0, 28.5..34.0)
+        waitUntilReady()
+        run(10)
+        assertFalse("the rest of the scene is still to come", speaksAt(31.0))
+        isBroadcast = false
+        run(12)
+        assertTrue(speaksAt(31.0))
+        assertTrue(speaksAt(33.0))
+    }
+
+    @Test
+    fun `a live channel is heard in the dub from its beginning, some way behind what is broadcast`() {
+        // Raw MPEG-TS that comes as it is broadcast, and HLS with short and with long pieces.
+        isBroadcast = true
+        for ((chunkSec, burstSec) in listOf(1 to 2, 2 to 6, 6 to 18, 10 to 30)) for (lineSec in listOf(2.5, 4.0, 9.0)) {
+            now = 0L
+            playMs = 0.0
+            missed.clear()
+            loop.stop()
+            store = newStore()
+            timeline = DubTimeline()
+            studio.todo.clear()
+            studio.scenes.clear()
+            loop = newLoop()
+            val channel = watchLive(300, chunkSec, burstSec, lineSec)
+            val cuts = studio.scenes.count { it.voices.last() }
+            val name = "$chunkSec s at a time, lines of $lineSec s: first after ${channel.firstMs} ms, stood still for ${channel.stoodMs} ms, ${channel.behindMs} ms behind, missed $missed, $cuts of ${studio.scenes.size} scenes end in a line"
+            println(name)
+            assertTrue(name, channel.firstMs < 22_000)
+            assertTrue(name, channel.stoodMs < 15_000)
+            assertTrue(name, missed.isEmpty())
+            if (lineSec < 5) assertTrue(name, cuts <= 1)
+        }
+    }
 
     /** One line follows another without a pause, so there is a voice within a quarter of a second of any place. */
     private fun assertNoHole(fromSec: Double, toSec: Double) {
@@ -921,5 +1000,10 @@ class DubLoopTest {
         assertTrue(waitUntilReady() < 100)
         run(40)
         assertDubbedOnce(20.0, 40.0)
+    }
+
+    private companion object {
+        /** What a live channel has in hand when it starts. */
+        const val LIVE_LEAD_MS = 20_000
     }
 }

@@ -2161,4 +2161,6 @@
     <string name="player_dubbing_local_no_subtitles">Die kostenlose Synchronisation liest Untertitel vor. Wähle Untertitel auf %1$s und starte sie erneut</string>
     <string name="player_dubbing_local_device">Synchronisation beendet: Die kostenlose Synchronisation funktioniert auf diesem Gerät nicht</string>
     <string name="player_dubbing_local_pace">Synchronisation beendet: Dieses Gerät ist zu langsam für die kostenlose Synchronisation</string>
+    <string name="live_dubbing_pace">Synchronisation beendet: Sie kommt bei diesem Sender nicht mit</string>
+    <string name="live_dubbing_untouched">Synchronisation beendet, weil lange keine Taste gedrückt wurde. Wähle sie erneut, um fortzufahren</string>
 </resources>

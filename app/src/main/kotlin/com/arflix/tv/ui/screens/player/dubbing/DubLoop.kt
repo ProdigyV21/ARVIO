@@ -49,6 +49,8 @@ internal class DubLoop(
     private val studio: DubStudio,
     private val onStatus: (DubStatus) -> Unit,
     private val log: (String) -> Unit = DubLog::i,
+    /** More is on its way, however long the last of it is ago: a channel comes a few seconds at a time. */
+    private val isComing: () -> Boolean = { false },
 ) {
     private val keeper = DubKeeper(store, timeline)
     private val terms = studio.terms
@@ -361,11 +363,15 @@ internal class DubLoop(
                 end = frame - quiet / 2
             }
         }
+        // In the middle of a line: with time to spare, its end is worth waiting for.
+        val canWait = if (held) limit - start < WHOLE_LINE else lead > LINE_LEAD && limit - start < LONGEST_SCENE
+        if (longest == 0 && canWait && isComing()) return null
         return End(end, inLine = longest == 0)
     }
 
     /** The film ends here, or the player has loaded all it wants to. */
-    private fun loadsNoMore(): Boolean = newest != NONE && nowMs() - newestSinceMs > if (held) HELD_STALLED_MS else STALLED_MS
+    private fun loadsNoMore(): Boolean =
+        newest != NONE && nowMs() - newestSinceMs > (if (held) HELD_STALLED_MS else STALLED_MS) && !isComing()
 
     /**
      * The film goes on without its dub. Whoever says one line after the other from where it is now
@@ -695,6 +701,10 @@ internal class DubLoop(
         // In frames of 32 ms.
         /** A scene this far ahead has its first lines in time (they take about 5 s). */
         private const val SCENE_LEAD = 219 // 7 s
+        /** With this much time left a scene is taken, whether somebody is speaking or not. */
+        private const val LINE_LEAD = 313 // 10 s
+        /** A channel that waits has to load more than this anyway before it can start. */
+        private const val WHOLE_LINE = 375 // 12 s
         /** How far ahead of the film scenes are taken. What is dubbed and never watched is paid for too. */
         private const val WORK_AHEAD = 1_562 // 50 s
         /** The longest head start: enough for a slow device, and it still gets some way ahead of the film. */

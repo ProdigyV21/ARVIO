@@ -271,4 +271,6 @@
     <string name="player_dubbing_local_no_subtitles">Il doppiaggio gratuito legge i sottotitoli ad alta voce. Scegli i sottotitoli in questa lingua (%1$s) e avvialo di nuovo</string>
     <string name="player_dubbing_local_device">Doppiaggio interrotto: il doppiaggio gratuito non funziona su questo dispositivo</string>
     <string name="player_dubbing_local_pace">Doppiaggio interrotto: questo dispositivo è troppo lento per il doppiaggio gratuito</string>
+    <string name="live_dubbing_pace">Doppiaggio interrotto: non riesce a stare al passo con questo canale</string>
+    <string name="live_dubbing_untouched">Doppiaggio interrotto perché nessuno preme un tasto da molto tempo. Sceglilo di nuovo per continuare</string>
 </resources>

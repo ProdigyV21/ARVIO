@@ -24,6 +24,8 @@ internal enum class DubGap {
 internal class DubGate(
     private val nowMs: () -> Long,
     private val log: (String) -> Unit = {},
+    /** How much of a film that waits is loaded at most. */
+    private val mostLoadedUs: Long = MOST_LOADED_US,
     /** Whether the film can play on from a place with its dub. */
     private val isReady: (positionUs: Long) -> Boolean,
 ) {
@@ -37,6 +39,10 @@ internal class DubGate(
 
     /** Where the film waited when the player had no room for more of it. */
     @Volatile private var fullAtUs = NONE
+
+    /** The player has no room for more of the film that waits. */
+    val isFull: Boolean
+        get() = fullAtUs.let { it != NONE && abs(it - heldAtUs) < SAME_PLACE_US }
 
     /** How long the film may wait. */
     @Volatile var maxWaitMs = MAX_WAIT_MS
@@ -98,10 +104,8 @@ internal class DubGate(
     fun stopsLoading(timeUs: Long): Boolean {
         val heldAtUs = heldAtUs
         if (!isHolding || heldAtUs == NONE) return false
-        val fullAtUs = fullAtUs
-        val isFull = fullAtUs != NONE && abs(fullAtUs - heldAtUs) < SAME_PLACE_US
         // With less than that the player could not start, however long it waits.
-        return timeUs > heldAtUs + if (isFull) LEAST_LOADED_US else MOST_LOADED_US
+        return timeUs > heldAtUs + if (isFull) LEAST_LOADED_US else mostLoadedUs
     }
 
     /** The film is seen playing, so there is nothing to hold any more. */
@@ -138,7 +142,7 @@ internal class DubGate(
         /** The player and the dub do not name the place where the film waits to the millisecond. */
         private const val SAME_PLACE_US = 1_000_000L
         private const val LEAST_LOADED_US = 1_000_000L
-        private const val MOST_LOADED_US = 20_000_000L
+        const val MOST_LOADED_US = 20_000_000L
     }
 }
 

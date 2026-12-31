@@ -271,4 +271,6 @@
     <string name="player_dubbing_local_no_subtitles">Ücretsiz dublaj altyazıları sesli okur. Bu dilde (%1$s) altyazı seç ve yeniden başlat</string>
     <string name="player_dubbing_local_device">Dublaj durduruldu: ücretsiz dublaj bu cihazda çalışmıyor</string>
     <string name="player_dubbing_local_pace">Dublaj durduruldu: bu cihaz ücretsiz dublaj için çok yavaş</string>
+    <string name="live_dubbing_pace">Dublaj durduruldu: bu kanala yetişemiyor</string>
+    <string name="live_dubbing_untouched">Uzun süredir kimse bir düğmeye basmadığı için dublaj durduruldu. Devam etmek için yeniden seç</string>
 </resources>

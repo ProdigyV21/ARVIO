@@ -1363,4 +1363,6 @@
     <string name="player_dubbing_local_no_subtitles">Le doublage gratuit lit les sous-titres à voix haute. Choisissez des sous-titres dans cette langue (%1$s) et relancez-le</string>
     <string name="player_dubbing_local_device">Doublage arrêté : le doublage gratuit ne fonctionne pas sur cet appareil</string>
     <string name="player_dubbing_local_pace">Doublage arrêté : cet appareil est trop lent pour le doublage gratuit</string>
+    <string name="live_dubbing_pace">Doublage arrêté : il n\'arrive pas à suivre cette chaîne</string>
+    <string name="live_dubbing_untouched">Doublage arrêté, car personne n\'a appuyé sur une touche depuis longtemps. Choisissez-le à nouveau pour continuer</string>
 </resources>

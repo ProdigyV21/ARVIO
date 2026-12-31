@@ -23,7 +23,8 @@ import androidx.media3.extractor.text.SubtitleParser
  */
 internal class AudioTapHlsExtractorFactory(
     private val delegate: HlsExtractorFactory,
-    private val sinks: LiveTapSinks,
+    /** Asked for every new extractor. */
+    private val sinks: () -> LiveTapSinks,
 ) : HlsExtractorFactory {
     override fun createExtractor(
         uri: Uri,
@@ -37,7 +38,7 @@ internal class AudioTapHlsExtractorFactory(
         val extractor = delegate.createExtractor(
             uri, format, muxedCaptionFormats, timestampAdjuster, responseHeaders, sniffingExtractorInput, playerId,
         )
-        return AudioTapHlsChunkExtractor(extractor, sinks)
+        return AudioTapHlsChunkExtractor(extractor, sinks())
     }
 
     override fun setSubtitleParserFactory(subtitleParserFactory: SubtitleParser.Factory): HlsExtractorFactory {

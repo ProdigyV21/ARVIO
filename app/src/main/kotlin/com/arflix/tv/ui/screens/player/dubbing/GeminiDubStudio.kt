@@ -27,6 +27,8 @@ internal class DubFilm(
     val overview: String,
     /** English name of the language to speak. */
     val language: String,
+    /** The live TV channel it is on, or null for a film. */
+    val channel: String? = null,
     /** The subtitles there are for a part of the film, with their times counted from its start. */
     val subtitles: (fromMs: Long, toMs: Long) -> List<String>,
 )
@@ -37,9 +39,16 @@ internal class DubFilm(
  * One model listens to the scene and writes who says what and when. Each line is then read out by a
  * live model, on a connection of its own: it speaks sooner than Google's text-to-speech, which also
  * takes no more than a hundred requests a day, while a film has a thousand lines.
+ *
+ * [playing] is asked for every scene: a live channel goes from one programme to the next.
  */
-internal class GeminiDubStudio(private val apiKey: String, private val film: DubFilm) : DubStudio {
+internal class GeminiDubStudio(
+    private val apiKey: String,
+    private val language: String,
+    private val playing: () -> DubFilm,
+) : DubStudio {
     override fun write(scene: DubScene, writer: DubStudio.Writer): Closeable {
+        val film = playing()
         val subtitles = film.subtitles(scene.soundFromUs / 1_000, scene.untilUs / 1_000)
         val request = Request.Builder()
             .url("$HOST/v1beta/models/$WRITER:streamGenerateContent?alt=sse")
@@ -106,7 +115,7 @@ internal class GeminiDubStudio(private val apiKey: String, private val film: Dub
         private val sound = ByteArrayOutputStream()
 
         override fun onOpen(webSocket: WebSocket, response: Response) {
-            webSocket.send(actorSetup(actor, film.language))
+            webSocket.send(actorSetup(actor, language))
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) = receive(webSocket, text)
@@ -222,7 +231,14 @@ internal class GeminiDubStudio(private val apiKey: String, private val film: Dub
         internal fun instructions(scene: DubScene, film: DubFilm, subtitles: List<String>): String = buildString {
             val language = film.language
             append("You write the $language script for dubbing ")
-            append(if (film.title.isBlank()) "a film" else "\"${film.title}\"")
+            val title = if (film.title.isBlank()) null else "\"${film.title}\""
+            append(
+                when {
+                    film.channel == null -> title ?: "a film"
+                    title == null -> "the live TV channel \"${film.channel}\""
+                    else -> "$title, live on the TV channel \"${film.channel}\""
+                },
+            )
             append(". The sound is ${seconds(scene.untilUs - scene.soundFromUs)} seconds of it.\n")
             if (film.overview.isNotBlank()) append("What it is about: ${film.overview.trim().take(MAX_OVERVIEW)}\n")
             append(

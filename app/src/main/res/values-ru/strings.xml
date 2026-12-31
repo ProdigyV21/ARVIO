@@ -271,4 +271,6 @@
     <string name="player_dubbing_local_no_subtitles">Бесплатная озвучка читает субтитры вслух. Выберите субтитры на этом языке (%1$s) и запустите её снова</string>
     <string name="player_dubbing_local_device">Озвучка остановлена: бесплатная озвучка не работает на этом устройстве</string>
     <string name="player_dubbing_local_pace">Озвучка остановлена: это устройство слишком медленное для бесплатной озвучки</string>
+    <string name="live_dubbing_pace">Озвучка остановлена: она не успевает за этим каналом</string>
+    <string name="live_dubbing_untouched">Озвучка остановлена, потому что давно никто не нажимал кнопок. Выберите её снова, чтобы продолжить</string>
 </resources>

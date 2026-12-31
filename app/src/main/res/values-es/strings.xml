@@ -2387,4 +2387,6 @@
     <string name="player_dubbing_local_no_subtitles">El doblaje gratuito lee los subtítulos en voz alta. Elige subtítulos en este idioma (%1$s) y vuelve a iniciarlo</string>
     <string name="player_dubbing_local_device">Doblaje detenido: el doblaje gratuito no funciona en este dispositivo</string>
     <string name="player_dubbing_local_pace">Doblaje detenido: este dispositivo es demasiado lento para el doblaje gratuito</string>
+    <string name="live_dubbing_pace">Doblaje detenido: no puede seguir el ritmo de este canal</string>
+    <string name="live_dubbing_untouched">Doblaje detenido porque nadie ha pulsado un botón en mucho tiempo. Vuelve a elegirlo para continuar</string>
 </resources>

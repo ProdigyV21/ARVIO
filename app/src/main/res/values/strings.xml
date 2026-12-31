@@ -2446,4 +2446,6 @@
     <string name="player_dubbing_local_no_subtitles">The free dubbing reads the subtitles aloud. Choose %1$s subtitles and start it again</string>
     <string name="player_dubbing_local_device">Dubbing stopped: the free dubbing does not work on this device</string>
     <string name="player_dubbing_local_pace">Dubbing stopped: this device is too slow for the free dubbing</string>
+    <string name="live_dubbing_pace">Dubbing stopped: it cannot keep up with this channel</string>
+    <string name="live_dubbing_untouched">Dubbing stopped, because nobody has pressed a button for a long time. Choose it again to go on</string>
 </resources>

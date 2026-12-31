@@ -51,6 +51,9 @@ class IdleReturnCoordinator internal constructor(
     @Volatile
     private var lastActiveAt: Long = UNSET
 
+    @Volatile
+    private var lastInputAt: Long = UNSET
+
     private val _isSyncing = MutableStateFlow(false)
     /** A post-idle cloud pull is running; resume targets on screen may be out of date. */
     val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
@@ -100,6 +103,13 @@ class IdleReturnCoordinator internal constructor(
         return now - lastActiveAt
     }
 
+    /** How long nobody has pressed or touched anything, whether something plays or not. */
+    fun untouchedForMs(): Long {
+        val now = clock()
+        if (lastInputAt == UNSET) lastInputAt = now
+        return now - lastInputAt
+    }
+
     fun isIdle(): Boolean = idleForMs() >= idleThresholdMs
 
     /** Something is being watched: playback keeps the device out of idle. */
@@ -120,6 +130,7 @@ class IdleReturnCoordinator internal constructor(
         val wasIdle = isIdle()
         val idleMs = idleForMs()
         markActive()
+        lastInputAt = clock()
         if (idleMs >= LONG_PAUSE_MS) _longPauseReturns.value = _longPauseReturns.value + 1
         if (!wasIdle) return false
         if (isPlayerOpen) stalePlayer = true

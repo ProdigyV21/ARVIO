@@ -2394,4 +2394,6 @@
     <string name="player_dubbing_local_no_subtitles">הדיבוב המקומי מקריא את הכתוביות. צריך לבחור כתוביות ב%1$s ולהפעיל שוב</string>
     <string name="player_dubbing_local_device">הדיבוב הופסק: הדיבוב המקומי לא עובד במכשיר הזה</string>
     <string name="player_dubbing_local_pace">הדיבוב הופסק: המכשיר איטי מדי לדיבוב המקומי</string>
+    <string name="live_dubbing_pace">הדיבוב הופסק: הוא לא עומד בקצב של הערוץ הזה</string>
+    <string name="live_dubbing_untouched">הדיבוב הופסק כי אף אחד לא לחץ על כפתור זמן רב. אפשר לבחור בו שוב כדי להמשיך</string>
 </resources>

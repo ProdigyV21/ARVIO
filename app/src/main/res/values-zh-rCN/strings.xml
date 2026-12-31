@@ -2291,4 +2291,6 @@
     <string name="player_dubbing_local_no_subtitles">免费配音会朗读字幕。请选择%1$s字幕，然后重新开始</string>
     <string name="player_dubbing_local_device">配音已停止：免费配音无法在此设备上运行</string>
     <string name="player_dubbing_local_pace">配音已停止：此设备速度太慢，无法使用免费配音</string>
+    <string name="live_dubbing_pace">配音已停止：跟不上此频道的播放</string>
+    <string name="live_dubbing_untouched">由于长时间没有人按键，配音已停止。再次选择即可继续</string>
 </resources>

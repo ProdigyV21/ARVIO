@@ -42,8 +42,9 @@ internal class PlayerDubbing(
     private val renderers: AiSubtitleRenderersFactory,
     private val player: ExoPlayer,
     private val embeddedSubtitles: EmbeddedSubtitleStore,
-    /** The player may still be told to load. */
-    private val canLoad: () -> Boolean,
+    private val isReleased: () -> Boolean,
+    /** Loads the film again from where it is. */
+    private val loadAgain: () -> Unit,
 ) {
     private var title = ""
     @Volatile private var audioLanguage: String? = null
@@ -114,13 +115,7 @@ internal class PlayerDubbing(
      * is decoded in the app, where the dub can be mixed in.
      */
     private fun reload() {
-        if (!canLoad() || player.currentMediaItem == null) return
-        val position = player.currentPosition.coerceAtLeast(0L)
-        val playWhenReady = player.playWhenReady
-        player.stop()
-        player.seekTo(position)
-        player.prepare()
-        player.playWhenReady = playWhenReady
+        if (!isReleased() && player.currentMediaItem != null) loadAgain()
     }
 
     fun stop(byUser: Boolean = false) {
@@ -283,7 +278,7 @@ internal class PlayerDubbing(
         // It gave way to another language.
         if (awaited !== setup) return
         when (end) {
-            is DubModelState.Ready -> if (canLoad()) start(setup, again = false)
+            is DubModelState.Ready -> if (!isReleased()) start(setup, again = false)
             is DubModelState.Failed -> ending = DubMessage(R.string.player_dubbing_local_failed)
             is DubModelState.NoRoom -> ending = DubMessage(R.string.player_dubbing_local_no_room, end.neededMb, end.freeMb)
             is DubModelState.Loading, DubModelState.Absent -> Unit
@@ -292,7 +287,7 @@ internal class PlayerDubbing(
     }
 
     private suspend fun lookForKept(keys: List<String>) {
-        while (canLoad()) {
+        while (!isReleased()) {
             if (!controller.isOn) controller.film = film()
             kept = withContext(Dispatchers.IO) { keys.filterTo(HashSet(), controller::isKept) }
             // The first piece of a new dub is there after some seconds.
@@ -302,7 +297,7 @@ internal class PlayerDubbing(
     }
 
     private suspend fun reportPlayhead() {
-        while (controller.isOn && canLoad()) {
+        while (controller.isOn && !isReleased()) {
             controller.film = film()
             controller.onPlayhead(player.currentPosition, player.isPlaying, player.playbackParameters.speed)
             // Nobody waits for a film they have paused.
@@ -317,14 +312,9 @@ internal class PlayerDubbing(
         val isLocal = spoken?.engine == DubEngine.LOCAL
         val text = when (status) {
             is DubStatus.Failed -> when (status.reason) {
-                DubFailure.KEY -> R.string.player_dubbing_bad_key
-                DubFailure.CREDIT -> R.string.player_dubbing_no_credit
-                DubFailure.QUOTA -> R.string.player_dubbing_quota
                 DubFailure.PACE -> if (isLocal) R.string.player_dubbing_local_pace else R.string.player_dubbing_pace
                 DubFailure.NO_SUBTITLES -> R.string.player_dubbing_local_no_subtitles
-                DubFailure.DEVICE -> R.string.player_dubbing_local_device
-                DubFailure.CONNECTION, DubFailure.REFUSED ->
-                    if (isLocal) R.string.player_dubbing_local_device else R.string.player_dubbing_connection
+                else -> if (isLocal) R.string.player_dubbing_local_device else googleFailure(status.reason)
             }
             DubStatus.Unsupported -> R.string.player_dubbing_unsupported
             else -> return

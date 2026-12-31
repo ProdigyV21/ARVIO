@@ -28,6 +28,15 @@ import kotlinx.coroutines.delay
 /** A text for the screen, and what to put into it. */
 internal class DubMessage(@StringRes val text: Int, vararg val values: Any)
 
+/** What the screen says when Google's dub ended for [reason]. */
+@StringRes
+internal fun googleFailure(reason: DubFailure): Int = when (reason) {
+    DubFailure.KEY -> R.string.player_dubbing_bad_key
+    DubFailure.CREDIT -> R.string.player_dubbing_no_credit
+    DubFailure.QUOTA -> R.string.player_dubbing_quota
+    else -> R.string.player_dubbing_connection
+}
+
 /**
  * Says why the film stands still or is heard in its own voices although it is being dubbed.
  * [ending]: the reason why the dub was given up, which matters more than a [gap] in it.

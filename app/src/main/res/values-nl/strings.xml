@@ -275,4 +275,6 @@
     <string name="player_dubbing_local_no_subtitles">De gratis nasynchronisatie leest de ondertitels voor. Kies ondertitels in het %1$s en start opnieuw</string>
     <string name="player_dubbing_local_device">Nasynchronisatie gestopt: de gratis nasynchronisatie werkt niet op dit apparaat</string>
     <string name="player_dubbing_local_pace">Nasynchronisatie gestopt: dit apparaat is te traag voor de gratis nasynchronisatie</string>
+    <string name="live_dubbing_pace">Nasynchronisatie gestopt: die kan deze zender niet bijhouden</string>
+    <string name="live_dubbing_untouched">Nasynchronisatie gestopt, omdat er lang niet op een knop is gedrukt. Kies die opnieuw om verder te gaan</string>
 </resources>
