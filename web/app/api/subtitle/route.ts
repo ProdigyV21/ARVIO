@@ -3,7 +3,7 @@ import { safeProxyFetch, withinProxyBudget } from "@/lib/server/safeProxy";
 import { charsetFromContentType, decodeSubtitleBytes, normalizeSubtitleText } from "@/lib/playerSubtitles";
 
 export async function GET(request: NextRequest) {
-  if (!withinProxyBudget(request.headers.get("x-nf-client-connection-ip") ?? "local")) {
+  if (!withinProxyBudget(request)) {
     return NextResponse.json({ error: "Subtitle request limit reached. Please wait." }, { status: 429, headers: { "retry-after": "60", "cache-control": "no-store" } });
   }
   const raw = new URL(request.url).searchParams.get("url");
