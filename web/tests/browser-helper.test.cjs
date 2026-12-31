@@ -118,6 +118,15 @@ test('a separate window is offered for http:// addresses the browser can play by
   assert.equal(older.separateWindowUrl(['https://p.example/1.m3u8'], '', '', true, true), null, 'the page there cannot play it yet');
 });
 
+test('the window also gets the copies of a channel that were blocked before this one', () => {
+  const { rememberBlockedCopy, blockedCopies, forgetBlockedCopies } = load('lib/separateWindow.ts', { './config': { config: {} } });
+  rememberBlockedCopy(['https://p.example/1.m3u8']);
+  rememberBlockedCopy(['https://p.example/1.m3u8', 'https://p.example/2.m3u8']);
+  assert.deepEqual([...blockedCopies()], ['https://p.example/1.m3u8', 'https://p.example/2.m3u8']);
+  forgetBlockedCopies();
+  assert.equal(blockedCopies().length, 0);
+});
+
 test('video never goes through ARVIO: without a relay of its own an installation gets no relay address', () => {
   const env = { NEXT_PUBLIC_ARVIO_RESOLVER_URL: 'https://resolve.arvio.tv' };
   const { config } = load('lib/config.ts', {}, { process: { env } });

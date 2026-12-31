@@ -19,9 +19,9 @@
 .player-overlay.player-docked .player-error-secondary { display: none; }
 /* The docked Live TV player is small: the heading says what happened, the
    explanation is clamped (full screen shows all of it). */
-.player-overlay.player-docked .player-error { padding-bottom: 46px; } /* clear the dock's own controls */
+.player-overlay.player-docked .player-error { padding-bottom: 46px; place-content: safe center center; overflow-y: auto; } /* clear the dock's own controls */
 .player-overlay.player-docked .player-error-card { gap: 6px; padding: 10px 12px; }
-.player-overlay.player-docked .player-error .player-error-card > svg { width: 20px; height: 20px; }
+.player-overlay.player-docked .player-error .player-error-card > svg { display: none; }
 .player-overlay.player-docked .player-error .player-error-card p { font-size: 15px; }
 .player-overlay.player-docked .player-error .player-error-card > span {
   display: -webkit-box;
