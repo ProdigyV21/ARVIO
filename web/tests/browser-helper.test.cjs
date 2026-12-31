@@ -97,8 +97,14 @@ test('the download is the extension in this repository (node scripts/pack-browse
   assert.ok(pack().equals(fs.readFileSync(TARGET)));
 });
 
-test('a separate window is offered for http:// addresses the browser can play by itself', () => {
-  const { separateWindowUrl } = load('lib/separateWindow.ts');
+test('a separate window is offered for http:// addresses the browser can play by itself, once that page is live', async () => {
+  const page = (features) => load('lib/separateWindow.ts', { './config': { config: { selfHosted: false, resolverUrl: 'https://relay.example/' } } },
+    { fetch: async (url) => { assert.equal(url, 'https://relay.example/health'); return { ok: true, json: async () => ({ features }) }; } });
+  const early = page(['tv-guide']);
+  assert.equal(await early.separateWindowReady(), false);
+  assert.equal(early.separateWindowUrl(['http://p.example/1.m3u8'], '', '', true), null);
+  const { separateWindowReady, separateWindowUrl } = page(['tv-guide', 'play-page']);
+  assert.equal(await separateWindowReady(), true);
   const link = separateWindowUrl(['http://p.example/1.ts', 'http://p.example/1.m3u8?t=a#b', 'https://p.example/2.m3u8', ''], 'Één & twee', 'x', true);
   assert.equal(new URL(link).origin, 'http://play.arvio.tv');
   assert.equal(new URL(link).search, '', 'nothing of it is sent to the page\'s server');

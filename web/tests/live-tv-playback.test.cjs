@@ -287,7 +287,7 @@ function liveHarness({ url, headers, refresh, env = CHROME, ticket = 'v1.ticket'
     classifyMediaError: load('lib/playerRecovery.ts').classifyMediaError, playbackFailureKind: load('lib/playerRecovery.ts').playbackFailureKind,
     xtreamHlsVariant: () => null, isLikelyHlsUrl: () => false, needsBrowserHeaderRelay: () => false,
     liveTvProxyHeaders: () => ({ 'User-Agent': 'VLC/3.0.20 LibVLC/3.0.20' }),
-    helperInstalled: () => false, helperSupported: () => true, separateWindowUrl: () => null, onlyHelperCanFetch: () => false, xtreamTwinUrl: live.xtreamTwinUrl,
+    helperInstalled: () => false, helperSupported: () => true, separateWindowUrl: () => null, separateWindowReady: async () => false, onlyHelperCanFetch: () => false, xtreamTwinUrl: live.xtreamTwinUrl,
     resolverMediaUrl: (target) => `https://relay.example/media?url=${encodeURIComponent(target)}`,
     workerManifestUrl: (target) => `https://app.example/api/proxy?rewrite=worker&url=${encodeURIComponent(target)}`,
     directManifestUrl: (target) => `https://app.example/api/proxy?rewrite=direct&url=${encodeURIComponent(target)}`,

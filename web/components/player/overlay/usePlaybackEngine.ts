@@ -11,7 +11,7 @@ import { getMediaCapabilities, mediaSourceConstructor } from "@/lib/capabilities
 import { currentStreamTicket } from "@/lib/streamTicket";
 import { resolverMediaUrl } from "@/lib/resolver";
 import { config } from "@/lib/config";
-import { separateWindowUrl } from "@/lib/separateWindow";
+import { separateWindowReady, separateWindowUrl } from "@/lib/separateWindow";
 import { helperInstalled, helperSupported, onlyHelperCanFetch } from "@/lib/browserHelper";
 import { proxiedUrl } from "@/lib/http";
 import { parseDebridStream, invalidateDebridDirectUrl, resolveDebridDirectUrl } from "@/lib/debrid";
@@ -322,6 +322,7 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
       if (onlyHelperCanFetch(stream.url, headers, window.location.protocol)) ladder.unshift(...helped);
       else ladder.push(...helped);
     }
+    if (liveTv && !helperInstalled() && isInsecureForPage(stream.url, window.location.protocol)) void separateWindowReady();
     const liveFaults: LiveFault[] = [];
     let liveRefreshed = false;
     let reconnectTimer: number | undefined;

@@ -439,7 +439,7 @@ export default {
         return await audiusAddon(request, (work) => ctx.waitUntil(work));
       }
       if (url.pathname === "/health") {
-        return json({ ok: true, service: "arvio-resolver", features: ["trakt-link", "reviews", "tv-guide"] }, request, env);
+        return json({ ok: true, service: "arvio-resolver", features: ["trakt-link", "reviews", "tv-guide", "play-page"] }, request, env);
       }
       if (url.pathname === "/sources" && request.method === "POST") {
         return sources(request, env);

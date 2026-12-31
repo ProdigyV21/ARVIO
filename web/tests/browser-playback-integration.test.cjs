@@ -365,7 +365,7 @@ function conversionRecoveryHarness(overrides = {}) {
     resolveDebridDirectUrl: async () => { state.resolutions++; return { url: 'https://cdn.example/original.mkv' }; },
     ...load('lib/playerRecovery.ts'),
     failureDiagnosticRef: { current: {} },
-    xtreamHlsVariant: () => null, helperInstalled: () => false, helperSupported: () => false, separateWindowUrl: () => null, onlyHelperCanFetch: () => false, xtreamTwinUrl: () => null, resolverMediaUrl: () => null, liveTvProxyHeaders: () => ({}), isLikelyHlsUrl: () => false,
+    xtreamHlsVariant: () => null, helperInstalled: () => false, helperSupported: () => false, separateWindowUrl: () => null, separateWindowReady: async () => false, onlyHelperCanFetch: () => false, xtreamTwinUrl: () => null, resolverMediaUrl: () => null, liveTvProxyHeaders: () => ({}), isLikelyHlsUrl: () => false,
     // Live TV plans its own attempts (lib/liveTvPlayback.ts); this file's live
     // cases use an https file, which the plan plays directly like before.
     ...liveTvPlayback, ...load('lib/liveRouteMemory.ts'), setLiveFailure: noop, notify: noop, refreshLiveSource: undefined, liveSourceOverrideRef: { current: null }, liveXtreamOrigin: null, directManifestUrl: () => null,
