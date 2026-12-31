@@ -185,6 +185,17 @@ internal fun accountSyncPayloadScopedCoverage(payload: String): Int {
     }
 }
 
+/**
+ * No source held an account document. The account is empty only if a source that was really
+ * [asked] said so: "could not look" must not read as "nothing there", or a device that signs in
+ * during an outage skips the restore and uploads its own state instead.
+ */
+internal fun <T> emptyAccountOrFailure(asked: List<Result<*>>): Result<T?> =
+    if (asked.any { it.isSuccess }) Result.success(null)
+    else Result.failure(
+        asked.firstNotNullOfOrNull { it.exceptionOrNull() } ?: IllegalStateException("Cloud sync payload unavailable")
+    )
+
 internal fun accountSyncPayloadRestoreRank(payload: String): Int {
     val root = parseJsonObject(payload) ?: return 0
     val profiles = root.get("profiles")
@@ -1652,16 +1663,10 @@ class AuthRepository @Inject constructor(
             return Result.success(AccountSyncDocument(bestPayload.payload, bestPayload.revision))
         }
 
-        if (netlifyResult.isSuccess || accountSyncResult.isSuccess || userSettingsResult.isSuccess || profileResult.isSuccess) {
-            return Result.success(null)
-        }
-
-        return Result.failure(
-            netlifyResult.exceptionOrNull()
-                ?: accountSyncResult.exceptionOrNull()
-                ?: userSettingsResult.exceptionOrNull()
-                ?: profileResult.exceptionOrNull()
-                ?: IllegalStateException("Cloud sync payload unavailable")
+        // The sources that were skipped above hold a placeholder success, not an answer.
+        return emptyAccountOrFailure(
+            if (Constants.USE_NETLIFY_CLOUD_SYNC) listOf(netlifyResult)
+            else listOf(accountSyncResult, userSettingsResult, profileResult)
         )
     }
 

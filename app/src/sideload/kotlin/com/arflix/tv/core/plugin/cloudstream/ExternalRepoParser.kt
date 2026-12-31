@@ -10,6 +10,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import com.arflix.tv.core.plugin.httpsOnly
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import javax.inject.Inject
@@ -41,6 +42,7 @@ class ExternalRepoParser @Inject constructor(
         .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
         .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
         .followRedirects(true)
+        .httpsOnly()
         .build()
 
     private val repoManifestAdapter = moshi.adapter(ExternalRepoManifest::class.java)
