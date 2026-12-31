@@ -8,8 +8,8 @@
 // is revoked stops working by itself. TVs need no ticket from here: they join with the live sync
 // ticket every signed-in device has, which cannot send commands.
 const crypto = require("crypto");
-const { connectLambda, getStore } = require("@netlify/blobs");
-const { sha256 } = require("./_backend");
+const { getStore } = require("@netlify/blobs");
+const { sha256, connectWithStrongReads, getJSONOrNull } = require("./_backend");
 const { accountTag } = require("./_live");
 const { premiumState } = require("./_premium-state");
 const { streamKeysStore, signText } = require("./_stream-keys");
@@ -22,7 +22,7 @@ const LINK = /^([0-9a-f]{32})\.([\w-]{22})\.([\w-]{43})$/;
 const relayUrl = () => (process.env.LIVE_SYNC_URL || "https://resolve.arvio.tv/live").replace(/\/live\/*$/, "/remote/control").replace(/^http/, "ws");
 
 function guestStore(event) {
-  if (event) connectLambda(event);
+  connectWithStrongReads(event);
   return getStore("remote-guests");
 }
 
@@ -44,7 +44,7 @@ async function listGuests(event, identity) {
   const store = guestStore(event);
   const { blobs } = await store.list({ prefix: `${accountTag(identity)}/` });
   const guests = await Promise.all(blobs.map(async ({ key }) => {
-    const guest = await store.get(key, { type: "json" });
+    const guest = await getJSONOrNull(store, key);
     if (!guest) return null;
     if (Date.parse(guest.expiresAt) > Date.now()) return { id: guest.id, name: guest.name, expiresAt: guest.expiresAt };
     await store.delete(key).catch(() => {});
@@ -84,7 +84,8 @@ async function revokeGuest(event, identity, id) {
 async function guestTicket(event, link) {
   const [, tag, id, secret] = LINK.exec(String(link || "")) || [];
   if (!tag) return null;
-  const guest = await guestStore(event).get(`${tag}/${id}`, { type: "json" });
+  // Past the cache: there a link that was taken back lives on for up to a minute.
+  const guest = await getJSONOrNull(guestStore(event), `${tag}/${id}`);
   if (!guest || !(Date.parse(guest.expiresAt) > Date.now())) return null;
   if (!crypto.timingSafeEqual(Buffer.from(sha256(secret)), Buffer.from(guest.secretHash))) return null;
   if (!(await hasPremium(event, guest.owner))) return null;

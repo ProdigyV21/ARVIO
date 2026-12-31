@@ -1,5 +1,6 @@
 package com.arflix.tv.remote
 
+import com.arflix.tv.R
 import com.arflix.tv.data.model.MediaType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -16,19 +17,26 @@ internal class RemoteTvClient(private val tv: RemoteTv) {
     /** The TV no longer knows this phone. */
     class Unpaired : IOException()
 
+    /** The TV asks who is watching. */
+    private class NoProfile : IOException()
+
     /** Waits for news after [version]. */
     suspend fun state(version: String): JSONObject = call(Request.Builder().url("http://${tv.address}/state?v=$version"))
 
-    suspend fun send(command: JSONObject): Boolean = try {
+    /** Null when it worked, else the text that says why not. */
+    suspend fun send(command: JSONObject): Int? = try {
         call(Request.Builder().url("http://${tv.address}/command").post(command.toString().toRequestBody()))
-        true
+        null
+    } catch (_: NoProfile) {
+        R.string.remote_no_profile
     } catch (_: IOException) {
-        false
+        R.string.remote_tvs_unreachable
     }
 
     private suspend fun call(request: Request.Builder): JSONObject = withContext(Dispatchers.IO) {
         HTTP.newCall(request.header("Authorization", "Bearer ${tv.token}").build()).execute().use { response ->
             if (response.code == 401) throw Unpaired()
+            if (response.code == 409) throw NoProfile()
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             runCatching { JSONObject(response.body!!.string()) }.getOrElse { throw IOException(it) }
         }

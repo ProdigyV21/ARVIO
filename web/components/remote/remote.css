@@ -14,6 +14,7 @@
 .rc-head { display: flex; align-items: center; gap: 10px; }
 .rc-head i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
 .rc-head i.is-on { background: var(--green); box-shadow: 0 0 10px var(--green); }
+.rc-head [role="status"] { font-size: 13px; color: var(--gold); }
 .rc .rc-head [aria-pressed="true"] { background: rgba(255, 255, 255, 0.28); }
 /* What plays colours the room: blurred all over, and sharp where the title stands. */
 .rc-room { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; animation: rc-in 0.9s; }

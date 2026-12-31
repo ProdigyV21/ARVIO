@@ -33,14 +33,17 @@ internal fun rememberRemote(): RemoteEntryPoint {
 /** Makes the player on screen the one remotes see and control. [playback] is null while nothing plays yet. */
 @Composable
 internal fun RemotePlayerEffect(playback: () -> RemotePlayback?, onCommand: suspend (RemoteCommand) -> Unit) {
-    val hub = rememberRemote().remoteHub()
+    val remote = rememberRemote()
+    val hub = remote.remoteHub()
     val latestPlayback by rememberUpdatedState(playback)
     val latestOnCommand by rememberUpdatedState(onCommand)
     val owner = remember { Any() }
     LaunchedEffect(hub) { hub.commands.collect { latestOnCommand(it) } }
     LaunchedEffect(hub) {
+        val control = remote.remoteControl()
         while (true) {
-            latestPlayback()?.let { hub.publish(owner, it) }
+            // Hundreds of subtitles are gone through for it: nothing a player without a remote should pay for.
+            if (control.homeEnabled.value || control.cloudEnabled.value) latestPlayback()?.let { hub.publish(owner, it) }
             delay(500)
         }
     }

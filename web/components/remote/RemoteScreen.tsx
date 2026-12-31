@@ -22,6 +22,7 @@ const NO_PAD = "arvio.web.remote.noPad";
 const RENEW_MS = 4 * 60_000;
 const PRESS_KEEPS_MS = 5_000;
 const TVS_REPORT_MS = 3_000;
+const LOST_AFTER_MS = 3_000;
 type Command = { t: string; [field: string]: unknown };
 type Send = (command: Command) => void;
 /** Why there is no cloud remote: not signed in, no Premium, or a guest link that ended. */
@@ -41,6 +42,8 @@ function Remote() {
   const [ready, setReady] = useState(false);
   const [closed, setClosed] = useState<Closed>(null);
   const [connected, setConnected] = useState(false);
+  /** Gone for longer than a renewal takes. */
+  const [lost, setLost] = useState(false);
   const [devices, setDevices] = useState<RemoteDevice[]>([]);
   const [chosen, setChosen] = useState("");
   /** Without the pad this is a now-playing screen: the picture leads. */
@@ -81,7 +84,8 @@ function Remote() {
       onConnected: (on) => {
         setConnected(on);
         clearTimeout(settled);
-        if (!on) return;
+        if (!on) { settled = setTimeout(() => setLost(true), LOST_AFTER_MS); return; }
+        setLost(false);
         const since = Date.now();
         for (const { text, at } of waiting.current.splice(0)) if (since - at < PRESS_KEEPS_MS) opened.send(text);
         // Every TV reports to a remote that joins; one that does not went away while nobody could say so.
@@ -90,7 +94,8 @@ function Remote() {
       onText: (text) => setDevices((known) => readRemoteMessage(known, text))
     });
     channel.current = opened;
-    return () => { clearTimeout(settled); opened.close(); channel.current = null; setDevices([]); };
+    // Closing reports a lost connection too.
+    return () => { opened.close(); clearTimeout(settled); channel.current = null; setDevices([]); setLost(false); };
   }, [auth, guestLink, ready]);
 
   const device = devices.find(({ id }) => id === chosen) ?? devices[0];
@@ -108,8 +113,11 @@ function Remote() {
       <header className="rc-head">
         {device && <i className={connected ? "is-on" : ""} />}
         <h1>{device?.name ?? t("TV remote")}</h1>
+        <span role="status">{device && lost && t("Looking for your TVs...")}</span>
         {device && <button type="button" className="rc-icon" aria-label={t("Navigation pad")} aria-pressed={!noPad} onClick={() => { setNoPad(!noPad); saveStored(NO_PAD, !noPad); }}><Move /></button>}
-        {!guestLink && <a className="rc-icon" href="/" aria-label={t("Close")}><X /></a>}
+        {!guestLink ? <a className="rc-icon" href="/" aria-label={t("Close")}><X /></a>
+          // Somebody with TVs of their own gets back to them. For anybody else the link is all there is.
+          : auth.isAuthenticated && <button type="button" className="rc-icon" aria-label={t("Close")} onClick={() => { removeStored(GUEST_LINK); setGuestLink(null); }}><X /></button>}
       </header>
       {!config.selfHosted && ready && (closed ? <ClosedNote reason={closed} /> : !device ? (
         <section className="rc-card rc-center">

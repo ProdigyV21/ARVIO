@@ -13,6 +13,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
@@ -37,6 +38,12 @@ class PhoneRemoteService : MediaSessionService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var session: MediaSession? = null
     private var following: Job? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        // The default number is the one of the music's controls.
+        setMediaNotificationProvider(DefaultMediaNotificationProvider.Builder(this).setNotificationId(NOTIFICATION_ID).build())
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         intent?.tv()?.let(::follow)
@@ -91,6 +98,7 @@ class PhoneRemoteService : MediaSessionService() {
 
     companion object {
         private const val MAX_FAILURES = 6
+        private const val NOTIFICATION_ID = 0x5EC2
 
         fun start(context: Context, tv: RemoteTv) {
             context.startService(Intent(context, PhoneRemoteService::class.java).putTv(tv))
@@ -124,8 +132,9 @@ internal class TvPlayer(private val send: (JSONObject) -> Unit) : SimpleBasePlay
         val commands = VOLUME.buildUpon()
             .addAll(Player.COMMAND_PLAY_PAUSE, Player.COMMAND_GET_CURRENT_MEDIA_ITEM, Player.COMMAND_GET_TIMELINE, Player.COMMAND_GET_METADATA, Player.COMMAND_STOP)
             .addIf(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, !isLive)
-            .addIf(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM, p.optBoolean("next"))
-            .addIf(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM, p.optBoolean("previous"))
+            // The notification uses the first of each pair, the keys of a headset the second.
+            .addIf(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM, p.optBoolean("next")).addIf(Player.COMMAND_SEEK_TO_NEXT, p.optBoolean("next"))
+            .addIf(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM, p.optBoolean("previous")).addIf(Player.COMMAND_SEEK_TO_PREVIOUS, p.optBoolean("previous"))
             .build()
         val metadata = MediaMetadata.Builder().setTitle(p.optString("title")).setArtist(p.optString("subtitle"))
             .setArtworkUri(p.optString("artwork").takeIf { it.startsWith("https://") }?.let(Uri::parse)).build()
@@ -153,8 +162,9 @@ internal class TvPlayer(private val send: (JSONObject) -> Unit) : SimpleBasePlay
 
     override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
         when (seekCommand) {
-            Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> press("next")
-            Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> press("previous")
+            Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM, Player.COMMAND_SEEK_TO_NEXT -> press("next")
+            Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM, Player.COMMAND_SEEK_TO_PREVIOUS ->
+                if (playback?.optBoolean("live") == true) send(JSONObject().put("t", "lastchannel")) else press("previous")
             else -> {
                 send(JSONObject().put("t", "seek").put("ms", positionMs))
                 moveTo(positionMs)

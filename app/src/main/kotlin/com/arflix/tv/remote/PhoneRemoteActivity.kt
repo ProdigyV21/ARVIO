@@ -11,6 +11,7 @@ import android.view.KeyEvent
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -20,6 +21,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -189,6 +191,14 @@ class PhoneRemoteActivity : ComponentActivity() {
                             if (!request.isForMainFrame) return
                             android.widget.Toast.makeText(context, R.string.remote_tvs_unreachable, android.widget.Toast.LENGTH_LONG).show()
                             leave()
+                        }
+
+                        /** Android closes the whole app unless this is answered. The TV's controls in the notification stay. */
+                        @RequiresApi(Build.VERSION_CODES.O)
+                        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                            current = null
+                            page = null
+                            return true
                         }
                     }
                     page = this

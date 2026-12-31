@@ -2,16 +2,16 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const Module = require("node:module");
 
-// The real functions with blobs in memory.
-const stores = new Map();
+// The real functions with blobs in memory. A guest link that was deleted stays in the cache, as at Netlify.
+const stores = new Map(), cached = new Map();
 const getStore = (name) => {
   if (!stores.has(name)) stores.set(name, new Map());
   const records = stores.get(name);
   const keys = (prefix) => [...records.keys()].filter((key) => key.startsWith(prefix)).map((key) => ({ key }));
   return {
-    get: async (key) => (records.has(key) ? structuredClone(records.get(key)) : null),
+    get: async (key, { consistency } = {}) => structuredClone(records.get(key) ?? (consistency === "strong" ? null : cached.get(key)) ?? null),
     setJSON: async (key, data) => { records.set(key, JSON.parse(JSON.stringify(data))); return { modified: true }; },
-    delete: async (key) => { records.delete(key); },
+    delete: async (key) => { if (name === "remote-guests") cached.set(key, records.get(key)); records.delete(key); },
     list: ({ prefix = "" } = {}) => Object.assign(Promise.resolve({ blobs: keys(prefix) }), {
       async *[Symbol.asyncIterator]() { yield { blobs: keys(prefix) }; }
     })

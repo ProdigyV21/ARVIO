@@ -86,7 +86,7 @@ class RemoteBrowser @Inject constructor(
         visible(found).take(MAX_CHANNELS).forEach { channel ->
             val now = guide[channel.id]?.now
             list.put(JSONObject().put("id", channel.id).put("name", channel.name).put("group", channel.group)
-                .put("logo", channel.logo).put("favorite", channel.id in favorites)
+                .put("logo", pictureForRemote(channel.logo)).put("favorite", channel.id in favorites)
                 .put("now", now?.title).put("from", now?.startUtcMillis).put("until", now?.endUtcMillis))
         }
         return JSONObject().put("channels", list)

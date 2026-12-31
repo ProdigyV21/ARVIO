@@ -1,6 +1,8 @@
 package com.arflix.tv.remote
 
 import android.os.SystemClock
+import com.arflix.tv.R
+import com.arflix.tv.data.model.MediaType
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
@@ -51,6 +53,17 @@ class RemoteServerTest {
         auth?.let { request.header("Authorization", "Bearer $it") }
         body?.let { request.post(it.toRequestBody()) }
         return client.newCall(request.build()).execute().use { it.code to it.body!!.string() }
+    }
+
+    @Test
+    fun `a phone is told why a title did not open`() = runBlocking {
+        val tv = RemoteTv("TV", "127.0.0.1:${server.listeningPort}", token)
+        val film = openOnTv(MediaType.MOVIE, 603, null, null, 0)
+        assertEquals(R.string.remote_no_profile, RemoteTvClient(tv).send(film))
+        hub.isProfileOpen = true
+        assertEquals(null, RemoteTvClient(tv).send(film))
+        server.stop()
+        assertEquals(R.string.remote_tvs_unreachable, RemoteTvClient(tv).send(film))
     }
 
     @Test

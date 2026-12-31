@@ -7895,22 +7895,24 @@ private fun PlayerCastChooser(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    // A router may have given a paired TV a new address since.
+    val found by remember { com.arflix.tv.remote.findTvs(context) }.collectAsStateWithLifecycle(emptyList())
     // The chooser is gone before the TV answers.
     val scope = LocalLifecycleOwner.current.lifecycleScope
     com.arflix.tv.cast.CastDeviceChooserDialog(
         castManager = castManager,
         canCast = canCast,
-        arvioTvs = arvioTvs,
+        arvioTvs = com.arflix.tv.remote.mergeTvs(arvioTvs, found).filter { it.token.isNotEmpty() },
         onArvioTv = { tv ->
             scope.launch {
-                val sent = com.arflix.tv.remote.RemoteTvClient(tv).send(
+                val problem = com.arflix.tv.remote.RemoteTvClient(tv).send(
                     com.arflix.tv.remote.openOnTv(args.mediaType, args.mediaId, args.seasonNumber, args.episodeNumber, player.currentPosition)
                 )
-                if (sent) {
+                if (problem == null) {
                     player.pause()
                     context.startActivity(com.arflix.tv.remote.PhoneRemoteActivity.intent(context, tv))
                 } else {
-                    android.widget.Toast.makeText(context, R.string.remote_tvs_unreachable, android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(context, problem, android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         },

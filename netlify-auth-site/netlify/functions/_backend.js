@@ -3392,6 +3392,8 @@ async function handleRetentionCleanup(event) {
 }
 
 module.exports = {
+  connectWithStrongReads,
+  getJSONOrNull,
   getPool,
   json,
   options,
