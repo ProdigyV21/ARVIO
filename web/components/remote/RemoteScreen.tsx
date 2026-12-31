@@ -61,6 +61,10 @@ function Remote() {
     setGuestLink(loadStored<string | null>(GUEST_LINK, null));
     setNoPad(loadStored(NO_PAD, false));
     setReady(true);
+    // A new link pasted into this tab changes only the hash, which loads nothing by itself.
+    const reload = () => window.location.reload();
+    window.addEventListener("hashchange", reload);
+    return () => window.removeEventListener("hashchange", reload);
   }, []);
 
   useEffect(() => {
@@ -87,6 +91,7 @@ function Remote() {
         clearTimeout(settled);
         if (!on) { settled = setTimeout(() => setLost(true), LOST_AFTER_MS); return; }
         setLost(false);
+        setClosed(null);
         const since = Date.now();
         for (const { text, at } of waiting.current.splice(0)) if (since - at < PRESS_KEEPS_MS) opened.send(text);
         // Every TV reports to a remote that joins; one that does not went away while nobody could say so.
