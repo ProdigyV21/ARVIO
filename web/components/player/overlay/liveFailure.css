@@ -37,3 +37,6 @@
 .player-overlay.player-docked .player-error .player-error-card[data-failure="insecure-media"] > span {
   display: block; -webkit-line-clamp: unset; overflow: auto; max-height: 9.5em; font-size: 13px;
 }
+/* The small player keeps the loading text and the window button in view together. */
+.player-overlay.player-docked .player-boot-center { gap: 8px; padding-bottom: 40px; }
+.player-overlay.player-docked .player-boot-center .player-error-external { min-height: 32px; padding: 6px 10px; font-size: 12px; }
