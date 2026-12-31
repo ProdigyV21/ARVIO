@@ -4,3 +4,4 @@
 .browser-helper ol { padding-inline-start: 22px; display: grid; gap: 8px; }
 .browser-helper a { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
 .browser-helper-ready { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.browser-helper a.secondary { width: auto; padding: 0 20px; }
