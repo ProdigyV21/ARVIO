@@ -58,9 +58,9 @@ header{display:flex;align-items:center;gap:9px;padding:14px var(--side) 6px;min-
 [dir=rtl] #seek::-webkit-slider-runnable-track{background:linear-gradient(to left,#fff var(--at),#ffffff40 0)}[dir=rtl] #seek::-moz-range-track{background:linear-gradient(to left,#fff var(--at),#ffffff40 0)}
 #seek::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:var(--h);opacity:0}#seek::-moz-range-thumb{border:0;width:2px;height:2px;opacity:0}
 #seek:focus-visible{outline-offset:-4px;border-radius:12px}
-.times{display:flex;justify-content:space-between;align-items:baseline;color:var(--dim);font-size:12.5px;font-weight:500;margin-top:-5px}
+.times{display:flex;justify-content:space-between;align-items:baseline;color:var(--dim);font-size:12.5px;font-weight:500;margin-top:-8px}
 #pos,#dur{transition:transform .3s var(--ease),color .2s;transform-origin:left top}#dur{transform-origin:right top}.drag #pos{transform:scale(1.9);color:#fff}.drag #ends{opacity:0}#ends{transition:opacity .2s}
-.transport{display:flex;align-items:center;justify-content:space-between;direction:ltr;margin:6px -8px 0}.transport button{background:none;width:56px;height:56px}.transport button:active{background:#ffffff1f}
+.transport{display:flex;align-items:center;justify-content:space-between;direction:ltr;margin:16px -8px 0}.transport button{background:none;width:56px;height:56px}.transport button:active{background:#ffffff1f}
 .transport svg{width:28px;height:28px}.fill{fill:currentColor;stroke-width:1.5}.transport text{font:700 7.6px Inter,sans-serif;fill:currentColor;stroke:none;text-anchor:middle}
 .transport #play{width:68px;height:68px;border-radius:50%;background:var(--light);color:var(--ink);box-shadow:0 10px 30px #0006}.transport #play:active{background:#d9d9dc}#play svg{width:32px;height:32px}
 .pp path{transform-origin:50% 50%;transition:transform .3s var(--ease),opacity .18s;fill:currentColor;stroke-width:1.5}.pp .pause,.playing .pp .play{opacity:0;transform:scale(.5)}.playing .pp .pause{opacity:1;transform:none}
@@ -76,7 +76,7 @@ header{display:flex;align-items:center;gap:9px;padding:14px var(--side) 6px;min-
 /* Without the pad this is a now-playing screen: the picture leads, and only playback and volume stay. */
 #padtoggle{background:#ffffff1f;min-width:44px;min-height:44px;margin:-6px -4px -6px 0;transition:background .25s,color .25s,transform .35s var(--ease)}#padtoggle[aria-pressed=true]{background:#ffffff47}#stage:not([data-tab=remote]) #padtoggle{visibility:hidden}
 .cast #pad,.cast .keys1>button{display:none}.cast .keys1 .pill{flex:1;justify-content:space-between}.cast .pill button{flex:1;height:56px}
-.cast .hero{height:74dvh;-webkit-mask-image:linear-gradient(#000 45%,#0000);mask-image:linear-gradient(#000 45%,#0000)}.cast #title{font-size:clamp(30px,9.4vw,40px)}.cast #sub{font-size:16px}.cast #timeline{margin-top:22px}.cast .transport{margin-top:16px}.cast .transport button{width:62px;height:62px}.cast .transport #play{width:80px;height:80px}.cast .transport svg{width:32px;height:32px}
+.cast .hero{height:74dvh;-webkit-mask-image:linear-gradient(#000 45%,#0000);mask-image:linear-gradient(#000 45%,#0000)}.cast #title{font-size:clamp(30px,9.4vw,40px)}.cast #sub{font-size:16px}.cast #timeline{margin-top:22px}.cast .transport{margin-top:24px}.cast .transport button{width:62px;height:62px}.cast .transport #play{width:80px;height:80px}.cast .transport svg{width:32px;height:32px}
 .cast #remote{gap:26px}.cast #resume{margin-bottom:0}.cast #remote:not(.playing) .keys1{order:1}#idle{display:none}.cast #remote:not(.playing) #idle{display:block;order:2;flex:none}#idle .block:first-child{margin-top:0}
 #pad.pop{animation:pop .42s var(--ease)}@keyframes pop{from{opacity:0;transform:scale(.8)}}
 /* Pick up where you left off, one tap away. */
@@ -139,12 +139,12 @@ dialog::after{content:"";position:absolute;top:100%;left:0;right:0;height:50vh;b
 #toast{position:fixed;z-index:9;inset:auto 0 calc(var(--bottom) + 100px);margin:auto;width:fit-content;max-width:86%;background:var(--light);color:var(--ink);font-weight:600;font-size:14px;border-radius:24px;padding:12px 20px;opacity:0;transform:translateY(16px) scale(.9);filter:blur(6px);transition:.32s var(--ease);pointer-events:none;box-shadow:0 14px 40px #0008}#toast.on{opacity:1;transform:none;filter:none}
 
 @media (min-width:560px) and (max-height:560px),(min-width:900px){
- #app{max-width:1040px}#remote{display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:1fr auto;column-gap:48px;align-items:center}#now,#resume{grid-row:1/3;margin:0;padding:0;align-self:center}#pad,.playing #pad{width:min(52dvh,330px);margin:auto}.keys1{grid-column:2}#pad{grid-column:2}#remote:not(.playing):not(.resume){grid-template-columns:1fr}#remote:not(.playing):not(.resume)>*{grid-column:1}
+ #app{max-width:1040px}#remote{display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:auto auto;align-content:center;gap:24px 48px;align-items:center}#now,#resume{grid-row:1/3;margin:0;padding:0;align-self:center}.transport{margin-top:24px}#pad,.playing #pad{width:min(52dvh,330px);margin:auto}.keys1{grid-column:2}#pad{grid-column:2}#remote:not(.playing):not(.resume){grid-template-columns:1fr}#remote:not(.playing):not(.resume)>*{grid-column:1}
  .cast #remote,.cast #remote.resume{display:flex;max-width:600px;width:100%;margin:auto}
  footer nav,footer #mini{max-width:480px;margin-inline:auto}.hero,.cast .hero{height:100%}.hero.on{opacity:.5}dialog{margin:auto;border-radius:28px}#type{max-width:520px;margin:auto}}
 @media (min-width:560px) and (max-height:560px){#remote{padding-bottom:84px}#pad,.playing #pad{width:44dvh;min-width:150px}nav svg{display:none}nav button{min-height:36px}#title{font-size:24px}.keys1>button,.pill button,.cast .pill button{height:44px;min-height:44px}
- .cast #title{font-size:24px}.cast #timeline{margin-top:4px}.cast #remote{gap:10px}.cast .transport{margin-top:0}.cast .transport button,.transport button{width:52px;height:52px}.cast .transport #play,.transport #play{width:58px;height:58px}}
-@media (max-width:559px) and (max-height:640px){#now{padding-top:0}.playing #pad{min-width:160px;width:26dvh}}
+ .cast #title{font-size:24px}.cast #timeline{margin-top:4px}.cast #remote{gap:10px}.transport,.cast .transport{margin-top:8px}.cast .transport button,.transport button{width:52px;height:52px}.cast .transport #play,.transport #play{width:58px;height:58px}}
+@media (max-width:559px) and (max-height:700px){#now{padding-top:0}.playing #pad{min-width:160px;width:26dvh}}
 @media (prefers-reduced-motion:reduce){*,::before,::after{transition-duration:.01s!important;animation-duration:.01s!important;animation-iteration-count:1!important}#stage{transform:none}}
 @media (prefers-reduced-transparency:reduce){.glass{background:#1c1d20;backdrop-filter:none}.hero,.wash{display:none}}
 @media (prefers-contrast:more){:root{--dim:#fff;--line:#ffffff66;--surface:#ffffff2b}}

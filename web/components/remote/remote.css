@@ -46,11 +46,12 @@
 .is-cast .rc-now { padding-top: 38dvh; }
 .rc-title > div { min-width: 0; display: flex; flex-direction: column; gap: 5px; overflow-wrap: anywhere; text-shadow: 0 2px 20px rgba(0, 0, 0, 0.65); }
 .rc-title strong { font-size: clamp(24px, 7.4vw, 32px); line-height: 1.08; font-weight: 700; letter-spacing: -0.025em; text-wrap: balance; }
+.is-cast .rc-transport { margin-top: 24px; }
 .is-cast .rc-title strong { font-size: clamp(30px, 9.4vw, 40px); }
 .rc-title span { font-size: 15px; color: rgba(255, 255, 255, 0.78); }
 .rc-title img { width: 72px; height: 54px; object-fit: contain; }
 .rc-timeline { margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; font-size: 13px; color: rgba(255, 255, 255, 0.78); font-variant-numeric: tabular-nums; }
-.rc .rc-timeline input { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; cursor: pointer; touch-action: none; }
+.rc .rc-timeline input { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; min-height: 0; margin: 0 0 -4px; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; cursor: pointer; touch-action: none; }
 .rc-timeline input::-webkit-slider-runnable-track { height: 5px; border-radius: 9px; background: linear-gradient(to right, #fff var(--at), rgba(255, 255, 255, 0.25) 0); transition: height 0.25s; }
 .rc-timeline input::-moz-range-track { height: 5px; border-radius: 9px; background: linear-gradient(to right, #fff var(--at), rgba(255, 255, 255, 0.25) 0); transition: height 0.25s; }
 [dir="rtl"] .rc-timeline input::-webkit-slider-runnable-track { background: linear-gradient(to left, #fff var(--at), rgba(255, 255, 255, 0.25) 0); }
@@ -59,7 +60,8 @@
 .rc-timeline input:active::-moz-range-track { height: 12px; }
 .rc-timeline input::-webkit-slider-thumb { -webkit-appearance: none; width: 2px; height: 5px; opacity: 0; }
 .rc-timeline input::-moz-range-thumb { border: 0; width: 2px; height: 2px; opacity: 0; }
-.rc-transport { display: flex; justify-content: space-between; align-items: center; }
+/* The times belong to the line above them, not to the buttons. */
+.rc-transport { margin-top: 16px; display: flex; justify-content: space-between; align-items: center; }
 .rc .rc-transport button { background: none; padding: 0; }
 .rc .rc-transport .rc-play { width: 68px; height: 68px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); border-radius: 50%; background: #fff; color: #050505; }
 .rc-transport svg { fill: currentColor; }
@@ -94,9 +96,11 @@
   .rc:not(.is-cast) { --side: max(18px, calc(50% - 482px)); }
   .rc:not(.is-cast) > :not(.rc-room, .rc-controls, .rc-head) { width: 100%; max-width: 520px; margin-inline: auto; }
   .rc:not(.is-cast) .rc-controls { width: 100%; max-width: 520px; margin-inline: auto; }
+  .rc:not(.is-cast) > .is-playing ~ .rc-guests { max-width: none; }
   .rc:not(.is-cast) .rc-controls.is-playing { max-width: none; display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: repeat(3, auto) 1fr; column-gap: 56px; padding-top: 14dvh; }
   .rc:not(.is-cast) .is-playing > * { grid-column: 2; }
   .rc:not(.is-cast) .is-playing > .rc-now { grid-area: 1 / 1; padding: 0; align-self: center; }
+  .rc:not(.is-cast) .rc-transport { margin-top: 24px; }
   .rc:not(.is-cast) .is-playing > .rc-options { grid-area: 2 / 1 / span 3; align-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { .rc *, .rc *::before { transition: none !important; animation: none !important; } }
