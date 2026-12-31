@@ -494,7 +494,11 @@ class PlayerViewModel @Inject constructor(
         }
         val structure = runCatching { animeMapper.resolveAnimeSeasonStructure(tmdbId) }.getOrNull()
         if (structure != null) {
-            return structure.adjacentTo(current, forward)
+            return if (forward) {
+                structure.nextAfterDisplay(current.displaySeason, current.displayEpisode)
+            } else {
+                structure.previousBeforeDisplay(current.displaySeason, current.displayEpisode)
+            }
         }
         return fallbackAdjacentEpisodeIdentity(current, forward)
     }

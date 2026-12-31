@@ -149,20 +149,6 @@ class AnimeSeasonStructureTest {
     }
 
     @Test
-    fun `an episode known only by its TMDB numbers finds its neighbours`() {
-        val result = buildAnimeSeasonStructure(
-            mapOf(1 to 24),
-            listOf(AnimeProviderSeason(1, null, 12), AnimeProviderSeason(2, null, 12))
-        )!!
-
-        val opened = EpisodeIdentity.canonical(1, 13)
-        assertEquals(14, result.adjacentTo(opened, forward = true)!!.tmdbEpisode)
-        assertEquals(12, result.adjacentTo(opened, forward = false)!!.tmdbEpisode)
-        val shown = result.identityForDisplay(2, 1)!!
-        assertEquals(14, result.adjacentTo(shown, forward = true)!!.tmdbEpisode)
-    }
-
-    @Test
     fun `stream identity retains exact Kitsu override after TMDB conversion`() {
         val result = buildAnimeSeasonStructure(
             mapOf(1 to 24),

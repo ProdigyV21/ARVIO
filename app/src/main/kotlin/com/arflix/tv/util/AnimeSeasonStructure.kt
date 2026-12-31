@@ -22,13 +22,6 @@ internal data class AnimeSeasonStructure(
             it.tmdbSeason == season && it.tmdbEpisode == episode
         }
 
-    /** An episode opened by a remote comes with TMDB numbers only, so those say which one it is. */
-    fun adjacentTo(current: EpisodeIdentity, forward: Boolean): EpisodeIdentity? {
-        val shown = identityForTmdb(current.tmdbSeason, current.tmdbEpisode) ?: current
-        return if (forward) nextAfterDisplay(shown.displaySeason, shown.displayEpisode)
-        else previousBeforeDisplay(shown.displaySeason, shown.displayEpisode)
-    }
-
     fun nextAfterDisplay(season: Int, episode: Int): EpisodeIdentity? {
         identityForDisplay(season, episode + 1)?.let { return it }
         return seasons[season + 1]?.firstOrNull()
