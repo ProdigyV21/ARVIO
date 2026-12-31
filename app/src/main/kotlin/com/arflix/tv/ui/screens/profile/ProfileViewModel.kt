@@ -921,7 +921,12 @@ class ProfileViewModel @Inject constructor(
 
         _uiState.update { it.copy(isCloudAuthWorking = true, showToast = false) }
         cloudAuthJob = viewModelScope.launch {
-            val userCode = cloudUserCode
+            // With a code the app signs itself in once the link in the email of a new account is opened.
+            if (createAccount && !hasActiveCloudAuthSession()) {
+                tvDeviceAuthRepository.startSession().onSuccess(::applyCloudAuthSession)
+                currentCoroutineContext().ensureActive()
+            }
+            val userCode = cloudUserCode.takeIf { hasActiveCloudAuthSession() }
             if (!userCode.isNullOrBlank()) {
                 val result = tvDeviceAuthRepository.completeWithEmailPassword(
                     userCode = userCode,
@@ -930,8 +935,8 @@ class ProfileViewModel @Inject constructor(
                     intent = if (createAccount) "signup" else "signin"
                 )
                 currentCoroutineContext().ensureActive()
-                result.onSuccess {
-                    showToast(context.appString(R.string.settings_waiting_for_approval), ToastType.INFO)
+                result.onSuccess { answer ->
+                    showToast(answer.message ?: context.appString(R.string.settings_waiting_for_approval), ToastType.INFO)
                     _uiState.update {
                         it.copy(
                             showCloudEmailPasswordDialog = false,

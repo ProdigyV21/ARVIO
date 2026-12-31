@@ -224,6 +224,7 @@ const ACCESS_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 const REFRESH_TOKEN_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 const PASSWORD_SETUP_TTL_MS = 60 * 60 * 1000;
 const SIGNUP_CONFIRM_TTL_MS = 24 * 60 * 60 * 1000;
+const SIGNUP_EMAIL_PAUSE_MS = 60 * 1000;
 const ACCOUNT_PROPAGATION_GRACE_SECONDS = 60;
 const ACCOUNT_DELETE_REAUTH_SECONDS = 10 * 60;
 const ACCOUNT_DELETE_JOB_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -249,6 +250,15 @@ function randomToken(bytes = 32) {
 
 function authStores(event) {
   connectLambda(event);
+  return getStore("arvio-auth");
+}
+
+/**
+ * Sign-up and sign-in read what was written moments ago: a cached "not there" refused the link in the
+ * email, or the password of an account made just now.
+ */
+function freshAuthStores(event) {
+  connectWithStrongReads(event);
   return getStore("arvio-auth");
 }
 
@@ -420,8 +430,8 @@ async function verifyPassword(password, encoded) {
     crypto.timingSafeEqual(actualBuffer, expectedBuffer);
 }
 
-async function loadAuthAccount(event, email) {
-  const store = authStores(event);
+async function loadAuthAccount(event, email, { fresh = false } = {}) {
+  const store = fresh ? freshAuthStores(event) : authStores(event);
   return getJSONOrNull(store, accountKeyForEmail(email));
 }
 
@@ -834,7 +844,7 @@ async function enforceAuthRateLimit(event, action, email, emailLimit, callerLimi
 
 async function authenticateNetlifyPassword(event, email, password) {
   await enforceAuthRateLimit(event, "login", email, 10, 30);
-  const account = await loadAuthAccount(event, email);
+  const account = await loadAuthAccount(event, email, { fresh: true });
   if (requiresExplicitPasswordSetup(account)) {
     await throwPasswordSetupRequired(
       event,
@@ -851,9 +861,9 @@ async function authenticateNetlifyPassword(event, email, password) {
         "ARVIO Cloud moved to a new secure server. To keep your data protected, create a new ARVIO Cloud password from the email we sent you."
       );
     }
-    const pending = await getJSONOrNull(authStores(event), pendingSignupKey(sha256(email)));
+    const pending = await getJSONOrNull(freshAuthStores(event), pendingSignupKey(sha256(email)));
     if (pending && Date.now() < Date.parse(pending.expiresAt || "") && await verifyPassword(password, pending.passwordHash)) {
-      throw confirmationRequired("Confirm your email first with the link we sent you. No email? Create the account again to get a new one.");
+      throw confirmationRequired("Open the link in the email we sent you to confirm your address, then sign in here. No email? Look in your spam folder, or create the account again to get a new one.");
     }
     const error = new Error("Invalid email or password");
     error.statusCode = 401;
@@ -880,7 +890,7 @@ async function assertEmailCanSignUp(event, email) {
     error.statusCode = 409;
     throw error;
   }
-  const existing = await loadAuthAccount(event, email);
+  const existing = await loadAuthAccount(event, email, { fresh: true });
   const legacy = existing ? null : await loadLegacyAccountReference(event, email);
   if (requiresExplicitPasswordSetup(existing)) {
     await throwPasswordSetupRequired(
@@ -930,7 +940,8 @@ async function sendSignupConfirmation(email, confirmUrl) {
 }
 
 // A new account exists only once its owner has opened the emailed link. Until then the sign-up is
-// kept apart from the accounts, and a later sign-up for the same address simply replaces it.
+// kept apart from the accounts, and a later sign-up for the same address replaces it. The same person
+// trying again (same password) keeps the links already sent, and gets no second email within a minute.
 async function startSignup(event, email, password, { tvCode = "", redirectUri = "" } = {}) {
   await enforceAuthRateLimit(event, "signup", email, 3, 10);
   await assertEmailCanSignUp(event, email);
@@ -938,14 +949,25 @@ async function startSignup(event, email, password, { tvCode = "", redirectUri = 
   const browserKey = randomToken(32);
   const emailHash = sha256(email);
   const now = Date.now();
-  const store = authStores(event);
-  await store.setJSON(pendingSignupKey(emailHash), {
+  const store = freshAuthStores(event);
+  const message = "We sent you an email. Open the link in it to confirm your address, then sign in here. Look in your spam folder too.";
+  const earlier = await getJSONOrNull(store, pendingSignupKey(emailHash));
+  const again = !!earlier && now < Date.parse(earlier.expiresAt || "") && await verifyPassword(password, earlier.passwordHash);
+  const signup = {
     email,
-    passwordHash: await hashPassword(password),
-    secretHash: sha256(secret),
+    passwordHash: again ? earlier.passwordHash : await hashPassword(password),
     browserKeyHash: sha256(browserKey),
     tvCode,
-    redirectUri: String(redirectUri || "").slice(0, 1000),
+    redirectUri: String(redirectUri || "").slice(0, 1000)
+  };
+  if (again && now - Date.parse(earlier.createdAt || "") < SIGNUP_EMAIL_PAUSE_MS) {
+    await store.setJSON(pendingSignupKey(emailHash), { ...earlier, ...signup });
+    throw confirmationRequired(message, { browserKey });
+  }
+  await store.setJSON(pendingSignupKey(emailHash), {
+    ...signup,
+    secretHash: sha256(secret),
+    earlierSecretHashes: again ? [earlier.secretHash, ...(earlier.earlierSecretHashes || [])].slice(0, 5) : [],
     createdAt: new Date(now).toISOString(),
     expiresAt: new Date(now + SIGNUP_CONFIRM_TTL_MS).toISOString()
   });
@@ -954,19 +976,22 @@ async function startSignup(event, email, password, { tvCode = "", redirectUri = 
     await sendSignupConfirmation(email, `${baseUrl}/?mode=confirm-email&token=${emailHash}.${secret}`);
   } catch (error) {
     console.error("Sign-up email failed", publicError(error));
+    // Nothing was sent, so the next try must not wait for an email that is not coming.
+    await (again ? store.setJSON(pendingSignupKey(emailHash), earlier) : store.delete(pendingSignupKey(emailHash))).catch(() => {});
     const failure = new Error("We could not send the email for your new account. Please try again later.");
     failure.statusCode = 503;
     throw failure;
   }
-  throw confirmationRequired("Check your email and confirm your address to finish your ARVIO account.", { browserKey });
+  throw confirmationRequired(message, { browserKey });
 }
 
 async function loadPendingSignup(event, token) {
   const [emailHash, secret] = String(token || "").split(".");
   const pending = /^[a-f0-9]{64}$/.test(emailHash) && secret
-    ? await getJSONOrNull(authStores(event), pendingSignupKey(emailHash))
+    ? await getJSONOrNull(freshAuthStores(event), pendingSignupKey(emailHash))
     : null;
-  if (!pending || !safeTokenEqual(secret, pending.secretHash) || Date.now() > Date.parse(pending.expiresAt || "")) {
+  const known = !!pending && [pending.secretHash, ...(pending.earlierSecretHashes || [])].some((hash) => safeTokenEqual(secret, hash));
+  if (!known || Date.now() > Date.parse(pending.expiresAt || "")) {
     const error = new Error("This link is no longer valid. If you already used it, sign in. Otherwise create your account again.");
     error.statusCode = 400;
     throw error;
@@ -1548,8 +1573,15 @@ async function handleTvAuthComplete(event) {
     const emailError = validateEmail(email, intent === "signup");
     if (emailError) return json(400, { error: emailError });
     const session = await loadTvSessionByCode(event, code);
-    if (!session || isTvSessionExpired(session) || session.status !== "pending") {
+    if (!session || isTvSessionExpired(session) || !["pending", "approved"].includes(session.status)) {
       return json(400, { error: "Invalid or expired code" });
+    }
+    // The emailed link already signed this device in. Installed apps only collect that sign-in after
+    // an "ok" from here, so the same person signing in again gets one.
+    if (session.status === "approved") {
+      const account = await authenticateNetlifyPassword(event, email, password);
+      if (account.user?.id !== session.userId) return json(400, { error: "Invalid or expired code" });
+      return json(200, { ok: true });
     }
     if (intent === "signup") await startSignup(event, email, password, { tvCode: code });
     const token = await authenticateNetlifyPassword(event, email, password);
@@ -2576,11 +2608,9 @@ async function getJSONOrNull(store, key) {
   try {
     return await store.get(key, { type: "json", consistency: "strong" });
   } catch (error) {
-    if (String(error?.message || "").includes("uncachedEdgeURL")) {
-      return await store.get(key, { type: "json" });
-    }
     if (error?.status === 404 || error?.name === "BlobNotFoundError") return null;
-    throw error;
+    // No way past the cache here, or it failed just now: the cached copy still answers.
+    return await store.get(key, { type: "json" });
   }
 }
 

@@ -14,11 +14,23 @@ const password = "chosen password";
 const plan = "https://web.arvio.tv/?premium_plan=monthly&premium_intent_at=1795950000000";
 
 // _backend.js over in-memory stores; the emails it sends are kept in `sent`.
-function fixture({ emailStatus = 200 } = {}) {
+// With `cached`, a read that does not go past the cache keeps giving its first answer, as on Netlify.
+function fixture({ emailStatus = 200, cached = false } = {}) {
   const records = new Map();
+  const cache = new Map();
   const sent = [];
-  const getStore = (name) => ({
-    get: async (key) => records.get(`${name}/${key}`) ?? null,
+  let context = {};
+  const read = (id, { consistency } = {}, past) => {
+    if (!cached) return records.get(id) ?? null;
+    if (consistency === "strong") {
+      if (!past) throw new Error("not configured with a 'uncachedEdgeURL' property");
+      return records.get(id) ?? null;
+    }
+    if (!cache.has(id)) cache.set(id, records.get(id) ?? null);
+    return cache.get(id);
+  };
+  const getStore = (name, past = !!context.uncachedEdgeURL) => ({
+    get: async (key, options) => read(`${name}/${key}`, options, past),
     getWithMetadata: async (key) => records.has(`${name}/${key}`) ? { data: records.get(`${name}/${key}`), etag: "1" } : null,
     setJSON: async (key, data) => { records.set(`${name}/${key}`, data); return { modified: true, etag: "1" }; },
     delete: async (key) => { records.delete(`${name}/${key}`); },
@@ -32,11 +44,12 @@ function fixture({ emailStatus = 200 } = {}) {
     module, Buffer, process, URL, setTimeout, clearTimeout,
     console: { ...console, error: () => {}, warn: () => {}, log: () => {} },
     fetch: async (url, init) => { sent.push(JSON.parse(init.body)); return new Response("{}", { status: emailStatus }); },
-    require: (name) => name === "@netlify/blobs" ? { connectLambda: () => {}, getStore } : require(name)
+    require: (name) => name === "@netlify/blobs" ? { connectLambda: () => { context = {}; }, setEnvironmentContext: (value) => { context = value; }, getStore: (name) => getStore(name) } : require(name)
   });
   const backend = module.exports;
+  const blobs = Buffer.from(JSON.stringify({ url: "https://cached.test", url_uncached: "https://newest.test", token: "t" })).toString("base64");
   const call = async (handler, body, ip = "198.51.100.1") => {
-    const answer = await backend[handler]({ httpMethod: "POST", headers: { ...app, "x-nf-client-connection-ip": ip }, body: JSON.stringify(body) });
+    const answer = await backend[handler]({ httpMethod: "POST", headers: { ...app, "x-nf-client-connection-ip": ip }, blobs, body: JSON.stringify(body) });
     return { status: answer.statusCode, body: JSON.parse(answer.body) };
   };
   return {
@@ -132,6 +145,48 @@ test("a TV that asked for the account is signed in on confirmation, while its co
     assert.equal(status.status, expired ? "expired" : "approved");
     assert.equal(!!status.access_token, !expired);
   }
+});
+
+test("an installed app that signs in after the confirmation gets its sign-in", async () => {
+  const { call, token } = fixture();
+  const tv = (await call("handleTvAuthStart", {})).body;
+  const signIn = { code: tv.user_code, email, password, intent: "signin" };
+  await call("handleTvAuthComplete", { ...signIn, intent: "signup" });
+  assert.equal((await call("handleTvAuthComplete", signIn)).body.code, "email_confirmation_required");
+  await call("handleSignupConfirm", { token: token(), password });
+  assert.equal((await call("handleTvAuthComplete", { ...signIn, password: "guess" })).status, 401);
+  for (const intent of ["signin", "signup"]) {
+    const done = await call("handleTvAuthComplete", { ...signIn, intent });
+    assert.deepEqual([done.status, done.body.ok], [200, true]);
+  }
+  await call("handleCloudAuthEmail", { email: "other@arvio.tv", password });
+  await call("handleSignupConfirm", { token: token(), password });
+  assert.equal((await call("handleTvAuthComplete", { ...signIn, email: "other@arvio.tv" })).status, 400);
+  assert.equal((await call("handleTvAuthStatus", { device_code: tv.device_code })).body.status, "approved");
+  assert.equal((await call("handleTvAuthComplete", signIn)).status, 400);
+});
+
+test("trying again sends no second email within a minute, and links already sent keep working", async () => {
+  const { call, sent, pending, token } = fixture();
+  await call("handleCloudAuthEmail", { email, password });
+  const again = await call("handleCloudAuthEmail", { email, password });
+  assert.equal(again.status, 403);
+  assert.equal(sent.length, 1);
+  assert.equal((await call("handleSignupConfirm", { action: "check", token: token(), browser_key: again.body.browser_key })).body.password_required, false);
+  pending().createdAt = new Date(Date.now() - 61_000).toISOString();
+  await call("handleCloudAuthEmail", { email, password });
+  assert.equal(sent.length, 2);
+  for (const mail of sent) assert.equal((await call("handleSignupConfirm", { action: "check", token: token(mail) })).status, 200);
+  assert.equal((await call("handleSignupConfirm", { token: token(sent[0]), password })).status, 200);
+});
+
+test("the emailed link and the new password work at once, whatever was read before", async () => {
+  const { call, token } = fixture({ cached: true });
+  assert.equal((await call("handleAuthLogin", { email, password })).status, 401);
+  await call("handleCloudAuthEmail", { email, password });
+  assert.equal((await call("handleAuthLogin", { email, password })).body.error.includes("confirm"), true, "still to confirm");
+  assert.equal((await call("handleSignupConfirm", { token: token(), password })).status, 200);
+  assert.equal((await call("handleAuthLogin", { email, password })).status, 200);
 });
 
 test("existing accounts keep working and get no second sign-up", async () => {
