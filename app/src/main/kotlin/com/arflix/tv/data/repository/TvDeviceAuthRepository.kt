@@ -167,6 +167,13 @@ class TvDeviceAuthRepository @Inject constructor(
 
                 okHttpClient.newCall(request).execute().use { response ->
                     val body = response.body?.string().orEmpty()
+                    // A new account waits for the link in its email. Opening that link approves this code,
+                    // so the caller waits for it like for any other approval.
+                    if (response.code == 403 && needsEmailConfirmation(body)) {
+                        return@use Result.success(
+                            TvDeviceAuthCompleteResult(ok = false, message = context.appString(R.string.auth_verify_email))
+                        )
+                    }
                     if (!response.isSuccessful) {
                         throw IllegalStateException(parseError(body, context.appString(R.string.tv_link_failed)))
                     }
@@ -182,6 +189,12 @@ class TvDeviceAuthRepository @Inject constructor(
                 Result.failure(e)
             }
         }
+    }
+
+    private fun needsEmailConfirmation(body: String): Boolean = try {
+        JSONObject(body).optString("code") == "email_confirmation_required"
+    } catch (e: org.json.JSONException) {
+        false
     }
 
     private fun parseError(body: String, fallback: String): String {

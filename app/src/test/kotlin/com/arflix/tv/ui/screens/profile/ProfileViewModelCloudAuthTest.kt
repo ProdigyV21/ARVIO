@@ -185,7 +185,33 @@ class ProfileViewModelCloudAuthTest {
         coVerify(exactly = 2) { cloudSyncRepository.pullFromCloud(false) }
     }
 
+    @Test fun `new account signs in by itself once the emailed link is opened`() = runBlocking {
+        val opened = CompletableDeferred<Unit>()
+        coEvery { tvDeviceAuthRepository.startSession() } returns
+            Result.success(TvDeviceAuthSession("CODE", "device", "https://auth.example/", 600, 1))
+        coEvery { tvDeviceAuthRepository.completeWithEmailPassword("CODE", "user@arvio.app", "validPass123", "signup") } returns
+            Result.success(TvDeviceAuthCompleteResult(ok = false, message = "Please verify your email"))
+        coEvery { tvDeviceAuthRepository.pollStatus("device") } coAnswers {
+            opened.await()
+            Result.success(TvDeviceAuthStatus(TvDeviceAuthStatusType.APPROVED, "access", "refresh"))
+        }
+        coEvery { authRepository.signInWithSessionTokens("access", "refresh") } returns Result.success(Unit)
+        coEvery { cloudSyncRepository.pullFromCloud(any()) } returns CloudSyncRepository.RestoreResult.NO_BACKUP
+
+        viewModel.openCloudEmailPasswordDialog()
+        viewModel.completeCloudAuthWithEmailPassword("user@arvio.app", "validPass123", true)
+        val waiting = withTimeout(5_000L) { viewModel.uiState.first { it.showToast } }
+        assertEquals("Please verify your email", waiting.toastMessage)
+        assertFalse(waiting.isCloudConnected)
+
+        opened.complete(Unit)
+        val done = withTimeout(5_000L) { viewModel.uiState.first { it.isCloudConnected } }
+        assertFalse(done.showCloudEmailPasswordDialog)
+        coVerify(exactly = 0) { authRepository.signUp(any(), any()) }
+    }
+
     @Test fun `new account with no backup is not a failed restore`() = runBlocking {
+        coEvery { tvDeviceAuthRepository.startSession() } returns Result.failure(java.io.IOException("offline"))
         coEvery { authRepository.signUp("user@arvio.app", "validPass123") } returns Result.success(Unit)
         coEvery { cloudSyncRepository.pullFromCloud(any()) } returns CloudSyncRepository.RestoreResult.NO_BACKUP
         viewModel.completeCloudAuthWithEmailPassword("user@arvio.app", "validPass123", true)

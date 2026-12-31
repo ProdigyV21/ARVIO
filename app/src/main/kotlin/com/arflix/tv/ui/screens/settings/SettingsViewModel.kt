@@ -4653,9 +4653,11 @@ class SettingsViewModel @Inject constructor(
                 email = trimmedEmail,
                 password = password,
                 intent = if (createAccount) "signup" else "signin"
-            ).onSuccess {
+            ).onSuccess { answer ->
                 _uiState.value = _uiState.value.copy(
-                    toastMessage = SettingsMessage.Res(R.string.settings_waiting_for_approval),
+                    toastMessage = answer.message.orMessage(
+                        SettingsMessage.Res(R.string.settings_waiting_for_approval)
+                    ),
                     toastType = ToastType.INFO,
                     showCloudEmailPasswordDialog = false,
                     isCloudAuthWorking = true
