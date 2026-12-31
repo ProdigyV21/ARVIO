@@ -23,6 +23,8 @@ export type DolbyVisionProbeOptions = {
   maxBytes?: number;
   maxRequests?: number;
   timeoutMs?: number;
+  /** Read the file through the ARVIO Browser Helper. */
+  helper?: MessagePort;
 };
 
 /** Direct, bounded metadata probe. Unknown is not evidence of absent Dolby Vision. */

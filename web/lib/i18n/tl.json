@@ -68,5 +68,19 @@
   "Full time": "Tapos na",
   "The sign-in for {value0} has expired. Connect it again in Settings.": "Nag-expire na ang pag-sign in sa {value0}. Ikonekta itong muli sa Mga Setting.",
   "ARVIO can't reach {value0}. Check that the server is on and that this device can connect to it.": "Hindi maabot ng ARVIO ang {value0}. Tiyaking naka-on ang server at makakakonekta rito ang device na ito.",
-  "{value0} refuses access. Check that your account on the server is allowed to use it.": "Tinatanggihan ng {value0} ang access. Tingnan kung pinapayagan ang account mo sa server na gamitin ito."
+  "{value0} refuses access. Check that your account on the server is allowed to use it.": "Tinatanggihan ng {value0} ang access. Tingnan kung pinapayagan ang account mo sa server na gamitin ito.",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "Hindi ito ma-play dito. Buksan sa VLC o sa ARVIO app.",
+  "Get the Browser Helper": "Kunin ang Browser Helper",
+  "Play in a separate window": "I-play sa hiwalay na window",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Naka-on ang Browser Helper. Kusa itong ginagamit ng mga pelikula at channel.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "Hindi ito magagamit ng browser na ito. Buksan ang web.arvio.tv sa Chrome o Edge sa computer.",
+  "Unpack the downloaded file.": "I-unpack ang na-download na file.",
+  "Type {value0} in the address bar and turn on Developer mode there.": "I-type ang {value0} sa address bar at i-on doon ang Developer mode.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "Piliin ang “Load unpacked” at ang na-unpack na folder. Kusang magre-reload ang ARVIO pagkatapos.",
+  "Back to ARVIO": "Bumalik sa ARVIO",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. With the free ARVIO Browser Helper it plays right here, straight from your provider.": "Galing ang channel na ito sa hindi secure na http:// address, na hindi nilo-load ng mga browser sa isang secure na page. Sa libreng ARVIO Browser Helper, magpe-play ito rito mismo, diretso mula sa provider mo.",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Play it in a separate window, or watch it in the ARVIO app or VLC.": "Galing ang channel na ito sa hindi secure na http:// address, na hindi nilo-load ng mga browser sa isang secure na page. I-play ito sa hiwalay na window, o panoorin sa ARVIO app o VLC.",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Watch it in the ARVIO app or VLC.": "Galing ang channel na ito sa hindi secure na http:// address, na hindi nilo-load ng mga browser sa isang secure na page. Panoorin ito sa ARVIO app o VLC.",
+  "This source doesn't let a web page open it. With the free ARVIO Browser Helper it plays right here, straight from its host.": "Hindi hinahayaan ng source na ito na buksan ito ng web page. Sa libreng ARVIO Browser Helper, magpe-play ito rito mismo, diretso mula sa host nito.",
+  "A small free extension for Chrome, Edge and similar browsers on a computer. It lets ARVIO open films and channels that a web page may not open by itself. The video goes straight from its source to your computer.": "Maliit at libreng extension para sa Chrome, Edge at katulad na browser sa computer. Sa tulong nito, nabubuksan ng ARVIO ang mga pelikula at channel na hindi puwedeng buksan ng web page nang mag-isa. Diretso ang video mula sa source papunta sa computer mo."
 }

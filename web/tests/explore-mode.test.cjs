@@ -70,7 +70,7 @@ test('invite links are remembered until sign-in and claimed once', async () => {
 
 test('the media relay URL carries the Premium stream ticket when there is one', async () => {
   const ticketModule = load('lib/streamTicket.ts', { './entitlement': { fetchStreamTicket: async () => ({ ticket: 'v1.9999999999.tag.sig', expiresAt: new Date(Date.now() + 12 * 3600000).toISOString() }) } });
-  const resolver = load('lib/resolver.ts', { './config': { config: { resolverUrl: 'https://resolver.example' } }, './streamTicket': ticketModule });
+  const resolver = load('lib/resolver.ts', { './config': { config: { resolverUrl: 'https://resolver.example', mediaRelayUrl: 'https://resolver.example' } }, './streamTicket': ticketModule });
   assert.equal(new URL(resolver.resolverMediaUrl('https://cdn.example/a.m3u8')).searchParams.get('t'), null);
   await ticketModule.refreshStreamTicket({ session: { userId: 'u1' } });
   assert.equal(new URL(resolver.resolverMediaUrl('https://cdn.example/a.m3u8')).searchParams.get('t'), 'v1.9999999999.tag.sig');

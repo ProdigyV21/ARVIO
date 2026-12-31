@@ -283,6 +283,10 @@ export interface StreamSource {
   conversionBlocked?: boolean;
   /** <video> already refused this file; do not hand it back when repackaging fails too. */
   directFailed?: boolean;
+  /** The same film through the relay, for when its host stops answering this page. */
+  relayUrl?: string;
+  /** The host asks for headers no page can send, or is http://: the ARVIO Browser Helper would open it. */
+  helperWanted?: boolean;
   /** The file's own name points at another film ("other"), or does not carry this title ("unsure"). */
   titleMatch?: "other" | "unsure";
 }

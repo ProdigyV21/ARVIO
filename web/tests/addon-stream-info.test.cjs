@@ -45,17 +45,21 @@ test('real media and torrent results survive informational-looking titles', () =
   ]) assert.equal(info.isInformationalAddonStream(entry), false, JSON.stringify(entry));
 });
 
-function addonClient({ resolver = false, raw = [], remote = [], cached = false } = {}) {
+function addonClient({ resolver = false, raw = [], remote = [], cached = false, refused = [], status, asked = [] } = {}) {
   const final = { type: 'final', streams: remote };
   const batch = { type: 'batch', streams: remote, batch: remote };
   const relay = load('lib/resolver.ts', { './config': { config: { resolverUrl: 'https://relay.example.test' } } }, {
-    fetch: async () => cached ? Response.json(final) : new Response(
+    fetch: async (_url, init) => { asked.push(...JSON.parse(init.body).addons.map(entry => entry.id)); return cached ? Response.json(final) : new Response(
       [batch, final].map(event => JSON.stringify(event)).join('\n'),
       { headers: { 'content-type': 'application/x-ndjson' } }
-    )
+    ); }
   });
   return load('lib/addons.ts', {
-    './http': { proxiedUrl: url => url, jsonRequest: async url => url.includes('/subtitles/') ? { subtitles: [] } : { streams: raw } },
+    './http': { proxiedUrl: url => url, jsonRequest: async url => {
+      if (url.includes('/subtitles/')) return { subtitles: [] };
+      if (refused.some(host => url.includes(host))) throw Object.assign(new TypeError('Failed to fetch'), status ? { status } : {});
+      return { streams: raw };
+    } },
     './config': { hasResolverConfig: () => resolver },
     './resolver': relay,
     './storage': { loadStored: (_key, fallback) => fallback, saveStored() {} },
@@ -88,9 +92,9 @@ test('resolver notices are filtered from every progressive batch and final merge
     { source: 'Unavailable', addonName: 'Sports Streams', description: 'Match not found or has ended', url: 'https://www.google.com/' },
     { source: 'Movie', addonName: 'Fixture', url: 'https://cdn.example.test/movie.mp4' }
   ];
-  const client = addonClient({ resolver: true, remote });
+  const client = addonClient({ resolver: true, remote, refused: ['addon.example.test'] });
   const batches = [];
-  const sources = await client.getStreamsProgressive([], item, undefined, undefined, (streams, batch) => batches.push(...streams, ...batch));
+  const sources = await client.getStreamsProgressive([addon], item, undefined, undefined, (streams, batch) => batches.push(...streams, ...batch));
   assert.equal(sources.length, 1);
   assert.equal(sources[0].source, 'Movie');
   assert.ok(batches.length > 0);
@@ -121,9 +125,9 @@ test('resolver results normalize malformed labels before batches and final sourc
     description: { toString: null }, behaviorHints: { filename: 123, proxyHeaders: headers }
   };
   for (const cached of [true, false]) {
-    const client = addonClient({ resolver: true, remote: [valid, malformed], cached });
+    const client = addonClient({ resolver: true, remote: [valid, malformed], cached, refused: ['addon.example.test'] });
     const updates = [];
-    const final = await client.getStreamsProgressive([], item, undefined, undefined, (all, batch) => updates.push(...all, ...batch));
+    const final = await client.getStreamsProgressive([addon], item, undefined, undefined, (all, batch) => updates.push(...all, ...batch));
     assert.ok(updates.some(stream => stream.url === malformed.url));
     assert.equal(final.length, 2);
     for (const stream of [...updates, ...final]) {
@@ -142,5 +146,32 @@ test('resolver results normalize malformed labels before batches and final sourc
         assert.equal(stream.behaviorHints.proxyHeaders.request.Referer, headers.request.Referer);
       }
     }
+  }
+});
+
+test('an addon that answers this browser is not looked up through the relay as well', async () => {
+  const asked = [];
+  const client = addonClient({ resolver: true, asked, raw: [{ name: 'Movie', url: 'https://cdn.example.test/own.mp4' }], remote: [{ source: 'Relay', addonName: 'Fixture', url: 'https://cdn.example.test/relay.mp4' }] });
+  const found = await client.getStreamsProgressive([addon], item);
+  assert.deepEqual(asked, []);
+  assert.deepEqual(Array.from(found, stream => stream.source), ['Movie']);
+});
+
+test('only the addon that refuses browsers goes through the relay, once, and both lists show together', async () => {
+  const other = { ...addon, id: 'other', name: 'Other', manifestUrl: 'https://closed.example.test/manifest.json' };
+  const asked = [];
+  const client = addonClient({ resolver: true, asked, refused: ['closed.example.test'], raw: [{ name: 'Movie', url: 'https://cdn.example.test/own.mp4' }],
+    remote: [{ source: 'Relay', addonName: 'Other', url: 'https://cdn.example.test/relay.mp4' }] });
+  const found = await client.getStreamsProgressive([addon, other], { ...item, imdbId: 'tt0000001' });
+  assert.deepEqual(asked, ['other']);
+  assert.deepEqual(Array.from(found, stream => stream.source).sort(), ['Movie', 'Relay']);
+});
+
+test('"not found" is the addon\'s own answer; a refusal that depends on who asks is tried through the relay', async () => {
+  for (const [status, expected] of [[404, []], [403, ['fixture']], [503, ['fixture']]]) {
+    const asked = [];
+    const client = addonClient({ resolver: true, asked, status, refused: ['addon.example.test'] });
+    await client.getStreamsProgressive([addon], item);
+    assert.deepEqual(asked, expected, String(status));
   }
 });

@@ -1,7 +1,9 @@
 import { cachedDebridDirectUrl, parseDebridStream, resolveDebridDirectUrl, resolveTranscodeStream } from "./debrid";
 import { playbackPlan, canProviderTranscode, canTryNative, canTryRemux, videoDecodableForDevice, recordBrowserPlaybackFailure, streamTransport, streamContainer } from "./streamCompatibility";
 import { prepareHomeServerPlayback } from "./homeServerPlayback";
+import { helperInstalled, onlyHelperCanFetch } from "./browserHelper";
 import { declaredHeaderRelayUrl } from "./resolver";
+import { readableFromPage } from "./directPlayback";
 import { isRawNetworkError } from "./playerRecovery";
 import { assertTelegramSourceAvailable } from "./config";
 import type { AppSettings, StreamSource } from "./types";
@@ -81,10 +83,33 @@ export async function prepareBrowserStream(stream: StreamSource, settings: AppSe
     // resolver, not by browser fetch/XHR. Headerless native MP4/HLS can now play
     // normally; sources requiring repackaging still use the remux worker.
     remux = !options.forceDirect && (!!options.forceRemux || plan.method === "remux");
+    // Many hosts answer without those headers. The film then comes straight from its
+    // host, and the relay is only the way out when that stops working. An IPTV panel is
+    // left alone: every extra request there counts as a connection.
+    const direct = !iptvVod && await readableFromPage(url, { hls: streamTransport(selected) === "hls", signal: options.signal });
+    check();
     return {
-      ...stream, url: relay, originalUrl: stream.originalUrl ?? stream.url, remux,
+      ...stream, url: direct ? url : relay, relayUrl: direct ? relay : undefined, originalUrl: stream.originalUrl ?? stream.url, remux,
       behaviorHints: { ...stream.behaviorHints, proxyHeaders: { ...stream.behaviorHints?.proxyHeaders, request: undefined } }
     };
   }
-  return { ...stream, url, originalUrl: stream.originalUrl ?? (url !== stream.url ? stream.url : undefined), remux };
+  const headers = stream.behaviorHints?.proxyHeaders?.request;
+  let behaviorHints = stream.behaviorHints;
+  let helperWanted: boolean | undefined;
+  if (onlyHelperCanFetch(url, headers, typeof location === "undefined" ? "https:" : location.protocol)) {
+    if (helperInstalled()) {
+      // <video> cannot be fed by the helper, the conversion worker can. Playlists
+      // stay playlists: the player loads those through the helper itself.
+      if (!options.forceDirect && streamTransport(selected) === "file" && canTryRemux(selected)) remux = true;
+    } else helperWanted = true;
+    if (helperWanted && headers && (dash || !declaredHeaderRelayUrl(url, headers))) {
+      // No page can send these, and asking permission for "Icy-MetaData" is refused by most
+      // panels. Many hosts answer without them: ask for the file as any other instead of
+      // not at all.
+      const sendable = Object.entries(headers).filter(([name]) => !/^(referer|origin|user-agent|cookie|host|accept|icy-metadata)$/i.test(name));
+      behaviorHints = { ...behaviorHints, proxyHeaders: { ...behaviorHints?.proxyHeaders, request: sendable.length ? Object.fromEntries(sendable) : undefined } };
+      if (!sendable.length) remux = !options.forceDirect && (!!options.forceRemux || plan.method === "remux");
+    }
+  }
+  return { ...stream, url, behaviorHints, helperWanted, originalUrl: stream.originalUrl ?? (url !== stream.url ? stream.url : undefined), remux };
 }

@@ -13,5 +13,14 @@
   "Score alerts": "Emaitza-abisuak",
   "League networks": "Ligako kanalak",
   "Score update": "Emaitza aldatu da",
-  "Full time": "Amaiera"
+  "Full time": "Amaiera",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "Ezin izan da hemen erreproduzitu. Ireki VLCn edo ARVIO aplikazioan.",
+  "Get the Browser Helper": "Lortu Browser Helper",
+  "Play in a separate window": "Erreproduzitu beste leiho batean",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper aktibo dago. Filmek eta kanalek beren kabuz erabiltzen dute.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "Nabigatzaile honek ezin du erabili. Ireki web.arvio.tv ordenagailu bateko Chrome edo Edge nabigatzailean.",
+  "Unpack the downloaded file.": "Deskonprimitu deskargatutako fitxategia.",
+  "Type {value0} in the address bar and turn on Developer mode there.": "Idatzi {value0} helbide-barran eta aktibatu han garatzaile modua.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "Aukeratu «Load unpacked» eta hautatu deskonprimitutako karpeta. Gero ARVIO bere kabuz berriro kargatzen da.",
+  "Back to ARVIO": "Itzuli ARVIOra"
 }

@@ -1,5 +1,6 @@
 // Part of the player overlay (see components/player/PlayerOverlay.tsx).
 import type { StreamSource } from "@/lib/types";
+import { config } from "@/lib/config";
 import { proxiedUrl } from "@/lib/http";
 import { currentStreamTicket } from "@/lib/streamTicket";
 import { languageCode, trackLanguageName, sameLanguage } from "@/lib/languages";
@@ -78,13 +79,16 @@ export function needsBrowserHeaderRelay(headers?: Record<string, string>) {
   return Object.keys(headers ?? {}).some(name => /^(referer|origin|user-agent|cookie|host)$/i.test(name));
 }
 
+/** The playlist through the app backend; null where video stays off ARVIO's servers (config.mediaRelayUrl). */
 export function directManifestUrl(url: string, headers?: Record<string, string>) {
+  if (!config.mediaRelayUrl) return null;
   const target = new URL(proxiedUrl(url, { ...liveTvProxyHeaders(), ...headers }));
   target.searchParams.set("rewrite", "direct");
   return target.toString();
 }
 
 export function workerManifestUrl(url: string, headers?: Record<string, string>) {
+  if (!config.mediaRelayUrl) return null;
   // Manifest via the app backend (reaches hosts that block Cloudflare),
   // segments via the configured resolver worker with its CORS/header handling.
   const target = new URL(proxiedUrl(url, { ...liveTvProxyHeaders(), ...headers }));

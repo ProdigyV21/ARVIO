@@ -135,8 +135,9 @@ async function exerciseContext(browser, baseUrl, scenario, evidenceDir) {
 
     assert.equal(await page.getByRole('button', { name: 'Telegram', exact: true }).count(), 0,
       'Disabled integration must not offer a Telegram account action.');
-    // The settings page is split into sections; the tracker panels live under Connected services.
+    // The menu entry Accounts opens on its first page; the tracker panels have a page of their own in it.
     await page.locator('.st-nav-item').filter({ hasText: 'Connected services' }).click();
+    await page.locator('.st-pages').getByRole('button', { name: 'Connected services', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Connected services', exact: true })).toBeVisible();
     const providerPanel = (provider) => page.locator('.st-group').filter({
       has: page.getByRole('heading', { name: provider, exact: true })

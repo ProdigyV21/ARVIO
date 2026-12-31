@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "ARVIO Browser Helper",
+  "short_name": "ARVIO Helper",
+  "version": "1.0.0",
+  "description": "Lets ARVIO on web.arvio.tv play streams that a web page can't open by itself. Video goes straight from its source to your browser.",
+  "homepage_url": "https://arvio.tv",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "minimum_chrome_version": "121",
+  "permissions": ["declarativeNetRequestWithHostAccess"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "background.js", "scripts": ["background.js"] },
+  "content_scripts": [{ "matches": ["https://web.arvio.tv/*"], "js": ["announce.js"], "run_at": "document_start" }],
+  "web_accessible_resources": [{ "resources": ["bridge.html"], "matches": ["https://web.arvio.tv/*"] }],
+  "browser_specific_settings": {
+    "gecko": { "id": "browser-helper@arvio.tv", "strict_min_version": "128.0", "data_collection_permissions": { "required": ["none"] } },
+    "gecko_android": { "strict_min_version": "128.0" }
+  }
+}

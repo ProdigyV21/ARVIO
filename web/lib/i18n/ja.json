@@ -15,5 +15,20 @@
   "Score alerts": "スコア通知",
   "League networks": "リーグのチャンネル",
   "Score update": "スコア更新",
-  "Full time": "試合終了"
+  "Full time": "試合終了",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. With the free ARVIO Browser Helper it plays right here, straight from your provider.": "このチャンネルは安全でない http:// アドレスから配信されており、ブラウザは安全なページ内で読み込みません。無料の ARVIO Browser Helper を使うと、プロバイダーから直接ここで再生できます。",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Play it in a separate window, or watch it in the ARVIO app or VLC.": "このチャンネルは安全でない http:// アドレスから配信されており、ブラウザは安全なページ内で読み込みません。別ウィンドウで再生するか、ARVIO アプリまたは VLC で視聴してください。",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Watch it in the ARVIO app or VLC.": "このチャンネルは安全でない http:// アドレスから配信されており、ブラウザは安全なページ内で読み込みません。ARVIO アプリまたは VLC で視聴してください。",
+  "This source doesn't let a web page open it. With the free ARVIO Browser Helper it plays right here, straight from its host.": "このソースはウェブページから開くことを許可していません。無料の ARVIO Browser Helper を使うと、配信元から直接ここで再生できます。",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "ここでは再生できませんでした。VLC または ARVIO アプリで開いてください。",
+  "Get the Browser Helper": "Browser Helper を入手",
+  "Play in a separate window": "別ウィンドウで再生",
+  "A small free extension for Chrome, Edge and similar browsers on a computer. It lets ARVIO open films and channels that a web page may not open by itself. The video goes straight from its source to your computer.": "パソコンの Chrome、Edge などのブラウザ向けの小さな無料拡張機能です。ウェブページだけでは開けない映画やチャンネルを ARVIO で開けるようにします。映像は配信元からパソコンへ直接届きます。",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper は有効です。映画やチャンネルで自動的に使われます。",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "このブラウザでは使えません。パソコンの Chrome または Edge で web.arvio.tv を開いてください。",
+  "Unpack the downloaded file.": "ダウンロードしたファイルを展開します。",
+  "Type {value0} in the address bar and turn on Developer mode there.": "アドレスバーに {value0} と入力し、そこでデベロッパーモードをオンにします。",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "「パッケージ化されていない拡張機能を読み込む」を選び、展開したフォルダを指定します。ARVIO は自動で再読み込みされます。",
+  "Back to ARVIO": "ARVIO に戻る",
+  "Browser Helper": "Browser Helper"
 }

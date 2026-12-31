@@ -81,8 +81,8 @@ export async function getResolverStreamsProgressive(
 }
 
 export function resolverMediaUrl(url: string, headers?: Record<string, string>) {
-  if (!config.resolverUrl) return null;
-  const endpoint = new URL(`${config.resolverUrl.replace(/\/+$/, "")}/media`);
+  if (!config.mediaRelayUrl) return null;
+  const endpoint = new URL(`${config.mediaRelayUrl.replace(/\/+$/, "")}/media`);
   endpoint.searchParams.set("url", url);
   if (headers && Object.keys(headers).length > 0) {
     endpoint.searchParams.set("h", btoa(JSON.stringify(headers)));
@@ -102,7 +102,7 @@ function withStreamTicket(endpoint: URL) {
 /** Relay only a selected source that explicitly requires browser-controlled headers. */
 export function declaredHeaderRelayUrl(url: string, headers?: Record<string, string>) {
   const entries = Object.entries(headers ?? {});
-  if (!config.resolverUrl || !entries.some(([name]) => /^(referer|origin|user-agent|cookie)$/i.test(name))) return null;
+  if (!config.mediaRelayUrl || !entries.some(([name]) => /^(referer|origin|user-agent|cookie)$/i.test(name))) return null;
   // Match the existing resolver's upstream header allowlist. Never silently
   // drop a provider's custom authentication header just to use the relay.
   if (entries.some(([name, value]) => !/^(user-agent|referer|origin|icy-metadata|x-forwarded-for|authorization|cookie)$/i.test(name)
@@ -130,8 +130,8 @@ export function resolverLaunchUrl(schemeUrl: string) {
 // browser (iOS Safari/Chrome preview files inline otherwise) hands the file to
 // its download manager with visible progress.
 export function resolverDownloadUrl(url: string, filename: string) {
-  if (!config.resolverUrl) return null;
-  const endpoint = new URL(`${config.resolverUrl.replace(/\/+$/, "")}/media`);
+  if (!config.mediaRelayUrl) return null;
+  const endpoint = new URL(`${config.mediaRelayUrl.replace(/\/+$/, "")}/media`);
   endpoint.searchParams.set("url", url);
   endpoint.searchParams.set("dl", "1");
   endpoint.searchParams.set("filename", filename);

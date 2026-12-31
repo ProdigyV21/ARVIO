@@ -8,6 +8,7 @@ import { probeDolbyVision, canExtractHdr10BaseLayer, extractHdr10BaseLayer, type
 import { RemuxBufferBudget } from "./remuxBufferBudget";
 import { dialogueDownmix } from "./dialogueDownmix";
 import { MkvSubtitleTap } from "./mkvSubtitles";
+import { asResponse, helperFetchOver } from "./helperFetch";
 import { createCutUnmarker, cutFirstInterval } from "./remuxPieces";
 
 const port = self as unknown as { postMessage: (message: RemuxEvent, transfer?: Transferable[]) => void; onmessage: ((event: MessageEvent<RemuxCommand>) => void) | null };
@@ -66,15 +67,30 @@ async function probeInput(command: Extract<RemuxCommand, { type: "probe" }>) {
   // this playback's later reads to the server the panel redirected to. A
   // target that stops answering is forgotten and the panel asked again.
   let redirected: string | undefined;
+  // The ARVIO Browser Helper reads what this page may not. A host that answers the
+  // page itself is never sent through it; one that refuses the first read always is.
+  const viaHelper = command.helper && helperFetchOver(command.helper);
+  let helped = !!viaHelper && !!command.onlyHelper;
+  const throughHelper = async (url: string, init: RequestInit) =>
+    asResponse(await viaHelper!(url, { headers: Object.fromEntries(new Headers(init.headers)), signal: init.signal }), url);
+  const hostFetch = async (url: string | URL | Request, init: RequestInit) => {
+    if (helped) return throughHelper(String(url), init);
+    try { return await fetch(url, init); } catch (error) {
+      if (!viaHelper || received || init.signal?.aborted || !(error instanceof TypeError)) throw error;
+      const response = await throughHelper(String(url), init);
+      helped = true;
+      return response;
+    }
+  };
   const open = async (url: string | URL | Request, init: RequestInit) => {
     const target = command.iptv && redirected && String(url) === command.url ? redirected : undefined;
     if (target) {
-      const reused = await fetch(target, init).catch((error) => { if (init.signal?.aborted) throw error; return null; });
+      const reused = await hostFetch(target, init).catch((error) => { if (init.signal?.aborted) throw error; return null; });
       if (reused && reused.status < 400) return reused;
       await reused?.body?.cancel().catch(() => undefined);
       if (redirected === target) redirected = undefined;
     }
-    const response = await fetch(url, init);
+    const response = await hostFetch(url, init);
     if (command.iptv && response.redirected && response.url && String(url) === command.url) redirected = response.url;
     return response;
   };
@@ -158,8 +174,14 @@ async function probeInput(command: Extract<RemuxCommand, { type: "probe" }>) {
       // The demuxer otherwise discards dvcC/dvvC and incorrectly labels profile 5
       // as ordinary HEVC. Probe only the chosen file, never every source in a list.
       const dolbyVisionUrl = redirected ?? command.url;
-      dolbyVision = await probeDolbyVision(dolbyVisionUrl, { headers: command.headers, trackId: video.id });
-      if (dolbyVision.status === "unknown" && dolbyVisionUrl !== command.url) dolbyVision = await probeDolbyVision(command.url, { headers: command.headers, trackId: video.id });
+      const ownLine = () => {
+        if (!helped || !command.helper) return {};
+        const { port1, port2 } = new MessageChannel();
+        command.helper.postMessage({ type: "connect" }, [port2]);
+        return { helper: port1 };
+      };
+      dolbyVision = await probeDolbyVision(dolbyVisionUrl, { headers: command.headers, trackId: video.id, ...ownLine() });
+      if (dolbyVision.status === "unknown" && dolbyVisionUrl !== command.url) dolbyVision = await probeDolbyVision(command.url, { headers: command.headers, trackId: video.id, ...ownLine() });
       if (dolbyVision.status === "present" && !canExtractHdr10BaseLayer(dolbyVision)) {
         videoReason = `Dolby Vision profile ${dolbyVision.config.profile} has no verified browser-safe HDR10 conversion. Choose a non-DV source or an external player.`;
       } else if (dolbyVision.status === "unknown" || (command.expectDolbyVision && dolbyVision.status === "absent")) {

@@ -67,10 +67,9 @@ test('a probe that already saw undecodable audio starts in the converting path',
 
 test('relay and browser lookups publish one merged list, all rows with subtitles', () => {
   const block = addons.slice(addons.indexOf('if (hasResolverConfig()) {'), addons.indexOf('return getBrowserStreamsProgressive(addons, item, season, episode, onUpdate);'));
-  assert.match(block, /dedupeStreams\(\[\.\.\.browserLatest, \.\.\.resolverLatest\]\)/);
+  assert.match(block, /dedupeStreams\(\[\.\.\.browserLatest, \.\.\.\[\.\.\.relayed\.values\(\)\]\.flat\(\)\]\)/);
   assert.match(block, /\.map\(\(stream\) => attachSubtitles\(stream, subtitles\)\)/);
   assert.match(block, /fetchSubtitlesForItem\(addons, item, season, episode\)/);
-  assert.match(block, /resolverLatest = all; publish\(batch\);/);
 });
 
 test('the player finds the list row by its original URL too', () => {

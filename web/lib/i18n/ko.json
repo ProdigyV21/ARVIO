@@ -13,5 +13,20 @@
   "Score alerts": "점수 알림",
   "League networks": "리그 채널",
   "Score update": "점수 업데이트",
-  "Full time": "경기 종료"
+  "Full time": "경기 종료",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. With the free ARVIO Browser Helper it plays right here, straight from your provider.": "이 채널은 안전하지 않은 http:// 주소에서 오며, 브라우저는 보안 페이지에서 이를 불러오지 않습니다. 무료 ARVIO Browser Helper를 쓰면 공급자에게서 바로 여기서 재생됩니다.",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Play it in a separate window, or watch it in the ARVIO app or VLC.": "이 채널은 안전하지 않은 http:// 주소에서 오며, 브라우저는 보안 페이지에서 이를 불러오지 않습니다. 별도 창에서 재생하거나 ARVIO 앱 또는 VLC에서 시청하세요.",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Watch it in the ARVIO app or VLC.": "이 채널은 안전하지 않은 http:// 주소에서 오며, 브라우저는 보안 페이지에서 이를 불러오지 않습니다. ARVIO 앱 또는 VLC에서 시청하세요.",
+  "This source doesn't let a web page open it. With the free ARVIO Browser Helper it plays right here, straight from its host.": "이 소스는 웹페이지에서 여는 것을 허용하지 않습니다. 무료 ARVIO Browser Helper를 쓰면 호스트에서 바로 여기서 재생됩니다.",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "여기서 재생할 수 없습니다. VLC 또는 ARVIO 앱에서 여세요.",
+  "Get the Browser Helper": "Browser Helper 받기",
+  "Play in a separate window": "별도 창에서 재생",
+  "A small free extension for Chrome, Edge and similar browsers on a computer. It lets ARVIO open films and channels that a web page may not open by itself. The video goes straight from its source to your computer.": "컴퓨터의 Chrome, Edge 및 비슷한 브라우저용 작은 무료 확장 프로그램입니다. 웹페이지가 스스로 열 수 없는 영화와 채널을 ARVIO가 열 수 있게 합니다. 영상은 소스에서 컴퓨터로 바로 전송됩니다.",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper가 켜져 있습니다. 영화와 채널이 자동으로 사용합니다.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "이 브라우저에서는 쓸 수 없습니다. 컴퓨터의 Chrome 또는 Edge에서 web.arvio.tv를 여세요.",
+  "Unpack the downloaded file.": "다운로드한 파일의 압축을 푸세요.",
+  "Type {value0} in the address bar and turn on Developer mode there.": "주소창에 {value0}을(를) 입력하고 개발자 모드를 켜세요.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "‘압축해제된 확장 프로그램을 로드합니다’를 누르고 압축을 푼 폴더를 선택하세요. ARVIO가 자동으로 새로고침됩니다.",
+  "Back to ARVIO": "ARVIO로 돌아가기",
+  "Browser Helper": "Browser Helper"
 }

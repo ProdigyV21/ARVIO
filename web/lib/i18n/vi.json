@@ -13,5 +13,14 @@
   "Score alerts": "Thông báo tỷ số",
   "League networks": "Kênh của giải",
   "Score update": "Cập nhật tỷ số",
-  "Full time": "Kết thúc"
+  "Full time": "Kết thúc",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "Không thể phát ở đây. Hãy mở trong VLC hoặc ứng dụng ARVIO.",
+  "Get the Browser Helper": "Tải Browser Helper",
+  "Play in a separate window": "Phát trong cửa sổ riêng",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper đang bật. Phim và kênh tự động dùng nó.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "Trình duyệt này không dùng được. Hãy mở web.arvio.tv bằng Chrome hoặc Edge trên máy tính.",
+  "Unpack the downloaded file.": "Giải nén tệp đã tải xuống.",
+  "Type {value0} in the address bar and turn on Developer mode there.": "Nhập {value0} vào thanh địa chỉ và bật Chế độ dành cho nhà phát triển tại đó.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "Chọn “Load unpacked” rồi chọn thư mục đã giải nén. Sau đó ARVIO sẽ tự tải lại.",
+  "Back to ARVIO": "Quay lại ARVIO"
 }

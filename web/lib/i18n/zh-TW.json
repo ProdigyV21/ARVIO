@@ -111,5 +111,20 @@
   "Calendar": "行事曆",
   "{value0} ratings on Trakt": "Trakt 上有 {value0} 個評分",
   "Translated from {value0}": "譯自{value0}",
-  "Appearance": "外觀"
+  "Appearance": "外觀",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. With the free ARVIO Browser Helper it plays right here, straight from your provider.": "此頻道來自不安全的 http:// 位址，瀏覽器不會在安全頁面中載入。使用免費的 ARVIO Browser Helper，即可直接從供應商在這裡播放。",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Play it in a separate window, or watch it in the ARVIO app or VLC.": "此頻道來自不安全的 http:// 位址，瀏覽器不會在安全頁面中載入。請在獨立視窗中播放，或在 ARVIO 應用程式或 VLC 中觀看。",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Watch it in the ARVIO app or VLC.": "此頻道來自不安全的 http:// 位址，瀏覽器不會在安全頁面中載入。請在 ARVIO 應用程式或 VLC 中觀看。",
+  "This source doesn't let a web page open it. With the free ARVIO Browser Helper it plays right here, straight from its host.": "此來源不允許網頁開啟。使用免費的 ARVIO Browser Helper，即可直接從其伺服器在這裡播放。",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "無法在這裡播放。請在 VLC 或 ARVIO 應用程式中開啟。",
+  "Get the Browser Helper": "取得 Browser Helper",
+  "Play in a separate window": "在獨立視窗中播放",
+  "A small free extension for Chrome, Edge and similar browsers on a computer. It lets ARVIO open films and channels that a web page may not open by itself. The video goes straight from its source to your computer.": "適用於電腦上 Chrome、Edge 及類似瀏覽器的小型免費擴充功能。它讓 ARVIO 能開啟網頁本身無法開啟的影片和頻道。影片直接從來源傳到你的電腦。",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper 已啟用，影片和頻道會自動使用它。",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "此瀏覽器無法使用。請在電腦上用 Chrome 或 Edge 開啟 web.arvio.tv。",
+  "Unpack the downloaded file.": "解壓縮下載的檔案。",
+  "Type {value0} in the address bar and turn on Developer mode there.": "在網址列輸入 {value0}，並在那裡開啟開發人員模式。",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "選擇「載入未封裝項目」，然後選取解壓縮後的資料夾。ARVIO 會自動重新載入。",
+  "Back to ARVIO": "返回 ARVIO",
+  "Browser Helper": "Browser Helper"
 }

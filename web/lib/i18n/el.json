@@ -14,5 +14,14 @@
   "Score alerts": "Ειδοποιήσεις σκορ",
   "League networks": "Κανάλια πρωταθλήματος",
   "Score update": "Ενημέρωση σκορ",
-  "Full time": "Τελικό"
+  "Full time": "Τελικό",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "Δεν ήταν δυνατή η αναπαραγωγή εδώ. Άνοιξέ το στο VLC ή στην εφαρμογή ARVIO.",
+  "Get the Browser Helper": "Απόκτησε το Browser Helper",
+  "Play in a separate window": "Αναπαραγωγή σε ξεχωριστό παράθυρο",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Το Browser Helper είναι ενεργό. Οι ταινίες και τα κανάλια το χρησιμοποιούν αυτόματα.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "Αυτό το πρόγραμμα περιήγησης δεν μπορεί να το χρησιμοποιήσει. Άνοιξε το web.arvio.tv στο Chrome ή στο Edge σε υπολογιστή.",
+  "Unpack the downloaded file.": "Αποσυμπίεσε το αρχείο που κατέβασες.",
+  "Type {value0} in the address bar and turn on Developer mode there.": "Πληκτρολόγησε {value0} στη γραμμή διευθύνσεων και ενεργοποίησε εκεί τη λειτουργία προγραμματιστή.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "Επίλεξε «Load unpacked» και διάλεξε τον αποσυμπιεσμένο φάκελο. Μετά το ARVIO ανανεώνεται μόνο του.",
+  "Back to ARVIO": "Πίσω στο ARVIO"
 }

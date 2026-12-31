@@ -83,7 +83,7 @@ test('IPTV movies and episodes retain the catalogue player identity through brow
       streamTransport: () => 'file', streamContainer: () => 'mp4' },
     './homeServerPlayback': {},
     './playerRecovery': load('lib/playerRecovery.ts'),
-    './resolver': load('lib/resolver.ts', { './config': { config: { resolverUrl: 'https://relay.example' } } })
+    './resolver': load('lib/resolver.ts', { './config': { config: { resolverUrl: 'https://relay.example', mediaRelayUrl: 'https://relay.example' } } })
   });
   for (const ua of [undefined, 'Configured player']) {
     const playlists = [{ enabled: true, m3uUrl: 'https://provider.example/get.php' }];

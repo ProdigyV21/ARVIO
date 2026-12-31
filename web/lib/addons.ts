@@ -359,38 +359,41 @@ async function collectStreams(
     return getBrowserStreamsProgressive(owners, item, season, episode, onUpdate, native.ids, native.requestType);
   }
   if (hasResolverConfig()) {
-    // Two lookups run side by side (this browser and the relay). Each progress
-    // update publishes BOTH lists merged — publishing one path's list alone
-    // replaced the other's rows on screen — and every row, the relay's
-    // included, gets the title's addon subtitles (the relay returns none).
+    // This browser asks the addons itself. The relay is asked only for an addon
+    // that refuses browsers or did not answer this one, the moment that shows.
+    // Each progress update publishes BOTH lists merged — publishing one path's
+    // list alone replaced the other's rows on screen — and every row, the
+    // relay's included, gets the title's addon subtitles (the relay returns none).
     let browserLatest: StreamSource[] = [];
-    let resolverLatest: StreamSource[] = [];
+    const relayed = new Map<string, StreamSource[]>();
+    const relayTasks = new Map<string, Promise<unknown>>();
     let subtitles: SubtitleTrack[] = [];
-    const combine = () => sortStreams(dedupeStreams([...browserLatest, ...resolverLatest])
+    const combine = () => sortStreams(dedupeStreams([...browserLatest, ...[...relayed.values()].flat()])
       .filter((stream) => !isInformationalAddonStream(stream) && (stream.url || stream.infoHash || stream.description || stream.source)))
       .map((stream) => attachSubtitles(stream, subtitles));
     const publish = (batch: StreamSource[]) => update?.(combine(), batch.map((stream) => attachSubtitles(stream, subtitles)));
     const subtitleTask = fetchSubtitlesForItem(addons, item, season, episode).then((found) => {
       subtitles = found;
-      if (found.length && (browserLatest.length || resolverLatest.length)) publish([]);
+      if (found.length && (browserLatest.length || relayed.size)) publish([]);
       return found;
     });
-    const browserPromise = getBrowserStreamsProgressive(addons, item, season, episode, (all, batch) => { browserLatest = all; publish(batch); }, undefined, undefined, subtitleTask)
+    const askRelay = (addon: InstalledAddon) => {
+      const key = manifestUrlFor(addon);
+      if (relayTasks.has(key)) return;
+      relayTasks.set(key, getResolverStreamsProgressive([addon], item, season, episode, (all, batch) => { relayed.set(key, all); publish(batch); })
+        .then((all) => { if (all.length) relayed.set(key, all); })
+        .catch((error) => console.warn("ARVIO resolver unavailable, using browser addon lookup.", error)));
+    };
+    const browserPromise = getBrowserStreamsProgressive(addons, item, season, episode, (all, batch) => { browserLatest = all; publish(batch); }, undefined, undefined, subtitleTask, askRelay)
       .catch((error) => {
         console.warn("ARVIO browser addon lookup failed.", error);
         return [] as StreamSource[];
       });
-    const resolverPromise = getResolverStreamsProgressive(addons, item, season, episode, (all, batch) => { resolverLatest = all; publish(batch); })
-      .catch((error) => {
-        console.warn("ARVIO resolver unavailable, using browser addon lookup.", error);
-        return [] as StreamSource[];
-      });
-    const [browserResolved, resolved] = await Promise.all([browserPromise, resolverPromise]);
-    browserLatest = browserResolved;
-    resolverLatest = resolved;
+    browserLatest = await browserPromise;
+    await Promise.all(relayTasks.values());
     await subtitleTask;
     const merged = combine();
-    if (merged.length) onUpdate?.(merged, browserResolved);
+    if (merged.length) onUpdate?.(merged, browserLatest);
     return merged;
   }
 
@@ -408,7 +411,9 @@ async function getBrowserStreamsProgressive(
   nativeType?: string,
   // Subtitles already being fetched for this title by the caller (shared, so
   // they are requested once).
-  subtitleTask?: Promise<SubtitleTrack[]>
+  subtitleTask?: Promise<SubtitleTrack[]>,
+  /** This addon did not answer the browser itself. */
+  onUnreachable?: (addon: InstalledAddon) => void
 ) {
   const type = item.mediaType === "tv" ? "series" : "movie";
   const ids = nativeIds ?? streamIds(item, season, episode);
@@ -436,7 +441,7 @@ async function getBrowserStreamsProgressive(
     .catch(() => [] as SubtitleTrack[]);
 
   await Promise.all(enabled.map(async (addon) => {
-    const batch = await queryAddonStreams(addon, type, ids, nativeType);
+    const batch = await queryAddonStreams(addon, type, ids, nativeType, onUnreachable && (() => onUnreachable(addon)));
     if (!batch.length) return;
     const withSubtitles = batch.map((stream) => attachSubtitles(stream, sharedSubtitles));
     aggregate = sortStreams(dedupeStreams([...aggregate, ...withSubtitles])
@@ -448,14 +453,14 @@ async function getBrowserStreamsProgressive(
   return aggregate;
 }
 
-async function queryAddonStreams(addon: InstalledAddon, type: "movie" | "series", ids: string[], preferredType?: string) {
+async function queryAddonStreams(addon: InstalledAddon, type: "movie" | "series", ids: string[], preferredType?: string, onUnreachable?: () => void) {
   const { base, query } = addonBaseUrl(manifestUrlFor(addon));
   for (const id of ids) {
     if (!addonSupportsId(addon, id)) continue;
     for (const requestType of streamRequestTypes(addon, type, preferredType)) {
       const url = `${base}/stream/${encodeURIComponent(requestType)}/${encodeURIComponent(id)}.json${query ? `?${query}` : ""}`;
       try {
-        const payload = await addonJsonRequest<{ streams?: RawStream[] }>(url);
+        const payload = await addonJsonRequest<{ streams?: RawStream[] }>(url, onUnreachable);
         const streams = (payload.streams ?? []).map((stream) => normalizeStream(stream, addon))
           .filter(stream => !isInformationalAddonStream(stream));
         if (streams.length > 0) return streams;
@@ -527,10 +532,14 @@ async function queryAddonSubtitles(addon: InstalledAddon, type: "movie" | "serie
   return [] as SubtitleTrack[];
 }
 
-async function addonJsonRequest<T>(url: string) {
+async function addonJsonRequest<T>(url: string, onUnreachable?: () => void) {
   try {
     return await jsonRequest<T>(url);
-  } catch {
+  } catch (error) {
+    // No answer at all (CORS, http://, too slow), or one that depends on who asks. A plain
+    // "not found" is the addon's own answer and is the same for everyone.
+    const status = (error as { status?: number } | null)?.status;
+    if (typeof status !== "number" || status === 401 || status === 403 || status === 429 || status >= 500) onUnreachable?.();
     return jsonRequest<T>(proxiedUrl(url));
   }
 }
