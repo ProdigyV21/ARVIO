@@ -6,7 +6,10 @@ routes = [
   # TMDB metadata edge cache: keeps the app's startup burst off Netlify (its
   # per-IP abuse limiter flagged a household IP once — white screens). Misses
   # are fetched from arvio-web.netlify.app via Cloudflare egress.
-  { pattern = "web.arvio.tv/api/tmdb/*", zone_name = "arvio.tv" }
+  { pattern = "web.arvio.tv/api/tmdb/*", zone_name = "arvio.tv" },
+  # The player page for http:// video (src/playPage.ts). It must stay reachable
+  # without https: no "Always Use HTTPS" and no HSTS with includeSubDomains.
+  { pattern = "play.arvio.tv", custom_domain = true }
 ]
 
 [vars]
@@ -14,7 +17,10 @@ ALLOWED_ORIGINS = "https://web.arvio.tv,http://localhost:3000,http://localhost:3
 SOURCE_CACHE_TTL_SECONDS = "180"
 ADDON_TIMEOUT_MS = "15000"
 ADDON_EXTENDED_TIMEOUT_MS = "35000"
-# Premium-only relay: /media serves only valid ARVIO Premium stream tickets.
+# ARVIO passes no video on: /media answers 410. Take this line out to use the relay on
+# your own Worker (and set NEXT_PUBLIC_ARVIO_MEDIA_RELAY=true for the web app).
+MEDIA_RELAY = "off"
+# With the relay on: /media serves only valid ARVIO Premium stream tickets.
 STREAM_TICKET_MODE = "required"
 # AI subtitles for Premium: subtitle lines per account per month (about 30
 # hours of films and series; the app shows it in hours). Needs the

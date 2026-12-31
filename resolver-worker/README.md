@@ -80,9 +80,15 @@ NEXT_PUBLIC_ARVIO_RESOLVER_URL=http://localhost:8787
 
 The web app falls back to direct browser addon lookups if the resolver is not configured or unavailable.
 
+## Video
+
+ARVIO's own Worker passes no video on (`MEDIA_RELAY = "off"`): films and channels go straight from their host to the browser, with the [ARVIO Browser Helper](../browser-extension/README.md) where a web page can't reach them. `play.arvio.tv` is a small page without https with one player on it, for `http://` streams in a browser without the helper. It never sees the address it plays.
+
+On your own Worker you can keep the relay: leave `MEDIA_RELAY` out, take out the `play.arvio.tv` route, and build the web app with `NEXT_PUBLIC_ARVIO_MEDIA_RELAY=true`.
+
 ## Premium-only media relay (optional)
 
-`/media` relays video for ARVIO Web. To serve it only to ARVIO Premium members, give the Worker the same secret as the auth site's `STREAM_TICKET_SECRET` (32+ random characters):
+With the relay on, `/media` passes video on for ARVIO Web. To serve it only to ARVIO Premium members, give the Worker the same secret as the auth site's `STREAM_TICKET_SECRET` (32+ random characters):
 
 ```bash
 npx wrangler secret put STREAM_TICKET_SECRET

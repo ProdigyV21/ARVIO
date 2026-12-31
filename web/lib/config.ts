@@ -19,6 +19,12 @@ export const config = {
   // Next can evaluate client modules before beforeInteractive scripts execute.
   // Read bootstrap values when used, never freeze an empty module-load snapshot.
   get resolverUrl() { return browserSelfhostRuntimeConfig()?.resolverUrl ?? envValue(process.env.NEXT_PUBLIC_ARVIO_RESOLVER_URL, ""); },
+  /**
+   * Whether film and channel video may go through a relay. Never on web.arvio.tv: video
+   * comes straight from its source, with the ARVIO Browser Helper where a page cannot
+   * reach it. An independent install that runs its own relay may use that one.
+   */
+  get mediaRelayUrl() { return browserSelfhostRuntimeConfig()?.resolverUrl ?? (process.env.NEXT_PUBLIC_ARVIO_MEDIA_RELAY === "true" ? this.resolverUrl : ""); },
   get traktClientId() { return browserSelfhostRuntimeConfig()?.traktClientId ?? process.env.NEXT_PUBLIC_TRAKT_CLIENT_ID ?? ""; },
   // OAuth secrets belong only on the server, never in the browser bundle.
   traktClientSecret: "",

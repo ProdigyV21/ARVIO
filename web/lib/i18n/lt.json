@@ -13,5 +13,14 @@
   "Score alerts": "Rezultato pranešimai",
   "League networks": "Lygos kanalai",
   "Score update": "Rezultato pasikeitimas",
-  "Full time": "Galutinis rezultatas"
+  "Full time": "Galutinis rezultatas",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "Čia to paleisti nepavyko. Atidarykite VLC arba ARVIO programėlėje.",
+  "Get the Browser Helper": "Gauti Browser Helper",
+  "Play in a separate window": "Leisti atskirame lange",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper įjungtas. Filmai ir kanalai jį naudoja patys.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "Ši naršyklė negali jo naudoti. Atidarykite web.arvio.tv kompiuteryje su Chrome arba Edge.",
+  "Unpack the downloaded file.": "Išskleiskite atsisiųstą failą.",
+  "Type {value0} in the address bar and turn on Developer mode there.": "Adreso juostoje įveskite {value0} ir ten įjunkite kūrėjo režimą.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "Pasirinkite „Load unpacked“ ir nurodykite išskleistą aplanką. Tada ARVIO persikraus pati.",
+  "Back to ARVIO": "Atgal į ARVIO"
 }

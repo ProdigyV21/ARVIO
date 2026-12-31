@@ -1,8 +1,12 @@
 // Part of the player overlay (see components/player/PlayerOverlay.tsx).
-import { Play, ArrowLeft, X, Loader2, TriangleAlert, RotateCw, Folder, ExternalLink, RotateCcw } from "lucide-react";
+import { Play, ArrowLeft, X, Loader2, TriangleAlert, RotateCw, Folder, ExternalLink, RotateCcw, Puzzle } from "lucide-react";
 import { canProviderTranscode } from "@/lib/streamCompatibility";
 import { MediaCard } from "@/components/media/MediaCard";
 import { isAndroid, type ExternalPlayerOption } from "@/lib/externalPlayers";
+import { HELPER_PAGE, helperInstalled, helperSupported } from "@/lib/browserHelper";
+import { separateWindowUrl } from "@/lib/separateWindow";
+import { getMediaCapabilities } from "@/lib/capabilities";
+import { xtreamTwinUrl } from "@/lib/liveTvPlayback";
 import { arvioAppLink } from "@/lib/appLink";
 import type { MediaItem, StreamSource } from "@/lib/types";
 import type { LiveFailure } from "@/lib/liveTvPlayback";
@@ -25,6 +29,11 @@ export function PlayerStatusLayers({ booted, bootLogo, bootStatus, bufferAheadSe
   const appLink = !liveTv && item && isAndroid()
     ? arvioAppLink(item, item.seasonNumber != null && item.episodeNumber != null ? { season: item.seasonNumber, episode: item.episodeNumber } : null)
     : null;
+  // What a web page may not open: the helper does, or a window without https.
+  const blockedHere = error && !helperInstalled() && (liveTv ? /^(insecure|insecure-media|network)$/.test(liveFailure?.kind ?? "") : !!stream.helperWanted);
+  const offerHelper = blockedHere && helperSupported();
+  const windowUrl = blockedHere && stream.url ? separateWindowUrl([stream.url, (liveTv && xtreamTwinUrl(stream.url)) || ""], title,
+    translateUi("This could not be played here. Open it in VLC or the ARVIO app."), getMediaCapabilities().nativeHls) : null;
   return (<>
       {playBlocked && !error && <div className="player-start-prompt">
         <button type="button" className="player-error-external" onClick={togglePlay}>
@@ -76,9 +85,14 @@ export function PlayerStatusLayers({ booted, bootLogo, bootStatus, bufferAheadSe
             <p>{liveFailure ? translateUi(liveFailure.title) : liveTv ? translateUi("This channel could not be played right now.") : translateUi("This source could not be played in the browser.")}</p>
             <span>
               {liveFailure ? translateUi(liveFailure.message, failureValues)
+                : offerHelper ? translateUi("This source doesn't let a web page open it. With the free ARVIO Browser Helper it plays right here, straight from its host.")
                 : translateUi(errorDetail) || translateUi("The source could not be opened. Its network access, browser permissions or media format may be unsupported. Try another source or an external player.")}
             </span>
             <div className="player-error-actions">
+              {offerHelper && <a className="player-error-external" href={HELPER_PAGE} target="_blank" rel="noopener">
+                <Puzzle size={15} /> {translateUi("Get the Browser Helper")}</a>}
+              {windowUrl && <a className="player-error-external" href={windowUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink size={15} /> {translateUi("Play in a separate window")}</a>}
               <button type="button" className="player-error-external" onClick={retryPlayback}>
                 <RotateCw size={15} /> {translateUi("Retry")}</button>
               {!liveTv && <button type="button" className="player-error-external" onClick={() => openPanel("sources")}>

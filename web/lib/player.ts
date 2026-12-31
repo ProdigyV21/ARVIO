@@ -1,7 +1,7 @@
 import { mediaSourceConstructor } from "./capabilities";
 import { classifyMediaError } from "./playerRecovery";
 import { mediaInfoFromMime } from "./liveTvPlayback";
-import type { LoadPolicy } from "hls.js";
+import type { HlsConfig, LoadPolicy } from "hls.js";
 
 export type PlaybackTransport = "file" | "hls" | "dash" | "mpegts";
 
@@ -54,6 +54,8 @@ export type PlaybackOptions = {
   transport?: PlaybackTransport;
   /** Browser-permitted headers for adaptive/TS requests; native src cannot set headers. */
   requestHeaders?: Record<string, string>;
+  /** Load everything through the ARVIO Browser Helper, with these headers (any name). Only for hls.js and mpegts.js. */
+  helper?: Record<string, string>;
   live?: boolean;
   /** HLS only: "native" uses the browser's own player, "mse" uses hls.js. Default: the platform's preference. */
   hlsEngine?: "native" | "mse";
@@ -268,9 +270,10 @@ export function attachPlayback(video: HTMLVideoElement, url: string, options: Pl
     const nativeHls = !!video.canPlayType("application/vnd.apple.mpegurl");
     if (transport === "hls") {
       const engine = options.hlsEngine;
-      if (nativeHls && !hasHeaders && engine !== "mse" && (engine === "native" || !mse || preferNativeHls())) { native(); return; }
+      if (nativeHls && !hasHeaders && !options.helper && engine !== "mse" && (engine === "native" || !mse || preferNativeHls())) { native(); return; }
       if (!mse) { unsupported(); return; }
-      void import("hls.js").then(({ default: Hls }) => {
+      const { helper } = options;
+      void Promise.all([import("hls.js"), helper ? import("./helperLoaders") : null]).then(([{ default: Hls }, loaders]) => {
         if (!active()) return;
         if (!Hls.isSupported()) { if (nativeHls && !hasHeaders) native(); else unsupported(); return; }
         prepareMse();
@@ -281,6 +284,7 @@ export function attachPlayback(video: HTMLVideoElement, url: string, options: Pl
           maxBufferSize: (lowMemory ? 20 : 40) * 1024 * 1024,
           manifestLoadPolicy: hlsLoadPolicy(), playlistLoadPolicy: hlsLoadPolicy(),
           fragLoadPolicy: hlsLoadPolicy(), keyLoadPolicy: hlsLoadPolicy(),
+          ...(helper && loaders ? { loader: loaders.hlsHelperLoader(helper) as unknown as HlsConfig["loader"] } : {}),
           xhrSetup: (xhr) => { for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value); }
         });
         cleanup.push(() => instance.destroy());
@@ -495,13 +499,15 @@ export function attachPlayback(video: HTMLVideoElement, url: string, options: Pl
     }
 
     if (!mse) { if (video.canPlayType("video/mp2t")) native(); else unsupported(); return; }
-    void import("mpegts.js").then(({ default: mpegts }) => {
+    const { helper } = options;
+    void Promise.all([import("mpegts.js"), helper ? import("./helperLoaders") : null]).then(([{ default: mpegts }, loaders]) => {
       if (!active()) return;
       if (!mpegts.isSupported()) { if (video.canPlayType("video/mp2t")) native(); else unsupported(); return; }
       prepareMse();
       const instance = mpegts.createPlayer({ type: "mpegts", isLive: live, url }, {
         // Keep a rolling live buffer even when paused; VOD must never chase the live edge.
-        enableWorker: true, headers, liveBufferLatencyChasing: live, liveBufferLatencyChasingOnPaused: live,
+        // A loader of our own cannot be handed to the library's worker.
+        enableWorker: !helper, ...(helper && loaders ? { customLoader: loaders.mpegtsHelperLoader(mpegts, helper) } : {}), headers, liveBufferLatencyChasing: live, liveBufferLatencyChasingOnPaused: live,
         liveBufferLatencyMaxLatency: 5, liveBufferLatencyMinRemain: 1,
         enableStashBuffer: !live, stashInitialSize: 128 * 1024,
         lazyLoad: !live, lazyLoadMaxDuration: lowMemory ? 20 : 40, lazyLoadRecoverDuration: 5,

@@ -1,4 +1,5 @@
 import { mediaSourceConstructor } from "./capabilities";
+import { helperPort, onlyHelperCanFetch } from "./browserHelper";
 import type { RemuxCommand, RemuxEvent, RemuxProbe } from "./remuxProtocol";
 import type { MkvSubtitleCue, MkvSubtitleTrack } from "./mkvSubtitles";
 export type { RemuxAudioTrack, RemuxProbe } from "./remuxProtocol";
@@ -172,7 +173,10 @@ async function prepareRemux(
         if (data.type === "probe") finish(data.probe);
         if (data.type === "error") finish(undefined, data.message);
       };
-      send({ type: "probe", url, headers: requestHeaders, audioCodecs, language: preferredAudioLang, expectDolbyVision: options.expectDolbyVision, iptv: options.iptv, surround: surroundOutput() });
+      const helper = helperPort() ?? undefined;
+      const command: RemuxCommand = { type: "probe", url, headers: requestHeaders, audioCodecs, language: preferredAudioLang, expectDolbyVision: options.expectDolbyVision, iptv: options.iptv, surround: surroundOutput(),
+        ...(helper ? { helper, onlyHelper: onlyHelperCanFetch(url, requestHeaders, window.location.protocol) } : {}) };
+      if (!destroyed) worker.postMessage(command, helper ? [helper] : []);
     });
     probe.videoPlayable = probe.videoPlayable && !!probe.videoCodec && Mse.isTypeSupported(`video/mp4; codecs="${probe.videoCodec}"`);
     if (!probe.videoPlayable && !probe.videoReason) probe.videoReason = `This browser cannot decode the selected video track (${probe.videoCodec ?? "unknown codec"}).`;

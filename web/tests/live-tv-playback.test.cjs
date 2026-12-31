@@ -94,14 +94,13 @@ test('providers that need a player User-Agent or Referer are relayed first; the 
   assert.equal(plan.attempts[0].headers, undefined);
 });
 
-test('without a relay: Safari may still load http:// natively (Safari 17), everywhere else it is blocked up front', () => {
+test('without a relay: Safari may still load http:// natively (Safari 17), elsewhere the attempt fails at once unless the viewer allowed it', () => {
   const none = {};
   const safari = live.planLiveAttempts({ url: 'http://p.example/live/u/p/1.m3u8' }, SAFARI_MAC, none);
-  assert.deepEqual(summary(safari), ['direct:hls/native:original']);
+  assert.deepEqual(summary(safari).slice(0, 1), ['direct:hls/native:original']);
   assert.equal(safari.attempts[0].startupMs, 6000);
   const chrome = live.planLiveAttempts({ url: 'http://p.example/live/u/p/1.m3u8' }, CHROME, none);
-  assert.equal(chrome.attempts.length, 0);
-  assert.equal(chrome.blocked, 'insecure');
+  assert.deepEqual(summary(chrome), ['direct:hls/mse:original', 'direct:mpegts:twin']);
   // An http page (self-hosted on a LAN) and localhost are not mixed content.
   assert.equal(live.planLiveAttempts({ url: 'http://p.example/live/u/p/1.m3u8' }, { ...CHROME, pageProtocol: 'http:' }, none).attempts[0].route, 'direct');
   assert.equal(live.planLiveAttempts({ url: 'http://127.0.0.1:8080/x.m3u8' }, CHROME, none).attempts[0].route, 'direct');
@@ -276,7 +275,7 @@ function liveHarness({ url, headers, refresh, env = CHROME, ticket = 'v1.ticket'
   const handles = [];
   const globals = {
     stream, settings: {}, videoRef: { current: video }, resumeAtRef: { current: 0 }, transportRef: { current: null }, liveTv: true, playbackRate: 1,
-    config: { allowNetlifyMediaProxy: false, resolverUrl: 'https://relay.example', paywallEnabled: paywall },
+    config: { allowNetlifyMediaProxy: false, resolverUrl: 'https://relay.example', mediaRelayUrl: 'https://relay.example', paywallEnabled: paywall },
     setError: (value) => state.errors.push(value), setErrorDetail: noop, setBuffering: noop, setShowControls: noop, setPlayBlocked: noop,
     setRemuxTracks: noop, setRemuxAudioIndex: noop, setTransportTracks: noop, setBootStatus: noop, setLiveFailure: (value) => { state.liveFailure = value; },
     lastSavedRef: { current: 0 }, remuxAudioIndexRef: { current: -1 }, failureDiagnosticRef: { current: {} }, autoSourceHopsRef: { current: 0 }, sourceListRef: { current: [] },
@@ -288,6 +287,7 @@ function liveHarness({ url, headers, refresh, env = CHROME, ticket = 'v1.ticket'
     classifyMediaError: load('lib/playerRecovery.ts').classifyMediaError, playbackFailureKind: load('lib/playerRecovery.ts').playbackFailureKind,
     xtreamHlsVariant: () => null, isLikelyHlsUrl: () => false, needsBrowserHeaderRelay: () => false,
     liveTvProxyHeaders: () => ({ 'User-Agent': 'VLC/3.0.20 LibVLC/3.0.20' }),
+    helperInstalled: () => false, helperSupported: () => true, separateWindowUrl: () => null, onlyHelperCanFetch: () => false, xtreamTwinUrl: live.xtreamTwinUrl,
     resolverMediaUrl: (target) => `https://relay.example/media?url=${encodeURIComponent(target)}`,
     workerManifestUrl: (target) => `https://app.example/api/proxy?rewrite=worker&url=${encodeURIComponent(target)}`,
     directManifestUrl: (target) => `https://app.example/api/proxy?rewrite=direct&url=${encodeURIComponent(target)}`,
