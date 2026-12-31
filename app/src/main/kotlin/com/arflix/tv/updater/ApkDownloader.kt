@@ -4,6 +4,9 @@ import android.content.Context
 import com.arflix.tv.R
 import com.arflix.tv.util.appString
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -48,6 +51,8 @@ class ApkDownloader @Inject constructor(
                             if (read <= 0) break
                             output.write(buffer, 0, read)
                             downloaded += read
+                            // The blocking read cannot be interrupted, so a cancel is noticed here.
+                            coroutineContext.ensureActive()
                             onProgress(downloaded, total)
                         }
                         output.flush()
@@ -56,6 +61,12 @@ class ApkDownloader @Inject constructor(
             }
 
             destinationFile
+        }.onFailure {
+            // A cancelled download is not a failed one, and its half-written file is of no use.
+            if (it is CancellationException) {
+                destinationFile.delete()
+                throw it
+            }
         }
     }
 }

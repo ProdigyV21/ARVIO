@@ -16,6 +16,7 @@ import dalvik.system.DexClassLoader
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.arflix.tv.core.plugin.httpsOnly
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -175,6 +176,7 @@ class ExternalExtensionLoader @Inject constructor(
         .connectTimeout(60, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .followRedirects(true)
+        .httpsOnly()
         .build()
 
     /** Cache of loaded MainAPI instances by scraper ID */

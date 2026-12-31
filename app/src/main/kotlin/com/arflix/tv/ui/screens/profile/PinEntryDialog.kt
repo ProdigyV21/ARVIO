@@ -175,6 +175,12 @@ fun PinEntryDialog(
         fail(wrongMessage)
     }
 
+    // Four wrong digits are counted after a short wait (below). Typing on or erasing ends that wait,
+    // so the try is counted here: otherwise typing without a pause tried PIN after PIN for free.
+    fun countUnfinishedTry() {
+        if (!isSetup && storedPin != null && !rejected && digits.length == PIN_LENGTH) attempts.check(digits, storedPin)
+    }
+
     fun typeDigit(digit: Char) {
         if (wait > 0) return
         error = ""
@@ -188,7 +194,8 @@ fun PinEntryDialog(
                     onPinConfirmed(next)
                 } else {
                     // Not an older PIN, so this is the first digit of another try.
-                    digits = digit.toString()
+                    countUnfinishedTry()
+                    digits = if (attempts.secondsLeft() > 0) "" else digit.toString()
                     rejected = false
                 }
             }
@@ -198,6 +205,7 @@ fun PinEntryDialog(
 
     fun erase() {
         error = ""
+        countUnfinishedTry()
         digits = if (rejected) "" else digits.dropLast(1)
         rejected = false
     }

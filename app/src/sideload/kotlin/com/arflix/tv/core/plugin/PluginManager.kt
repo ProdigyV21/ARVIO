@@ -80,6 +80,7 @@ class PluginManager @Inject constructor(
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
+        .httpsOnly()
         .build()
 
     private fun sha256Hex(text: String): String {
