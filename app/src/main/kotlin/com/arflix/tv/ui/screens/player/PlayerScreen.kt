@@ -446,12 +446,13 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     // since the Chromecast default receiver fetches the URL directly without those headers.
     val streamNeedsHeaders = uiState.selectedStream
         ?.behaviorHints?.proxyHeaders?.request?.isNotEmpty() == true
+    var showCastChooser by remember { mutableStateOf(false) }
     // A TV with ARVIO plays the title itself, so it only needs to be one other devices can look up.
-    val arvioTvs = remember(context) {
+    // Read again for every chooser: the remote, where TVs are paired, leads back here.
+    val arvioTvs = remember(context, showCastChooser) {
         if (args.isLiveStream || args.mediaId <= 0) emptyList() else com.arflix.tv.remote.RemoteTvs(context).paired()
     }
     val showCastButton = castAvailable && !streamNeedsHeaders || arvioTvs.isNotEmpty()
-    var showCastChooser by remember { mutableStateOf(false) }
     val playbackActivityManager = remember(context) {
         context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
     }

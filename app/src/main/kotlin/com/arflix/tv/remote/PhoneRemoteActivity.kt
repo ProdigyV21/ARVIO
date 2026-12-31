@@ -77,7 +77,8 @@ class PhoneRemoteActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         // The app's theme is made for a TV and hides the status bar.
         window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-        current = intent.tv() ?: if (savedInstanceState == null) tvs.paired().firstOrNull() else null
+        current = if (savedInstanceState == null) intent.tv() ?: tvs.paired().firstOrNull()
+        else savedInstanceState.getBundle("tv")?.let { Intent().putExtras(it).tv() }
         setContent {
             ArflixTvTheme {
                 when (val tv = current) {
@@ -89,6 +90,12 @@ class PhoneRemoteActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Android builds the screen anew when, say, dark mode switches on. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        current?.let { outState.putBundle("tv", Intent().putTv(it).extras) }
     }
 
     override fun onNewIntent(intent: Intent) {
