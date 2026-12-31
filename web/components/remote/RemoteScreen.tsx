@@ -10,7 +10,7 @@ import { HttpError } from "@/lib/http";
 import { LanguageProvider, useTranslation } from "@/lib/i18n";
 import { openLiveChannel } from "@/lib/liveSync";
 import {
-  homeTvs, inviteRemoteGuest, markRemoteUsed, openCommand, positionNow, readRemoteMessage, readTitleHash, remoteAccess, remoteGuests, revokeRemoteGuest, saveHomeTvs, titleHash, tvAddress,
+  homeTvs, inviteRemoteGuest, isPlaying, markRemoteUsed, openCommand, positionNow, readRemoteMessage, readTitleHash, remoteAccess, remoteGuests, revokeRemoteGuest, saveHomeTvs, titleHash, tvAddress,
   type RemoteDevice, type RemoteGuest, type RemoteTitle, type RemoteTrack
 } from "@/lib/remote";
 import { loadStored, removeStored, saveStored } from "@/lib/storage";
@@ -106,6 +106,8 @@ function Remote() {
 
   const device = devices.find(({ id }) => id === chosen) ?? devices[0];
   useEffect(() => { if (device && !guestLink) markRemoteUsed(); }, [device, guestLink]);
+  // Asked for until it plays: a TV that wants to know who is watching opens nothing, and cannot say so.
+  useEffect(() => { if (wanted && isPlaying(device?.playback, wanted)) setWanted(null); }, [device, wanted]);
   const artwork = device?.playback?.artwork?.startsWith("https://") ? device.playback.artwork : "";
   const send: Send = (command) => {
     if (!device) return;
@@ -140,7 +142,7 @@ function Remote() {
         {wanted && <section className="rc-card rc-wanted">
           <p>{t("Play {title} on {device}?", { title: wanted.title, device: device.name })}</p>
           <div className="rc-row">
-            <button type="button" className="rc-main" onClick={() => { send(openCommand(wanted)); setWanted(null); }}>{t("Play")}</button>
+            <button type="button" className="rc-main" onClick={() => send(openCommand(wanted))}>{t("Play")}</button>
             <button type="button" onClick={() => setWanted(null)}>{t("Not now")}</button>
           </div>
         </section>}

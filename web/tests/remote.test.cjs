@@ -30,6 +30,15 @@ test('a title survives its way through the address, anything else does not', () 
   for (const wrong of ['', '#guest=abc', '#open=%', '#open=null', '#open={"type":"app","id":1}', '#open={"type":"movie","id":"1"}']) assert.equal(remote.readTitleHash(wrong), null, wrong);
 });
 
+test('a title is asked for until the TV plays exactly that', () => {
+  const film = { type: 'movie', id: 603, title: 'x' }, episode = { type: 'tv', id: 603, title: 'x', season: 0, episode: 2 };
+  for (const other of [null, undefined, { type: 'tv', id: 603 }, { type: 'movie', id: 604 }]) assert.equal(remote.isPlaying(other, film), false);
+  assert.equal(remote.isPlaying({ type: 'movie', id: 603 }, film), true);
+  assert.equal(remote.isPlaying({ type: 'tv', id: 603, season: 0, episode: 1 }, episode), false);
+  assert.equal(remote.isPlaying({ type: 'tv', id: 603, season: 0, episode: 2 }, episode), true);
+  assert.equal(remote.isPlaying({ type: 'tv', id: 603, season: 0, episode: 1 }, { type: 'tv', id: 603, title: 'x' }), true);
+});
+
 test('a TV address needs no port, and nothing but a TV address passes', () => {
   assert.equal(remote.tvAddress(' 192.168.1.5 '), '192.168.1.5:8120');
   assert.equal(remote.tvAddress('http://tv.local:8122/#x'), 'tv.local:8122');

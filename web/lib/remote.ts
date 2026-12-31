@@ -12,7 +12,7 @@ import type { MediaType } from "./types";
 
 export interface RemoteTrack { label: string; selected: boolean }
 export interface RemotePlayback {
-  title: string; subtitle: string; artwork?: string; live: boolean; playing: boolean;
+  title: string; subtitle: string; artwork?: string; type?: string; id?: number; season?: number; episode?: number; live: boolean; playing: boolean;
   position: number; duration: number; speed: number;
   audio: RemoteTrack[]; subtitles: RemoteTrack[]; subtitleDelay: number;
   next: boolean; previous: boolean; sleepLeft?: number;
@@ -75,6 +75,10 @@ export function readTitleHash(hash: string): RemoteTitle | null {
 
 export const openCommand = ({ type, id, season, episode }: RemoteTitle) =>
   ({ t: "open", play: true, type, id, ...(season !== undefined && episode !== undefined ? { season, episode } : {}) });
+
+/** Whether the TV plays what it was asked to; without an episode the TV picks one itself. */
+export const isPlaying = (playback: RemotePlayback | null | undefined, { type, id, season, episode }: RemoteTitle) =>
+  playback?.type === type && playback.id === id && (episode === undefined || (playback.season === season && playback.episode === episode));
 
 // ── TVs at home ──
 
