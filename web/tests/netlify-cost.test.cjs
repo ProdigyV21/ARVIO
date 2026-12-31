@@ -132,6 +132,22 @@ test('small complete images are allowed but a video labeled as an image is rejec
   }
 });
 
+test('a remote page is never served as a page of this site, whatever policy its server sends', async () => {
+  const page = '<!doctype html><script>fetch("/api/simkl/session")</script>';
+  for (const upstreamPolicy of [undefined, "script-src 'unsafe-inline' *"]) {
+    const upstream = () => new Response(page, { headers: { 'content-type': 'text/html', ...(upstreamPolicy ? { 'content-security-policy': upstreamPolicy } : {}) } });
+    const api = { withinProxyBudget: () => true, allowsMediaProxy: () => false, safeProxyFetch: async () => upstream() };
+    for (const response of [
+      await route('app/api/proxy/route.ts', api).GET(request(publicUrl)),
+      await route('app/api/proxy/route.ts', api).POST(request(publicUrl, {}, { method: 'POST', body: '{}' }))
+    ]) {
+      // The body is passed on for fetch callers; the policy keeps a browser from running it.
+      assert.equal(response.headers.get('content-security-policy'), "sandbox; default-src 'none'; style-src 'unsafe-inline'");
+      assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    }
+  }
+});
+
 test('SVG stays unchanged and bounded, with its sandbox policy retained through the public route', async () => {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20"/></svg>';
   const api = proxy(() => new Response(svg, { headers: { 'content-type': 'image/svg+xml' } }));

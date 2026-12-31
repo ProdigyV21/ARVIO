@@ -3,6 +3,9 @@ import { allowsMediaProxy, safeProxyFetch, withinProxyBudget } from "@/lib/serve
 
 const BLOCKED_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "0.0.0.0"]);
 const ALLOW_MEDIA_PROXY = allowsMediaProxy();
+// The app only ever reads these answers with fetch. Opened as a page, a remote HTML answer would
+// otherwise run its scripts as this site, whatever policy the remote server chose to send.
+const PASS_THROUGH_POLICY = "sandbox; default-src 'none'; style-src 'unsafe-inline'";
 
 export async function GET(request: NextRequest) {
   if (!withinProxyBudget(request)) return NextResponse.json({ error: "Proxy request limit reached. Please wait." }, { status: 429, headers: { "retry-after": "60" } });
@@ -67,8 +70,7 @@ export async function GET(request: NextRequest) {
   const retryAfter = response.headers.get("retry-after");
   if (retryAfter) headers.set("retry-after", retryAfter);
   headers.set("x-content-type-options", "nosniff");
-  const contentPolicy = response.headers.get("content-security-policy");
-  if (contentPolicy) headers.set("content-security-policy", contentPolicy);
+  headers.set("content-security-policy", PASS_THROUGH_POLICY);
   headers.set("cache-control", playlistOnlyRequest ? "private, max-age=5" : "no-store");
   headers.set("access-control-allow-origin", "*");
   headers.set("accept-ranges", response.headers.get("accept-ranges") ?? "bytes");
@@ -153,8 +155,7 @@ export async function POST(request: NextRequest) {
   const retryAfter = response.headers.get("retry-after");
   if (retryAfter) headers.set("retry-after", retryAfter);
   headers.set("x-content-type-options", "nosniff");
-  const contentPolicy = response.headers.get("content-security-policy");
-  if (contentPolicy) headers.set("content-security-policy", contentPolicy);
+  headers.set("content-security-policy", PASS_THROUGH_POLICY);
   headers.set("cache-control", "no-store");
   headers.set("access-control-allow-origin", "*");
   return new NextResponse(response.body, { status: response.status, headers });
