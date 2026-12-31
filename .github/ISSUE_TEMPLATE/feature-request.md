@@ -14,6 +14,7 @@ A clear and concise description of what the problem is.
 ### Target Platform(s)
 *(Which platforms should this feature apply to? Check all that apply)*
 - [ ] **Android TV / Google TV / Fire TV**
+- [ ] **Samsung TV (Tizen)**
 - [ ] **Android Mobile / Tablet**
 - [ ] **ARVIO Web (iOS / iPadOS / Desktop Browser)**
 

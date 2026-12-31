@@ -4,7 +4,7 @@
 
   <h1>ARVIO</h1>
 
-  <p><strong>Your media, together. On TV, phone, tablet and the web.</strong></p>
+  <p><strong>Your media, together. On Android TV, Samsung TV, phone, tablet and the web.</strong></p>
 
   <p>An open-source media hub for your home servers, live TV, collections and connected sources.</p>
 
@@ -50,15 +50,32 @@
 | Where you watch | How to get it |
 | --- | --- |
 | Android TV, Google TV, Fire TV, Android phones and tablets | **Free app.** Install from Google Play where available, or download the signed APK from [GitHub Releases](https://github.com/ProdigyV21/ARVIO/releases/latest). |
+| Samsung TVs from 2021 or newer (Tizen 6.0+) | **Free app, beta.** Install it with [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung), where ARVIO is in the catalog. [Samsung TV guide](https://arvio.tv/samsung-tv/). |
 | Your own computer or server | **Free self-hosting.** Run the web app with Docker Compose or Node.js and your own integration credentials. [Setup instructions](web/README.md). |
 
 **On Fire TV, or a TV without Google Play:** open the free [Downloader](https://www.aftvnews.com/downloader/) app and enter code **`2513172`**, or type `arvio.tv/apk`. Both always give the newest signed APK. [Fire TV guide](https://arvio.tv/fire-tv-media-player/).
+
+### Samsung TV (Beta)
+
+<a href="https://arvio.tv/samsung-tv/"><img src="netlify-arvio-tv-site/assets/samsung-tv/home.webp" alt="ARVIO's home screen on a Samsung TV, with Continue Watching" width="640" /></a>
+
+The Samsung app looks and works like the Android TV app. You don't need Tizen Studio:
+
+1. Install [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung#get-it) on your computer or Android phone.
+2. Turn on Developer Mode on your TV. The [Samsung TV guide](https://arvio.tv/samsung-tv/) shows how.
+3. Pick your TV in Apps2Samsung, search for ARVIO and press Install. The first time, you sign in with a Samsung account.
+
+Prefer the file itself? Download `ARVIO.wgt` from the [Samsung TV beta release](https://github.com/ProdigyV21/ARVIO/releases/tag/samsung-tv-v1.0.0).
+
+**Not in the Samsung version:** DTS and TrueHD sound, Dolby Vision (it plays as HDR10), downloads, recording, casting, Telegram and Usenet. Found a problem? [Open an issue](https://github.com/ProdigyV21/ARVIO/issues/new/choose) with your TV's model and year.
+
+### Android Versions and Updates
 
 The GitHub APK supports Android 6.0+; the Play build requires Android 7.0+. The standard APK contains ARMv7 and ARM64 builds. Device, codec and service support can vary.
 
 For GitHub updates through Obtainium, add `https://github.com/ProdigyV21/ARVIO` as the app source. The [Obtainium guide](docs/distribution/OBTAINIUM.md) includes an import file and APK filtering instructions.
 
-**What's new?** See the [latest release notes](https://github.com/ProdigyV21/ARVIO/releases/latest) and [changelog](CHANGELOG.md). This README and the tour describe the current `main` branch, which can include improvements not yet in a published APK. Features can differ between Android, web and distribution builds.
+**What's new?** See the [latest release notes](https://github.com/ProdigyV21/ARVIO/releases/latest) and [changelog](CHANGELOG.md). This README and the tour describe the current `main` branch, which can include improvements not yet in a published APK. Features can differ between Android, Samsung TV, web and distribution builds.
 
 ## Features
 
@@ -67,13 +84,13 @@ For GitHub updates through Obtainium, add `https://github.com/ProdigyV21/ARVIO` 
 - **Collections and discovery.** Browse built-in collections or import your own. Collection pages include artwork, title previews, descriptions and ratings where available. Add compatible TMDB pages, Trakt, SIMKL and MDBList lists, or add-on catalogs. Each catalog in an imported collection folder gets its own row on Home.
 - **Your library and release Calendar.** Keep watchlists, personal lists and home-server libraries together. See upcoming movies and episodes from supported lists and shows you are watching, with local-time schedules where an air time is known.
 - **Plex, Emby and Jellyfin.** Connect your own servers or libraries shared with you, browse their contents and use available server media as playback sources.
-- **Music.** A Music tab on Android for your own music. Connect Navidrome or another Subsonic server, Jellyfin, or compatible music add-ons (including the Eclipse add-on format). Browse daily charts and playlists for your app language, search songs, albums and artists, like songs, save favourite albums and build your own playlists. Bring your Spotify playlists and liked songs over from a Spotify data export file. Music keeps playing in the background, with lock-screen and Bluetooth controls, and your music sources, likes and playlists sync per profile with ARVIO Cloud.
+- **Music.** A Music tab on Android and Samsung TV for your own music. Connect Navidrome or another Subsonic server, Jellyfin, or compatible music add-ons (including the Eclipse add-on format). Browse daily charts and playlists for your app language, search songs, albums and artists, like songs, save favourite albums and build your own playlists. Bring your Spotify playlists and liked songs over from a Spotify data export file. On Android, music keeps playing in the background with lock-screen and Bluetooth controls. Your music sources, likes and playlists sync per profile with ARVIO Cloud.
 - **Live TV and catch-up.** Connect supported M3U, Xtream Codes or Stalker sources. Browse categories, favorites, recently watched channels and the programme guide, with a mini-player and fullscreen playback. Guide coverage, catch-up and seeking depend on your provider.
 - **Sports inside Live TV.** Browse live and upcoming events, then choose a matched channel or compatible sports add-on source. Use IPTV, sports add-ons, or both. Coverage and artwork depend on the schedules and sources available to your setup.
 - **Add-ons, debrid and Telegram.** Browse and install compatible community add-ons, configure supported debrid sources, or search video files in your connected Telegram channels and groups. These services need their own configuration and access.
 - **Trakt and SIMKL tracking.** Connect accounts per profile for supported watchlists, history, scrobbling and Continue Watching/next episodes. SIMKL uses AUTH V2 for new connections; custom-list availability depends on your SIMKL account's capabilities.
-- **Playback and subtitles.** Media3 playback on Android, episode-aware controls, source selection, audio/subtitle tracks, automatic frame-rate matching on supported hardware, subtitle language preferences and optional AI subtitle translation, with your own API key or included with [ARVIO Premium](https://arvio.tv/premium/).
-- **Profiles and optional cloud sync.** Separate viewing state, avatars and PINs, plus age-filtered kids profiles on Android. ARVIO Cloud can sync supported settings, catalogs, playlists, music and watch state across your devices.
+- **Playback and subtitles.** Media3 playback on Android and Samsung's own player on Samsung TV, episode-aware controls, source selection, audio/subtitle tracks, automatic frame-rate matching on supported hardware, subtitle language preferences and optional AI subtitle translation, with your own API key or included with [ARVIO Premium](https://arvio.tv/premium/).
+- **Profiles and optional cloud sync.** Separate viewing state, avatars and PINs, plus age-filtered kids profiles on Android and Samsung TV. ARVIO Cloud can sync supported settings, catalogs, playlists, music and watch state across your devices.
 
 Browser playback depends on the source, CORS, codecs and browser. It is not a guarantee that every source playable on Android will play in a browser. See the [browser playback guide](https://arvio.tv/browser-playback-guide/).
 
@@ -137,7 +154,7 @@ Never post passwords, API keys, tokens, private playlist URLs or unredacted acco
 
 ## Build From Source
 
-This repository contains the Android app, web app, public website and supporting services. Android uses Kotlin and Jetpack Compose; web setup is documented separately in [web/README.md](web/README.md).
+This repository contains the Android app, Samsung TV app, web app, public website and supporting services. Android uses Kotlin and Jetpack Compose. The Samsung TV app (TypeScript) is documented in [tizen/README.md](tizen/README.md) and the web app in [web/README.md](web/README.md).
 
 ### Android Development
 
