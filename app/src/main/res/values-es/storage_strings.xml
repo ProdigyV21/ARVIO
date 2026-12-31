@@ -15,6 +15,10 @@
     <string name="storage_part_playback_desc">Vídeo guardado para que puedas retroceder sin volver a descargar.</string>
     <string name="storage_part_other_cache">Otra caché</string>
     <string name="storage_part_other_cache_desc">Imágenes, música y actualizaciones descargadas.</string>
+    <string name="storage_part_dub_voices">Doblaje gratuito con IA</string>
+    <string name="storage_part_dub_voices_desc">Voces descargadas. Se descargan de nuevo cuando vuelvas a elegir el doblaje gratuito.</string>
+    <string name="storage_part_dubs">Doblajes terminados</string>
+    <string name="storage_part_dubs_desc">Películas ya dobladas, hasta 300 MB. Lo que dobló Google se vuelve a cobrar la próxima vez.</string>
     <string name="storage_part_other_data">Ajustes y otros datos</string>
     <string name="storage_part_other_data_desc">Perfiles, add-ons y ajustes. No se borran aquí.</string>
     <string name="storage_clear">Borrar</string>

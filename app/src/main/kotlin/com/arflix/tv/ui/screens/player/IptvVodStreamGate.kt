@@ -206,6 +206,31 @@ internal class IptvVodStreamGate(
         return IptvAdmission.Proceed
     }
 
+    /**
+     * Loads the source that plays again, from where it is: AI dubbing has to hear it from there. On a
+     * limited account the request it has must end first; the session stays.
+     */
+    fun reload(scope: CoroutineScope, player: Player) {
+        // What was given up for the background or a cast comes back through [reopenSignal], and is loaded then.
+        if (isClosedForBackground || closedForCast || hasPendingReopen) return
+        val current = session
+        val positionMs = player.currentPosition.coerceAtLeast(0L)
+        player.stop()
+        if (current == null) {
+            player.seekTo(positionMs)
+            player.prepare()
+            return
+        }
+        track(
+            scope.launch {
+                joinCancelledCalls()
+                if (session !== current) return@launch
+                player.seekTo(positionMs)
+                player.prepare()
+            }
+        )
+    }
+
     /** Backgrounded outside picture-in-picture: gives the allowance back and remembers where to reopen. */
     fun closeForBackground(player: Player) {
         rung?.cancel()

@@ -468,6 +468,7 @@ fun MobileAudioTrackSheet(
     volumeNormalization: Boolean,
     isLiveAudioTranslating: Boolean,
     onSelectAudio: (AudioTrackInfo) -> Unit,
+    dubbing: com.arflix.tv.ui.screens.player.dubbing.DubbingMenu? = null,
     onUpdateVolumeLevel: (Float) -> Unit,
     onVolumeBoostChange: (Int) -> Unit = {},
     onUpdateAudioDelay: (Long) -> Unit,
@@ -571,7 +572,7 @@ fun MobileAudioTrackSheet(
                         }
                     } else {
                         itemsIndexed(audioTracks) { index, track ->
-                            val isActive = index == selectedAudioIndex
+                            val isActive = index == selectedAudioIndex && dubbing?.isOn != true
                             val trackTitle = track.label?.takeIf { it.isNotBlank() }
                                 ?: track.language?.takeIf { it.isNotBlank() }
                                 ?: stringResource(R.string.mplayer_audio_track_number, index + 1)
@@ -631,6 +632,40 @@ fun MobileAudioTrackSheet(
                                             )
                                         }
                                     }
+                                }
+                            }
+                        }
+                    }
+
+                    if (audioTracks.isNotEmpty()) {
+                        items(dubbing?.rows.orEmpty()) { row ->
+                            if (!row.isAction) {
+                                ToggleRow(
+                                    label = row.label,
+                                    checked = row.isOn,
+                                    detail = row.detail,
+                                    onToggle = {
+                                        row.onClick()
+                                        onClose()
+                                    }
+                                )
+                            } else {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(MobilePlayerTokens.ShapeCard)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = {
+                                                row.onClick()
+                                                onClose()
+                                            }
+                                        )
+                                        .padding(horizontal = 12.dp, vertical = 11.dp)
+                                ) {
+                                    Text(text = row.label, color = MobilePlayerTokens.InkPrimary, fontSize = 13.5.sp)
+                                    Text(text = row.detail, color = MobilePlayerTokens.InkTertiary, fontSize = 11.sp)
                                 }
                             }
                         }
@@ -1892,7 +1927,8 @@ private fun SectionHeader(title: String) {
 private fun ToggleRow(
     label: String,
     checked: Boolean,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    detail: String? = null
 ) {
     Row(
         modifier = Modifier
@@ -1907,11 +1943,18 @@ private fun ToggleRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            text = label,
-            color = MobilePlayerTokens.InkPrimary,
-            fontSize = 13.5.sp
-        )
+        if (detail == null) {
+            Text(
+                text = label,
+                color = MobilePlayerTokens.InkPrimary,
+                fontSize = 13.5.sp
+            )
+        } else {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = label, color = MobilePlayerTokens.InkPrimary, fontSize = 13.5.sp)
+                Text(text = detail, color = MobilePlayerTokens.InkTertiary, fontSize = 11.sp)
+            }
+        }
         if (checked) {
             Icon(
                 imageVector = Icons.Default.Check,

@@ -15,6 +15,10 @@
     <string name="storage_part_playback_desc">保留的视频，可在不重新下载的情况下回退。</string>
     <string name="storage_part_other_cache">其他缓存</string>
     <string name="storage_part_other_cache_desc">图片、音乐和已下载的更新。</string>
+    <string name="storage_part_dub_voices">免费 AI 配音</string>
+    <string name="storage_part_dub_voices_desc">已下载的语音。再次选择免费配音时会重新下载。</string>
+    <string name="storage_part_dubs">已完成的配音</string>
+    <string name="storage_part_dubs_desc">已配音的影片，最多 300 MB。由 Google 配音的内容下次会再次计费。</string>
     <string name="storage_part_other_data">设置和其他数据</string>
     <string name="storage_part_other_data_desc">个人资料、插件和设置。不会在此处清除。</string>
     <string name="storage_clear">清除</string>

@@ -29,4 +29,7 @@ interface RepositoryAccessEntryPoint {
     fun weTrakrRepository(): com.arflix.tv.data.repository.wetrakr.WeTrakrRepository
 
     fun kidsContentFilter(): KidsContentFilter
+
+    /** AI dubbing of a live channel ends when nobody has pressed anything for long. */
+    fun idleReturnCoordinator(): com.arflix.tv.data.repository.IdleReturnCoordinator
 }

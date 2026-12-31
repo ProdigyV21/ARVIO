@@ -15,6 +15,14 @@ internal class AudioDecoderFallback {
     @Volatile
     var softwareCapabilities: List<RendererCapabilities> = emptyList()
 
+    /** Everything is decoded in the app while set: sound that leaves it encoded cannot be mixed. */
+    @Volatile
+    var pcmOnly = false
+
+    @Volatile
+    var isPassingThrough = false
+        private set
+
     private val blockedDecoders = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
     private val blockedPassthrough = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
 
@@ -29,12 +37,21 @@ internal class AudioDecoderFallback {
     }
 
     fun wrapSink(delegate: AudioSink): AudioSink = object : ForwardingAudioSink(delegate) {
+        override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
+            isPassingThrough = inputFormat.sampleMimeType != MimeTypes.AUDIO_RAW
+            super.configure(inputFormat, specifiedBufferSize, outputChannels)
+        }
+
         override fun supportsFormat(format: Format): Boolean =
-            format.sampleMimeType?.let { it in blockedPassthrough } != true && super.supportsFormat(format)
+            !isBlocked(format) && super.supportsFormat(format)
 
         override fun getFormatSupport(format: Format): Int =
-            if (format.sampleMimeType?.let { it in blockedPassthrough } == true) AudioSink.SINK_FORMAT_UNSUPPORTED
-            else super.getFormatSupport(format)
+            if (isBlocked(format)) AudioSink.SINK_FORMAT_UNSUPPORTED else super.getFormatSupport(format)
+    }
+
+    private fun isBlocked(format: Format): Boolean {
+        val mimeType = format.sampleMimeType ?: return false
+        return mimeType in blockedPassthrough || (pcmOnly && mimeType != MimeTypes.AUDIO_RAW)
     }
 
     fun blockIfSupported(decoderName: String, format: Format?): Boolean {

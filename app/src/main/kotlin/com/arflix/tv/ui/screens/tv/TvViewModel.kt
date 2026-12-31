@@ -170,6 +170,17 @@ class TvViewModel @Inject constructor(
                 as? com.arflix.tv.ui.screens.tv.live.LiveSubtitleDefault.Language)?.code
             ?: java.util.Locale.getDefault().language
 
+    /** The dubs to offer for a live channel, into the profile's subtitle languages. */
+    internal suspend fun liveDubbingSetups(): List<com.arflix.tv.ui.screens.player.dubbing.DubbingSetup> = runCatching {
+        val prefs = context.settingsDataStore.data.first()
+        com.arflix.tv.ui.screens.tv.live.dubbing.liveDubbingSetups(
+            apiKey = com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsPrefs.read(prefs).apiKey,
+            preferred = prefs[profileManager.profileStringKey("default_subtitle")].orEmpty(),
+            secondary = prefs[profileManager.profileStringKey("secondary_subtitle")].orEmpty(),
+            device = java.util.Locale.getDefault(),
+        )
+    }.getOrDefault(emptyList())
+
     /** The profile's subtitle look, read the same way the VOD player reads it. */
     internal suspend fun liveSubtitleStyle(): com.arflix.tv.ui.screens.tv.live.aisubs.LiveSubtitleStyle = runCatching {
         val prefs = context.settingsDataStore.data.first()

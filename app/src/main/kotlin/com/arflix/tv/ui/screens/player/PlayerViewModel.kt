@@ -2678,6 +2678,32 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    private val canDubHere by lazy { com.arflix.tv.ui.screens.player.dubbing.local.LocalDub.isFastEnough(context) }
+
+    /**
+     * What AI dubbing needs, for each dub to offer: the one this device makes if it is fast enough,
+     * and Google's for those who have their own Gemini key.
+     */
+    internal fun dubbingSetups(): List<com.arflix.tv.ui.screens.player.dubbing.DubbingSetup> {
+        val key = aiApiKey.trim()
+        val hasGoogle = key.isNotBlank() && aiModel == SubtitleAiModel.GEMINI_FLASH_25
+        val state = _uiState.value
+        return com.arflix.tv.ui.screens.player.dubbing.dubbingLanguages(
+            state.preferredSubtitleLang, state.secondarySubtitleLang, java.util.Locale.getDefault(),
+        ).flatMap { code ->
+            com.arflix.tv.ui.screens.player.dubbing.dubEngines(code, hasGoogle, canDubHere).map { engine ->
+                com.arflix.tv.ui.screens.player.dubbing.DubbingSetup(
+                    engine = engine,
+                    apiKey = if (engine == com.arflix.tv.ui.screens.player.dubbing.DubEngine.GOOGLE) key else "",
+                    languageCode = code,
+                    languageName = languageCodeToName(code),
+                    title = state.title,
+                    overview = state.overview.orEmpty(),
+                )
+            }
+        }
+    }
+
     /** Keeps [targetSubtitleLangCode] and the menu-facing [PlayerUiState.matchLanguageName] in sync. */
     private fun setTargetSubtitleLang(code: String) {
         targetSubtitleLangCode = code

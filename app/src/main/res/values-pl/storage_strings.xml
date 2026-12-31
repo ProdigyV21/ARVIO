@@ -15,6 +15,10 @@
     <string name="storage_part_playback_desc">Zapisane wideo, aby przewijać wstecz bez ponownego pobierania.</string>
     <string name="storage_part_other_cache">Inna pamięć podręczna</string>
     <string name="storage_part_other_cache_desc">Obrazy, muzyka i pobrane aktualizacje.</string>
+    <string name="storage_part_dub_voices">Bezpłatny dubbing AI</string>
+    <string name="storage_part_dub_voices_desc">Pobrane głosy. Zostaną pobrane ponownie, gdy znów wybierzesz bezpłatny dubbing.</string>
+    <string name="storage_part_dubs">Gotowe dubbingi</string>
+    <string name="storage_part_dubs_desc">Filmy z gotowym dubbingiem, do 300 MB. Za dubbing Google następnym razem zapłacisz ponownie.</string>
     <string name="storage_part_other_data">Ustawienia i inne dane</string>
     <string name="storage_part_other_data_desc">Profile, dodatki i ustawienia. Nie są tu czyszczone.</string>
     <string name="storage_clear">Wyczyść</string>

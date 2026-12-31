@@ -39,17 +39,28 @@ import com.arflix.tv.R
 import com.arflix.tv.data.repository.IptvRepository
 import com.arflix.tv.player.cache.PlaybackCache
 import com.arflix.tv.recording.LiveRecordingStore
+import com.arflix.tv.ui.screens.player.dubbing.DubShelf
+import com.arflix.tv.ui.screens.player.dubbing.local.LocalDub
 import com.arflix.tv.ui.theme.BackgroundElevated
 import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import java.io.File
 
 /** The parts of ARVIO's storage the overview shows, in display order. */
-enum class StoragePart(@StringRes val label: Int, @StringRes val description: Int, val clearable: Boolean = true) {
+enum class StoragePart(
+    @StringRes val label: Int,
+    @StringRes val description: Int,
+    val clearable: Boolean = true,
+    /** Cannot simply be downloaded again, so it takes a second press. */
+    val asksFirst: Boolean = false,
+    val isShown: Boolean = true,
+) {
     GUIDE(R.string.storage_part_guide, R.string.storage_part_guide_desc),
     CHANNELS(R.string.storage_part_channels, R.string.storage_part_channels_desc),
-    RECORDINGS(R.string.storage_part_recordings, R.string.storage_part_recordings_desc),
+    RECORDINGS(R.string.storage_part_recordings, R.string.storage_part_recordings_desc, asksFirst = true),
     PLAYBACK_CACHE(R.string.storage_part_playback, R.string.storage_part_playback_desc),
     OTHER_CACHE(R.string.storage_part_other_cache, R.string.storage_part_other_cache_desc),
+    DUB_VOICES(R.string.storage_part_dub_voices, R.string.storage_part_dub_voices_desc, isShown = LocalDub.IS_AVAILABLE),
+    DUBS(R.string.storage_part_dubs, R.string.storage_part_dubs_desc, asksFirst = true),
     OTHER_DATA(R.string.storage_part_other_data, R.string.storage_part_other_data_desc, clearable = false),
 }
 
@@ -74,6 +85,8 @@ internal object AppStorageUsage {
         val cache = cacheDirs.sumOf { dir ->
             dir.listFiles().orEmpty().filter { it.name !in OWN_CACHE_DIRS }.sumOf { bytesOf(it) }
         } + bytesOf(File(app.cacheDir, "live_timeshift"))
+        val dubVoices = LocalDub.usedBytes(app)
+        val dubs = bytesOf(DubShelf.directory(app))
         // Everything else the app keeps: settings, accounts, add-ons, other databases.
         val dataDir = app.filesDir.parentFile
         val excluded = setOfNotNull(app.cacheDir.absolutePath, app.codeCacheDir.absolutePath, "lib")
@@ -81,7 +94,7 @@ internal object AppStorageUsage {
             .filter { it.absolutePath !in excluded && it.name !in excluded }
             .sumOf { bytesOf(it) }
         val external = runCatching { app.getExternalFilesDir(null) }.getOrNull()?.let(::bytesOf) ?: 0L
-        val other = (internal + external - guide - channels - recordings).coerceAtLeast(0L)
+        val other = (internal + external - guide - channels - recordings - dubVoices - dubs).coerceAtLeast(0L)
         val free = runCatching { app.filesDir.usableSpace }.getOrDefault(0L)
         return StorageUsage(
             bytes = linkedMapOf(
@@ -90,6 +103,8 @@ internal object AppStorageUsage {
                 StoragePart.RECORDINGS to recordings,
                 StoragePart.PLAYBACK_CACHE to playback,
                 StoragePart.OTHER_CACHE to cache,
+                StoragePart.DUB_VOICES to dubVoices,
+                StoragePart.DUBS to dubs,
                 StoragePart.OTHER_DATA to other,
             ),
             freeBytes = free,
@@ -111,6 +126,8 @@ internal object AppStorageUsage {
                     File(app.cacheDir, name).listFiles()?.forEach { runCatching { it.deleteRecursively() } }
                 }
             }
+            StoragePart.DUB_VOICES -> LocalDub.delete(app)
+            StoragePart.DUBS -> DubShelf(DubShelf.directory(app)).clear()
             StoragePart.OTHER_DATA -> Unit
         }
         if (part == StoragePart.GUIDE || part == StoragePart.CHANNELS) {
@@ -163,7 +180,7 @@ internal fun StorageOverviewDialog(
 ) {
     val context = LocalContext.current
     val firstFocus = remember { FocusRequester() }
-    var confirmRecordings by remember { mutableStateOf(false) }
+    var toConfirm by remember { mutableStateOf<StoragePart?>(null) }
     // The toast sits behind the dialog, so the dialog confirms a finished clear itself.
     var lastCleared by remember { mutableStateOf<StoragePart?>(null) }
     var previousClearing by remember { mutableStateOf<StoragePart?>(null) }
@@ -201,7 +218,7 @@ internal fun StorageOverviewDialog(
                     Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    StoragePart.entries.forEach { part ->
+                    StoragePart.entries.filter { it.isShown }.forEach { part ->
                         val bytes = usage?.bytes?.get(part)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Column(Modifier.weight(1f)) {
@@ -216,13 +233,13 @@ internal fun StorageOverviewDialog(
                             }
                             Text(bytes?.let(::size) ?: "…", fontSize = 15.sp)
                             if (part.clearable) {
-                                val confirming = part == StoragePart.RECORDINGS && confirmRecordings
+                                val confirming = part == toConfirm
                                 StorageButton(
                                     onClick = {
-                                        if (part == StoragePart.RECORDINGS && !confirmRecordings) {
-                                            confirmRecordings = true
+                                        if (part.asksFirst && !confirming) {
+                                            toConfirm = part
                                         } else {
-                                            confirmRecordings = false
+                                            toConfirm = null
                                             onClear(part)
                                         }
                                     },

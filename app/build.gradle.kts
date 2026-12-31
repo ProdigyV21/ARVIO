@@ -736,6 +736,11 @@ dependencies {
     // Sync by hearing: on-device speech recognition (see sherpaOnnxAar above).
     // Sideload only: the Play build has no sync by hearing (see AUDIO_SYNC_AVAILABLE).
     "sideloadImplementation"(files(sherpaOnnxAar).builtBy(downloadSherpaOnnx))
+    // The dub that is made on the device (sideload only, like the above) runs its models with ONNX Runtime's Java API.
+    // This is classes.jar and libonnxruntime4j_jni.so of com.microsoft.onnxruntime:onnxruntime-android:1.23.2 (MIT)
+    // without its 20 MB engine: it uses the one inside the sherpa-onnx AAR. For that, the symbol version the library
+    // asks for was changed from VERS_1.23.2 to the one that engine has, VERS_1.28.2; change it along with sherpa-onnx.
+    "sideloadImplementation"(files("libs/onnxruntime-java-1.23.2-arvio.aar"))
     ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.3.0")
     annotationProcessor("org.jetbrains.kotlin:kotlin-metadata-jvm:2.3.0")
 

@@ -167,6 +167,7 @@ fun ArvioMobilePlayer(
     onUpdateVolumeNormalization: (Boolean) -> Unit,
     onVolumeBoostChange: (Int) -> Unit = {},
     onToggleLiveAudioTranslation: () -> Unit = {},
+    dubbing: com.arflix.tv.ui.screens.player.dubbing.DubbingMenu? = null,
     onFindBestMatch: () -> Unit = {},
     onSyncSubtitleToAudio: () -> Unit = {},
     onActivateAiTranslation: () -> Unit = {},
@@ -1417,6 +1418,7 @@ fun ArvioMobilePlayer(
             isLiveAudioTranslating = uiState.isLiveAudioTranslating,
             initialTab = audioSheetInitialTab,
             onSelectAudio = onSelectAudioTrack,
+            dubbing = dubbing,
             onUpdateVolumeLevel = { newLevel: Float ->
                 volumeLevel = newLevel
                 volumeIndicatorTrigger++

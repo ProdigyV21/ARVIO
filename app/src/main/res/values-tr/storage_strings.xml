@@ -15,6 +15,10 @@
     <string name="storage_part_playback_desc">Yeniden indirmeden geri sarabilmen için saklanan video.</string>
     <string name="storage_part_other_cache">Diğer önbellek</string>
     <string name="storage_part_other_cache_desc">Görseller, müzik ve indirilmiş güncellemeler.</string>
+    <string name="storage_part_dub_voices">Ücretsiz yapay zekâ dublajı</string>
+    <string name="storage_part_dub_voices_desc">İndirilen sesler. Ücretsiz dublajı yeniden seçtiğinde tekrar indirilir.</string>
+    <string name="storage_part_dubs">Hazır dublajlar</string>
+    <string name="storage_part_dubs_desc">Dublajı yapılmış filmler, en fazla 300 MB. Google dublajı bir dahaki sefere yeniden ücretlendirilir.</string>
     <string name="storage_part_other_data">Ayarlar ve diğer veriler</string>
     <string name="storage_part_other_data_desc">Profiller, eklentiler ve ayarlar. Burada temizlenmez.</string>
     <string name="storage_clear">Temizle</string>

@@ -137,6 +137,8 @@ import com.arflix.tv.ui.screens.tv.live.aisubs.LiveSubtitleStyle
 import com.arflix.tv.ui.screens.tv.live.aisubs.autoLiveAiSubsDelayMs
 import com.arflix.tv.ui.screens.tv.live.aisubs.createLiveSubtitleSession
 import com.arflix.tv.ui.screens.tv.live.aisubs.SubtitleLookaheadLoadControl
+import com.arflix.tv.ui.screens.tv.live.dubbing.LiveDubTarget
+import com.arflix.tv.ui.screens.tv.live.dubbing.LiveDubbing
 import com.arflix.tv.ui.screens.player.withSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
@@ -3457,8 +3459,9 @@ fun LiveTvScreen(
     }
     val mediaSourceFactory = remember(iptvDataSourceFactory) { buildLiveMediaSourceFactory(context, iptvDataSourceFactory) }
     val livePlaybackBufferProfile = remember(context) { liveBufferProfileFor(context) }
-    val liveLoadControl = remember(livePlaybackBufferProfile) { buildLiveLoadControl(livePlaybackBufferProfile) }
-    val exoPlayer = remember(liveLoadControl) { buildLiveExoPlayer(context, mediaSourceFactory, liveLoadControl) }
+    val liveDubbing = remember(livePlaybackBufferProfile) { LiveDubbing(context) }
+    val liveLoadControl = remember(livePlaybackBufferProfile) { buildLiveLoadControl(livePlaybackBufferProfile, liveDubbing) }
+    val exoPlayer = remember(liveLoadControl) { buildLiveExoPlayer(context, mediaSourceFactory, liveLoadControl, liveDubbing) }
     if (!isTouchDevice) LiveScreenRate(exoPlayer, isFullScreen)
     val livePlayerView = remember { LivePlayerViewHolder() }
     val liveTimeshift = remember(exoPlayer) { LiveTimeshift(context, exoPlayer) }
@@ -3900,10 +3903,11 @@ fun LiveTvScreen(
         // running for the previous channel can never feed this one.
         liveAiSession.onNewSource()
         val liveTapSinks = liveAiSession.pipeline.newSinks()
+        liveDubbing.onSource(LiveDubTarget(playingChannelId, playingCatchupProgram?.startUtcMillis), isHls)
         val source = if (isHls) {
             HlsMediaSource.Factory(sourceDataFactory)
                 .setAllowChunklessPreparation(IPTV_HLS_CHUNKLESS_PREPARATION)
-                .setExtractorFactory(AudioTapHlsExtractorFactory(iptvHlsExtractorFactory(), liveTapSinks))
+                .setExtractorFactory(liveDubbing.listen(AudioTapHlsExtractorFactory(iptvHlsExtractorFactory()) { liveTapSinks }))
                 .setLoadErrorHandlingPolicy(IptvLoadErrorHandlingPolicy())
                 .createMediaSource(mediaItem)
         } else {
@@ -3912,7 +3916,7 @@ fun LiveTvScreen(
                 isStalker = playingChannel?.source?.id?.startsWith("stalker:") == true,
             )
             val buildProgressive = { dataFactory: androidx.media3.datasource.DataSource.Factory, sinks: LiveTapSinks ->
-                DefaultMediaSourceFactory(context, LiveTapExtractorsFactory(iptvExtractorsFactory(), sinks))
+                DefaultMediaSourceFactory(context, liveDubbing.listen(LiveTapExtractorsFactory(iptvExtractorsFactory(), sinks)))
                     .setDataSourceFactory(dataFactory)
                     .setLoadErrorHandlingPolicy(IptvLoadErrorHandlingPolicy(midStreamDrop))
                     .createMediaSource(mediaItem)
@@ -3923,6 +3927,7 @@ fun LiveTvScreen(
                 liveTimeshift.begin(sourceDataFactory, stream, reconnect = streamSession == null) { dataFactory ->
                     val sinks = firstSinks ?: run {
                         liveAiSession.onNewSource()
+                        liveDubbing.onRestart()
                         liveAiSession.pipeline.newSinks()
                     }
                     firstSinks = null
@@ -3963,12 +3968,15 @@ fun LiveTvScreen(
         )
     }
 
-    // AI subtitles switched on mid-channel: restart the stream (see liveAiRestartRequest).
+    // AI subtitles or a dub switched on mid-channel: restart the stream (see liveAiRestartRequest),
+    // a recording from where it is.
     LaunchedEffect(liveAiRestartRequest) {
         if (liveAiRestartRequest == 0) return@LaunchedEffect
         val prepared = lastPreparedStreamUrl ?: return@LaunchedEffect
+        val restartAtMs = if (playingCatchupProgram != null) exoPlayer.currentPosition.coerceAtLeast(0L) else 0L
         val restart = {
             prepareStream(prepared, isHls = lastPreparedIsHls, headers = lastPreparedHeaders, resetRetry = false,
+                initialPositionMs = restartAtMs,
                 drmInfo = playingChannel?.source?.drmInfo, forcePrepare = true,
                 resolvedMimeType = lastPreparedMimeType)
         }
@@ -5917,6 +5925,17 @@ fun LiveTvScreen(
         // Own composable lambda: keeps LiveTvScreen() under the JVM 64 KB method limit.
         LiveTvRenderBoundary(liveGroupNames) {
             LiveNightAudioEffect(exoPlayer, liveNightAudio)
+            val liveDubTarget = LiveDubTarget(playingChannelId, playingCatchupProgram?.startUtcMillis)
+            liveDubbing.Follow(
+                player = exoPlayer,
+                playing = liveDubTarget,
+                isWatched = playbackForeground && !sportsHiddenPlayback,
+                channelName = playingChannel?.name,
+                programme = playingCatchupProgram ?: currentNowNext?.now,
+                menuOpen = audioPickerOpen,
+                load = viewModel::liveDubbingSetups,
+                restart = { liveAiRestartRequest++ },
+            )
             if (!searchOpen && isFullScreen && subtitlePickerOpen) {
                 LiveTrackPickerOverlay(
                     title = stringResource(R.string.live_subtitles),
@@ -5957,7 +5976,11 @@ fun LiveTvScreen(
                     title = stringResource(R.string.live_audio),
                     icon = Icons.Filled.Audiotrack,
                     channelName = playingChannel?.name.orEmpty(),
-                    options = withNightAudioOption(liveAudioOptions(liveTracks), stringResource(R.string.live_night_audio), liveNightAudio),
+                    options = withNightAudioOption(
+                        liveDubbing.options(liveAudioOptions(liveTracks), liveTracks),
+                        stringResource(R.string.live_night_audio),
+                        liveNightAudio,
+                    ),
                     onDismiss = {
                         audioPickerOpen = false
                         returnToHudControls()
@@ -5968,6 +5991,7 @@ fun LiveTvScreen(
                             viewModel.saveNightAudio(liveNightAudio)
                             return@pick
                         }
+                        if (liveDubbing.pick(key, exoPlayer, liveDubTarget) { liveAiRestartRequest++ }) return@pick
                         playingChannelId?.let { liveAudioChoices[it] = key }
                         LivePlayerPrefs.saveAudioChoices(context, liveAudioChoices.toMap())
                         applyLiveAudioChoice(exoPlayer, key)
@@ -6749,7 +6773,7 @@ private fun liveBufferProfileFor(context: Context) = run {
     )
 }
 
-private fun buildLiveLoadControl(profile: LiveTvBufferProfile): SubtitleLookaheadLoadControl {
+private fun buildLiveLoadControl(profile: LiveTvBufferProfile, dubbing: LiveDubbing): SubtitleLookaheadLoadControl {
     val loadControl = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
             profile.minBufferMs,
@@ -6767,15 +6791,16 @@ private fun buildLiveLoadControl(profile: LiveTvBufferProfile): SubtitleLookahea
         .setPrioritizeTimeOverSizeThresholds(false)
         .setBackBuffer(profile.backBufferMs, true)
         .build()
-    // Holds playback back so AI subtitles get audio ahead of time; a no-op until asked to.
-    return SubtitleLookaheadLoadControl(loadControl)
+    // Both hold playback back so that AI subtitles or a dub get audio ahead of time; no-ops until asked to.
+    return SubtitleLookaheadLoadControl(dubbing.loadControl(loadControl, profile.targetBufferBytes))
 }
 
 private fun buildLiveExoPlayer(
     context: Context,
     mediaSourceFactory: DefaultMediaSourceFactory,
     loadControl: androidx.media3.exoplayer.LoadControl,
-): ExoPlayer = ExoPlayer.Builder(context)
+    dubbing: LiveDubbing,
+): ExoPlayer = ExoPlayer.Builder(context, dubbing.renderers)
     .setMediaSourceFactory(mediaSourceFactory)
     .setLoadControl(loadControl)
     // A live stream whose buffer stops moving while buffering raises an error after

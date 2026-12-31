@@ -296,6 +296,9 @@ internal object BufferedCueReader {
             .joinToString("\n")
             .let { if (removeHI) stripHI(it) else it }
 
+    /** [text] of a cue the way it is asked to be translated. */
+    fun translationKey(text: String, removeHI: Boolean): String = if (removeHI) stripHI(text) else text
+
     private fun stripHI(text: String): String =
         text.replace(BRACKET_REGEX, "")
             .replace(MUSIC_REGEX, "")

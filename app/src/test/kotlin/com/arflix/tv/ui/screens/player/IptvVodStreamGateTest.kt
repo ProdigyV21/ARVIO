@@ -133,6 +133,42 @@ class IptvVodStreamGateTest {
         assertEquals(0, table.openCount())
     }
 
+    @Test fun aDubLoadsALimitedSourceAgainOnceItsRequestHasEnded() = runTest {
+        val table = table()
+        val gate = IptvVodStreamGate(table)
+        every { player.currentPosition } returns 22_000L
+        val session = gate.open(player, limitOne)!!
+        val cancelled = mockk<Call>(relaxed = true)
+        assertTrue(session.register(cancelled))
+        gate.reload(this, player)
+        verify(exactly = 0) { player.prepare() }
+        testScheduler.advanceUntilIdle()
+        verifyOrder { player.stop(); cancelled.cancel(); player.seekTo(22_000L); player.prepare() }
+        assertFalse(session.isClosed)
+        assertEquals(1, table.openCount(alice))
+    }
+
+    @Test fun anotherSourceOrTheBackgroundEndsADubsReload() = runTest {
+        val table = table()
+        val gate = IptvVodStreamGate(table)
+        gate.open(player, limitOne)
+        gate.reload(this, player)
+        gate.closeForBackground(player)
+        testScheduler.advanceUntilIdle()
+        gate.reload(this, player)
+        testScheduler.advanceUntilIdle()
+        gate.reopenAfterBackground()
+        gate.reload(this, player)
+        testScheduler.advanceUntilIdle()
+        verify(exactly = 0) { player.prepare() }
+    }
+
+    @Test fun aDubLoadsAnOrdinarySourceAgainAtOnce() = runTest {
+        every { player.currentPosition } returns 22_000L
+        IptvVodStreamGate(table()).reload(this, player)
+        verifyOrder { player.stop(); player.seekTo(22_000L); player.prepare() }
+    }
+
     // The real media source factories over a socket: nothing a loader asks for may escape the session.
 
     private class AcceptingRenderer(private val type: Int) : BaseRenderer(type) {

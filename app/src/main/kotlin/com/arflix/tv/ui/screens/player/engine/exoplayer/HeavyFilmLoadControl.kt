@@ -25,10 +25,17 @@ internal class HeavyFilmLoadControl(
     private val download: ParallelDownloadDataSource.Shared,
     /** The player's own limit for what it reads ahead. */
     private val targetBufferBytes: Int,
+    /** Whether the film at a position still waits for something else (its dub); told if it could start otherwise. */
+    private val holdsFilm: (positionUs: Long, couldStart: Boolean) -> Boolean = { _, _ -> false },
+    /** There is no room for more of a film that waits: what it waits for has to stop the loading. */
+    private val onHeldFilmFull: () -> Unit = {},
 ) : LoadControl {
     private val period = Timeline.Period()
 
-    override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean {
+    override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean =
+        hasEnoughToStart(parameters) && !holdsFilm(parameters.playbackPositionUs, true)
+
+    private fun hasEnoughToStart(parameters: LoadControl.Parameters): Boolean {
         noteDuration(parameters)
         // Full: no more is coming, so waiting any longer would never end.
         if (isMemoryFull(parameters)) return true
@@ -60,13 +67,19 @@ internal class HeavyFilmLoadControl(
     // What the download holds is read ahead too: together they stay within the player's limit.
     override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean {
         noteDuration(parameters)
+        // A player that stops loading starts playing, ready or not. What waits also slows the loading down.
+        if (holdsFilm(parameters.playbackPositionUs, false)) {
+            if (isAtLimit(parameters)) onHeldFilmFull()
+            return true
+        }
         return !isMemoryFull(parameters) && delegate.shouldContinueLoading(parameters)
     }
 
-    private fun isMemoryFull(parameters: LoadControl.Parameters): Boolean {
-        val held = download.memoryBytes
-        if (held <= 0) return false
-        val limit = maxOf(targetBufferBytes - held, targetBufferBytes / 2)
+    private fun isMemoryFull(parameters: LoadControl.Parameters): Boolean =
+        download.memoryBytes > 0 && isAtLimit(parameters)
+
+    private fun isAtLimit(parameters: LoadControl.Parameters): Boolean {
+        val limit = maxOf(targetBufferBytes - download.memoryBytes, targetBufferBytes / 2)
         return getAllocator(parameters.playerId).totalBytesAllocated >= limit
     }
     override fun shouldContinuePreloading(

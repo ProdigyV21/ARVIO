@@ -15,6 +15,10 @@
     <string name="storage_part_playback_desc">Vidéo conservée pour revenir en arrière sans retélécharger.</string>
     <string name="storage_part_other_cache">Autre cache</string>
     <string name="storage_part_other_cache_desc">Images, musique et mises à jour téléchargées.</string>
+    <string name="storage_part_dub_voices">Doublage gratuit par IA</string>
+    <string name="storage_part_dub_voices_desc">Voix téléchargées. Elles sont téléchargées à nouveau quand vous rechoisissez le doublage gratuit.</string>
+    <string name="storage_part_dubs">Doublages terminés</string>
+    <string name="storage_part_dubs_desc">Films déjà doublés, jusqu\'à 300 Mo. Ce que Google a doublé sera facturé à nouveau la prochaine fois.</string>
     <string name="storage_part_other_data">Paramètres et autres données</string>
     <string name="storage_part_other_data_desc">Profils, add-ons et paramètres. Pas vidés ici.</string>
     <string name="storage_clear">Vider</string>

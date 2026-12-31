@@ -15,6 +15,10 @@
     <string name="storage_part_playback_desc">Video die bewaard wordt zodat je kunt terugspoelen zonder opnieuw te downloaden.</string>
     <string name="storage_part_other_cache">Overige cache</string>
     <string name="storage_part_other_cache_desc">Afbeeldingen, muziek en gedownloade updates.</string>
+    <string name="storage_part_dub_voices">Gratis AI-nasynchronisatie</string>
+    <string name="storage_part_dub_voices_desc">Gedownloade stemmen. Worden opnieuw gedownload als je de gratis nasynchronisatie weer kiest.</string>
+    <string name="storage_part_dubs">Voltooide nasynchronisaties</string>
+    <string name="storage_part_dubs_desc">Films die al zijn nagesynchroniseerd, tot 300 MB. Wat Google heeft gedaan, wordt de volgende keer opnieuw in rekening gebracht.</string>
     <string name="storage_part_other_data">Instellingen en overige data</string>
     <string name="storage_part_other_data_desc">Profielen, add-ons en instellingen. Wordt hier niet gewist.</string>
     <string name="storage_clear">Wissen</string>
