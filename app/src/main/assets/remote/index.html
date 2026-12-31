@@ -311,7 +311,7 @@ function room(){const film=p&&!p.live&&p.artwork,last=!p&&home&&home.watching[0]
 function show(next){const ended=p&&!next;p=next;readAt=Date.now();$('now').hidden=!p;stage.classList.toggle('playing',!!(p&&p.playing));$('remote').classList.toggle('playing',!!p);mini();resume();room();
  if(ended&&token)loadHome();if(!p){if(sheetFor==='options'||sheetFor==='choices')closeSheet();return}
  $('title').textContent=$('minititle').textContent=p.title;$('sub').textContent=$('minisub').textContent=p.subtitle;$('logo').hidden=!p.live||!p.artwork;if(p.live&&p.artwork)$('logo').src=p.artwork;
- $('miniart').style.backgroundImage=url(p.artwork);$('miniart').className=p.live?p.artwork?'logo':'noimg':'';$('miniart').textContent=p.live&&!p.artwork?initials(p.title):'';$('zap').hidden=!p.live;$('miniline').hidden=p.live;
+ $('miniart').style.backgroundImage=url(p.artwork);$('miniart').className=p.live?p.artwork?'logo':'noimg':'';$('miniart').textContent=p.live&&!p.artwork?initials(p.title):'';$('zap').hidden=!p.live;$('miniline').hidden=p.live||!p.duration;
  all('[data-k=playpause]').forEach(b=>labelled(b,p.playing?T.pause:T.play));
  $('timeline').hidden=p.live||!p.duration;$('transport').hidden=p.live;$('more').hidden=p.live||p===starting;$('seek').max=p.duration;tick();
  document.querySelector('[data-k=next]').disabled=!p.next;document.querySelector('[data-k=previous]').disabled=!p.previous;$('last').disabled=$('zaplast').disabled=p.live&&!p.previous;
