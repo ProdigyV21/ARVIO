@@ -134,6 +134,39 @@ test("a TV that asked for the account is signed in on confirmation, while its co
   }
 });
 
+test("an installed app that signs in after the confirmation gets its sign-in", async () => {
+  const { call, token } = fixture();
+  const tv = (await call("handleTvAuthStart", {})).body;
+  const signIn = { code: tv.user_code, email, password, intent: "signin" };
+  await call("handleTvAuthComplete", { ...signIn, intent: "signup" });
+  assert.equal((await call("handleTvAuthComplete", signIn)).body.code, "email_confirmation_required");
+  await call("handleSignupConfirm", { token: token(), password });
+  assert.equal((await call("handleTvAuthComplete", { ...signIn, password: "guess" })).status, 401);
+  for (const intent of ["signin", "signup"]) {
+    const done = await call("handleTvAuthComplete", { ...signIn, intent });
+    assert.deepEqual([done.status, done.body.ok], [200, true]);
+  }
+  await call("handleCloudAuthEmail", { email: "other@arvio.tv", password });
+  await call("handleSignupConfirm", { token: token(), password });
+  assert.equal((await call("handleTvAuthComplete", { ...signIn, email: "other@arvio.tv" })).status, 400);
+  assert.equal((await call("handleTvAuthStatus", { device_code: tv.device_code })).body.status, "approved");
+  assert.equal((await call("handleTvAuthComplete", signIn)).status, 400);
+});
+
+test("trying again sends no second email within a minute, and links already sent keep working", async () => {
+  const { call, sent, pending, token } = fixture();
+  await call("handleCloudAuthEmail", { email, password });
+  const again = await call("handleCloudAuthEmail", { email, password });
+  assert.equal(again.status, 403);
+  assert.equal(sent.length, 1);
+  assert.equal((await call("handleSignupConfirm", { action: "check", token: token(), browser_key: again.body.browser_key })).body.password_required, false);
+  pending().createdAt = new Date(Date.now() - 61_000).toISOString();
+  await call("handleCloudAuthEmail", { email, password });
+  assert.equal(sent.length, 2);
+  for (const mail of sent) assert.equal((await call("handleSignupConfirm", { action: "check", token: token(mail) })).status, 200);
+  assert.equal((await call("handleSignupConfirm", { token: token(sent[0]), password })).status, 200);
+});
+
 test("existing accounts keep working and get no second sign-up", async () => {
   const { call, sent, token } = fixture();
   await call("handleCloudAuthEmail", { email, password });
