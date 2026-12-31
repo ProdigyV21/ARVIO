@@ -7912,6 +7912,8 @@ private fun PlayerCastChooser(
                 )
                 if (problem == null) {
                     player.pause()
+                    // From now on this is the TV used last.
+                    com.arflix.tv.remote.RemoteTvs(context).save(tv)
                     context.startActivity(com.arflix.tv.remote.PhoneRemoteActivity.intent(context, tv))
                 } else {
                     android.widget.Toast.makeText(context, problem, android.widget.Toast.LENGTH_LONG).show()
