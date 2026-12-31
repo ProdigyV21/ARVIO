@@ -946,13 +946,13 @@ function renderFeaturePage(localeKey, key) {
 const hubCopy = JSON.parse(fs.readFileSync(path.join(siteRoot, "scripts/guides-hub-copy.json"), "utf8"));
 const discordUrl = "https://discord.gg/UavuEYMfQ4";
 const hubGroups = {
-  gStart: ["/how-arvio-works/", "hub", "firetv", "/arvio-iphone-ipad/", "web", "/self-host-arvio-web/"],
+  gStart: ["/how-arvio-works/", "hub", "firetv", "/samsung-tv/", "/arvio-iphone-ipad/", "web", "/self-host-arvio-web/"],
   gMedia: ["servers", "jellyfin", "/stremio-addons-android-tv/", "sources", "/browser-playback-guide/"],
   gLive: ["live", "/live-sports/", "/music-guide/"],
   gYours: ["/profiles-sync-personalize/", "/collections-catalogs/", "/collection-studio/", "tracking", "subtitles"]
 };
 // Already in the device row above the list; the search still finds them there.
-const foundByDevice = new Set(["firetv", "/arvio-iphone-ipad/", "web", "/self-host-arvio-web/"]);
+const foundByDevice = new Set(["firetv", "/samsung-tv/", "/arvio-iphone-ipad/", "web", "/self-host-arvio-web/"]);
 
 function hubGuide(localeKey, id) {
   const route = id.startsWith("/") ? id : pageMap[id].en;
@@ -979,7 +979,7 @@ function renderHub(localeKey) {
   };
   const fill = (text, href, attributes = "") => text.replace(/<1>([\s\S]*?)<\/1>/u, `<a href="${href}"${attributes}>$1</a>`);
   const picture = (device, screen, width, height, w, h) => `<div class="dev dev-${device}" aria-hidden="true"><img src="/assets/home/img/dev-${device}.webp" alt="" width="${width}" height="${height}"><img class="scr" src="/assets/home/img/${screen}.webp" alt="" width="${w}" height="${h}"></div>`;
-  const devices = `<article>${picture("tv", "tv-home", 2000, 1163, 1920, 1080)}<h3>${copy.onTv}</h3><p>${link("hub", "Android TV, Google TV")}${link("firetv", "Fire TV")}</p></article>
+  const devices = `<article>${picture("tv", "tv-home", 2000, 1163, 1920, 1080)}<h3>${copy.onTv}</h3><p>${link("hub", "Android TV, Google TV")}${link("firetv", "Fire TV")}${link("/samsung-tv/", "Samsung TV (beta)")}</p></article>
         <article>${picture("phone", "ph-home", 1000, 1500, 900, 2000)}<h3>${copy.onPhone}</h3><p>${link("hub", "Android")}${link("/arvio-iphone-ipad/", "iPhone, iPad")}</p></article>
         <article>${picture("laptop", "web-home", 2000, 1549, 1920, 1080)}<h3>${copy.onWeb}</h3><p>${link("web", "Windows, Mac")}${link("/self-host-arvio-web/", copy.selfHost)}</p></article>`;
   const groups = Object.entries(hubGroups).map(([group, ids]) => `<section class="topic"><h2>${copy[group]}</h2><ul>${ids.map((id) => {

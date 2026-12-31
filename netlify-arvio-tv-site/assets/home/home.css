@@ -46,7 +46,7 @@ h2{font:600 clamp(38px,5.4vw,88px)/1 var(--disp);letter-spacing:-.035em;text-wra
 .lead{font:600 clamp(44px,5vw,92px)/1.02 var(--disp);letter-spacing:-.035em;text-wrap:balance}
 .own{margin-top:clamp(18px,2.6vh,28px);font-size:clamp(18px,1.45vw,24px);line-height:1.4;max-width:26em;text-wrap:balance}
 .where{margin-top:10px;color:var(--soft);font-size:16px;line-height:1.5;max-width:32em;min-height:3em;text-wrap:pretty}
-.where b{color:var(--ink);font-weight:600;white-space:nowrap}
+.where b{color:var(--ink);font-weight:600}.where :is(a,b){white-space:nowrap}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;margin-top:clamp(20px,3.2vh,32px)}
 .show{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,2.8vh,28px)}
 .figs{position:relative;width:100%;height:min(66svh,45vw,700px);container-type:size}
@@ -174,6 +174,7 @@ h2{font:600 clamp(38px,5.4vw,88px)/1 var(--disp);letter-spacing:-.035em;text-wra
 
 .free{margin-top:clamp(96px,15vh,190px);background:#111516;padding:clamp(56px,9vh,104px) var(--g);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px 64px;align-items:end}
 .free p{color:var(--soft);font-size:18px;max-width:36em;text-wrap:pretty}.free p strong{color:var(--ink)}
+.free .also{margin-top:14px}
 .free .acts{margin-top:28px;gap:12px}
 .gh{fill:currentColor;flex:none}.btn .gh{margin-inline-end:10px}
 .acts{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-top:auto}

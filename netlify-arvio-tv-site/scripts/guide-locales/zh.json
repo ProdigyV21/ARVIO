@@ -107,6 +107,11 @@
       "个人资料、儿童模式、同步和颜色",
       "带 PIN 码的个人资料、儿童资料、ARVIO Cloud 和强调色。"
     ],
+    "/samsung-tv/": [
+      "三星电视 · 英文",
+      "在三星电视上使用 ARVIO（测试版）",
+      "检查电视型号，打开开发者模式，然后用 Apps2Samsung 安装免费测试版。"
+    ],
     "/arvio-iphone-ipad/": [
       "iPhone 和 iPad · 英文",
       "在 iPhone 和 iPad 上使用 ARVIO",
