@@ -31,7 +31,7 @@ knownRoutes.add("/guides/");
 for (const directory of [
   "android-tv-media-hub", "jellyfin-android-tv", "plex-emby-jellyfin",
   "debrid-usenet-android-tv", "trakt-simkl-sync", "live-tv-epg",
-  "ai-subtitles-android-tv", "fire-tv-media-player", "arvio-web"
+  "ai-subtitles-android-tv", "fire-tv-media-player", "arvio-web", "samsung-tv"
 ]) knownRoutes.add(`/${directory}/`);
 for (const { route } of standaloneGuideRoutes) knownRoutes.add(route);
 
@@ -64,9 +64,10 @@ for (const file of pages) {
 const sitemap = fs.readFileSync(path.join(siteRoot, "sitemap.xml"), "utf8");
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1]);
 // 11 pages × (English + pt + es + full languages) + 2 pages (home, guides) per lite language
+// + the Samsung TV guide in every language
 // + /premium/ /screenshots/ /media-kit/ /sponsors/ /terms/ + standalone guides + Premium per language.
 const liteLocales = extraLocales.filter((data) => !data.locale.pageData);
-const expectedSitemapCount = 11 * (3 + extraLocales.length - liteLocales.length) + 2 * liteLocales.length + 5 + standaloneGuideRoutes.length + localizedPremium.length;
+const expectedSitemapCount = 11 * (3 + extraLocales.length - liteLocales.length) + 2 * liteLocales.length + 3 + extraLocales.length + 5 + standaloneGuideRoutes.length + localizedPremium.length;
 if (sitemapUrls.length !== expectedSitemapCount) errors.push(`sitemap: expected ${expectedSitemapCount} URLs, got ${sitemapUrls.length}`);
 if (new Set(sitemapUrls).size !== sitemapUrls.length) errors.push("sitemap: duplicate URLs");
 for (const { route } of standaloneGuideRoutes) {

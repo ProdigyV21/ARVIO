@@ -34,6 +34,7 @@ const guideRoutes = {
   "/trakt-simkl-sync/": { key: "tracking", pt: "/pt-br/sincronizacao-trakt-simkl/", es: "/es/sincronizacion-trakt-simkl/" },
   "/live-tv-epg/": { key: "live", pt: "/pt-br/tv-ao-vivo-epg/", es: "/es/tv-en-vivo-epg/" },
   "/fire-tv-media-player/": { key: "firetv", pt: "/pt-br/arvio-fire-tv/", es: "/es/arvio-fire-tv/" },
+  "/samsung-tv/": { key: "samsung", pt: "/pt-br/samsung-tv/", es: "/es/samsung-tv/" },
 };
 
 const escapeText = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -98,7 +99,9 @@ function render(locale) {
     .replaceAll('href="/premium/"', `href="/${meta.directory}/premium/"`);
   for (const [route, guide] of Object.entries(guideRoutes)) {
     const target = guide[locale.key] ?? locale.slugs[guide.key];
-    if (target) html = html.replaceAll(`href="${route}" hreflang="en"`, `href="${target}"`).replaceAll(`href="${route}"`, `href="${target}"`);
+    if (target) html = html.replaceAll(`href="${route}" hreflang="en"`, `href="${target}"`).replaceAll(`href="${route}"`, `href="${target}"`)
+      // The same link inside the text of #home-copy.
+      .replaceAll(`href=\\"${route}\\"`, `href=\\"${target}\\"`);
   }
   return html;
 }

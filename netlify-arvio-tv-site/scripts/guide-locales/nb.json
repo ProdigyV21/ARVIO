@@ -707,6 +707,7 @@
   }
  },
  "directoryLabels": {
+  "samsung": ["Samsung-TV", "ARVIO på Samsung-TV-en din (beta)", "Sjekk TV-en, slå på utviklermodus og installer gratisbetaen med Apps2Samsung."],
   "hub": [
    "Start her",
    "Mediesenter på flere enheter",
@@ -765,6 +766,7 @@
  },
  "slugs": {
   "home": "/no/",
+  "samsung": "/no/samsung-tv/",
   "guides": "/no/guider/",
   "hub": "/no/mediesenter-android-tv/",
   "jellyfin": "/no/jellyfin-android-tv/",
@@ -796,11 +798,6 @@
    "Profiler · På engelsk",
    "Profiler, barnemodus, synkronisering og farger",
    "Profiler med PIN, barneprofiler, ARVIO Cloud og aksentfarge."
-  ],
-  "/samsung-tv/": [
-   "Samsung-TV · På engelsk",
-   "ARVIO på Samsung-TV-en din (beta)",
-   "Sjekk TV-en, slå på utviklermodus og installer gratisbetaen med Apps2Samsung."
   ],
   "/arvio-iphone-ipad/": [
    "iPhone og iPad · På engelsk",

@@ -930,6 +930,120 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
+  <url>
+    <loc>https://arvio.tv/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/pt-br/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/es/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/ar/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/bn/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/da/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/de/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/fi/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/fr/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/he/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/hi/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/id/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/it/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/no/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/nl/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/ru/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/sv/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/ur/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/zh/samsung-tv/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
   <url><loc>https://arvio.tv/premium/</loc></url>
   <url><loc>https://arvio.tv/screenshots/</loc></url>
   <url><loc>https://arvio.tv/media-kit/</loc></url>
@@ -957,7 +1071,6 @@
   <url><loc>https://arvio.tv/music-guide/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://arvio.tv/live-sports/</loc><lastmod>2026-11-26</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://arvio.tv/profiles-sync-personalize/</loc><lastmod>2026-11-26</lastmod><changefreq>monthly</changefreq></url>
-  <url><loc>https://arvio.tv/samsung-tv/</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://arvio.tv/arvio-iphone-ipad/</loc><lastmod>2026-10-24</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://arvio.tv/stremio-addons-android-tv/</loc><lastmod>2026-10-08</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://arvio.tv/collections-catalogs/</loc><lastmod>2026-10-08</lastmod><changefreq>monthly</changefreq></url>

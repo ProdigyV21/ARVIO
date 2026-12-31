@@ -707,6 +707,7 @@
   }
  },
  "directoryLabels": {
+  "samsung": ["Samsung TV", "ARVIO auf deinem Samsung-Fernseher (Beta)", "Fernseher prüfen, Entwicklermodus einschalten und die kostenlose Beta mit Apps2Samsung installieren."],
   "hub": [
    "Hier starten",
    "Media-Hub für alle Geräte",
@@ -765,6 +766,7 @@
  },
  "slugs": {
   "home": "/de/",
+  "samsung": "/de/samsung-tv/",
   "guides": "/de/anleitungen/",
   "hub": "/de/media-hub-android-tv/",
   "jellyfin": "/de/jellyfin-android-tv/",
@@ -796,11 +798,6 @@
    "Profile · Auf Englisch",
    "Profile, Kindermodus, Sync und Farben",
    "Profile mit PIN, Kinderprofile, ARVIO Cloud und Akzentfarbe."
-  ],
-  "/samsung-tv/": [
-   "Samsung TV · Auf Englisch",
-   "ARVIO auf deinem Samsung-Fernseher (Beta)",
-   "Fernseher prüfen, Entwicklermodus einschalten und die kostenlose Beta mit Apps2Samsung installieren."
   ],
   "/arvio-iphone-ipad/": [
    "iPhone und iPad · Auf Englisch",

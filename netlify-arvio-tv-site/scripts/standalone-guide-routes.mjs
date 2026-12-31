@@ -17,10 +17,6 @@ export const standaloneGuideRoutes = [
     pt: ["Perfis · Em inglês", "Perfis, modo infantil, sincronização e cores", "Perfis com PIN, perfis infantis, ARVIO Cloud e cor de destaque."],
     es: ["Perfiles · En inglés", "Perfiles, modo infantil, sincronización y colores", "Perfiles con PIN, perfiles infantiles, ARVIO Cloud y color de acento."]
   } },
-  { route: "/samsung-tv/", updated: "2026-12-31", labels: {
-    pt: ["TV Samsung · Em inglês", "ARVIO na sua TV Samsung (beta)", "Confira sua TV, ative o modo desenvolvedor e instale o beta gratuito com o Apps2Samsung."],
-    es: ["Samsung TV · En inglés", "ARVIO en tu TV Samsung (beta)", "Comprueba tu TV, activa el modo desarrollador e instala la beta gratuita con Apps2Samsung."]
-  } },
   { route: "/arvio-iphone-ipad/", updated: "2026-10-24", labels: {
     pt: ["iPhone e iPad · Em inglês", "ARVIO no iPhone e iPad", "Abra o ARVIO Web no Safari, entre com sua conta ARVIO, adicione à Tela de Início e explore antes de pagar."],
     es: ["iPhone y iPad · En inglés", "ARVIO en iPhone y iPad", "Abre ARVIO Web en Safari, inicia sesión con tu cuenta ARVIO, añádelo a la pantalla de inicio y explóralo antes de pagar."]

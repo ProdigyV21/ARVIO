@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { siteChrome, refreshChrome } from "./site-chrome.mjs";
 import { standaloneGuideRoutes } from "./standalone-guide-routes.mjs";
+import { renderSamsungGuide, samsungGuideUpdated } from "./samsung-guide.mjs";
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const baseUrl = "https://arvio.tv";
@@ -21,7 +22,9 @@ const pageMap = {
   live: { en: "/live-tv-epg/", pt: "/pt-br/tv-ao-vivo-epg/", es: "/es/tv-en-vivo-epg/" },
   subtitles: { en: "/ai-subtitles-android-tv/", pt: "/pt-br/legendas-ia-android-tv/", es: "/es/subtitulos-ia-android-tv/" },
   firetv: { en: "/fire-tv-media-player/", pt: "/pt-br/arvio-fire-tv/", es: "/es/arvio-fire-tv/" },
-  web: { en: "/arvio-web/", pt: "/pt-br/arvio-web/", es: "/es/arvio-web/" }
+  web: { en: "/arvio-web/", pt: "/pt-br/arvio-web/", es: "/es/arvio-web/" },
+  // In every language, also the "lite" ones below (scripts/samsung-guide.mjs).
+  samsung: { en: "/samsung-tv/", pt: "/pt-br/samsung-tv/", es: "/es/samsung-tv/" }
 };
 
 const images = {
@@ -738,6 +741,7 @@ const directoryLabels = {
     live: ["TV ao vivo", "TV ao vivo e EPG", "Use seu provedor autorizado com guia, favoritos e catch-up compatível."],
     subtitles: ["Acessibilidade", "Legendas com IA", "Pesquise, ajuste e traduza legendas com ferramentas opcionais."],
     firetv: ["Dispositivos", "ARVIO no Fire TV", "Instale o APK oficial em hardware Fire TV compatível."],
+    samsung: ["Dispositivos", "ARVIO na sua TV Samsung (beta)", "Confira sua TV, ative o modo desenvolvedor e instale o beta gratuito com o Apps2Samsung."],
     web: ["Escolha a hospedagem", "ARVIO Web: gratuito ou gerenciado", "Compare a hospedagem própria gratuita, o Premium opcional, os perfis e a compatibilidade do navegador."]
   },
   es: {
@@ -749,6 +753,7 @@ const directoryLabels = {
     live: ["Televisión en vivo", "Televisión en vivo y EPG", "Usa tu proveedor autorizado con guía, favoritos y catch-up compatible."],
     subtitles: ["Accesibilidad", "Subtítulos con IA", "Busca, ajusta y traduce subtítulos con herramientas opcionales."],
     firetv: ["Dispositivos", "ARVIO en Fire TV", "Instala el APK oficial en hardware Fire TV compatible."],
+    samsung: ["Dispositivos", "ARVIO en tu TV Samsung (beta)", "Comprueba tu TV, activa el modo desarrollador e instala la beta gratuita con Apps2Samsung."],
     web: ["Elige el alojamiento", "ARVIO Web: gratis o gestionado", "Compara el autoalojamiento gratuito, Premium opcional, los perfiles y la compatibilidad del navegador."]
   }
 };
@@ -792,8 +797,8 @@ for (const file of fs.existsSync(localeDir) ? fs.readdirSync(localeDir).filter((
   for (const route of standaloneGuideRoutes) if (data.standaloneLabels?.[route.route]) route.labels[key] = data.standaloneLabels[route.route];
   extraLocaleKeys.push(key);
 }
-// "Lite" languages have only a homepage and a guides directory (slugs.home and
-// slugs.guides, no pageData); their guide cards open the English guides.
+// "Lite" languages have only a homepage, a guides directory and the Samsung TV
+// guide (slugs.home, slugs.guides and slugs.samsung, no pageData); their guide cards open the English guides.
 const hasPage = (pageKey, localeKey) => Boolean(pageMap[pageKey][localeKey]);
 const localeKeys = ["pt", "es", ...extraLocaleKeys];
 const homepageLocaleDir = path.join(siteRoot, "scripts/homepage-locales");
@@ -946,13 +951,13 @@ function renderFeaturePage(localeKey, key) {
 const hubCopy = JSON.parse(fs.readFileSync(path.join(siteRoot, "scripts/guides-hub-copy.json"), "utf8"));
 const discordUrl = "https://discord.gg/UavuEYMfQ4";
 const hubGroups = {
-  gStart: ["/how-arvio-works/", "hub", "firetv", "/samsung-tv/", "/arvio-iphone-ipad/", "web", "/self-host-arvio-web/"],
+  gStart: ["/how-arvio-works/", "hub", "firetv", "samsung", "/arvio-iphone-ipad/", "web", "/self-host-arvio-web/"],
   gMedia: ["servers", "jellyfin", "/stremio-addons-android-tv/", "sources", "/browser-playback-guide/"],
   gLive: ["live", "/live-sports/", "/music-guide/"],
   gYours: ["/profiles-sync-personalize/", "/collections-catalogs/", "/collection-studio/", "tracking", "subtitles"]
 };
 // Already in the device row above the list; the search still finds them there.
-const foundByDevice = new Set(["firetv", "/samsung-tv/", "/arvio-iphone-ipad/", "web", "/self-host-arvio-web/"]);
+const foundByDevice = new Set(["firetv", "samsung", "/arvio-iphone-ipad/", "web", "/self-host-arvio-web/"]);
 
 function hubGuide(localeKey, id) {
   const route = id.startsWith("/") ? id : pageMap[id].en;
@@ -979,7 +984,7 @@ function renderHub(localeKey) {
   };
   const fill = (text, href, attributes = "") => text.replace(/<1>([\s\S]*?)<\/1>/u, `<a href="${href}"${attributes}>$1</a>`);
   const picture = (device, screen, width, height, w, h) => `<div class="dev dev-${device}" aria-hidden="true"><img src="/assets/home/img/dev-${device}.webp" alt="" width="${width}" height="${height}"><img class="scr" src="/assets/home/img/${screen}.webp" alt="" width="${w}" height="${h}"></div>`;
-  const devices = `<article>${picture("tv", "tv-home", 2000, 1163, 1920, 1080)}<h3>${copy.onTv}</h3><p>${link("hub", "Android TV, Google TV")}${link("firetv", "Fire TV")}${link("/samsung-tv/", "Samsung TV (beta)")}</p></article>
+  const devices = `<article>${picture("tv", "tv-home", 2000, 1163, 1920, 1080)}<h3>${copy.onTv}</h3><p>${link("hub", "Android TV, Google TV")}${link("firetv", "Fire TV")}${link("samsung", "Samsung TV (beta)")}</p></article>
         <article>${picture("phone", "ph-home", 1000, 1500, 900, 2000)}<h3>${copy.onPhone}</h3><p>${link("hub", "Android")}${link("/arvio-iphone-ipad/", "iPhone, iPad")}</p></article>
         <article>${picture("laptop", "web-home", 2000, 1549, 1920, 1080)}<h3>${copy.onWeb}</h3><p>${link("web", "Windows, Mac")}${link("/self-host-arvio-web/", copy.selfHost)}</p></article>`;
   const groups = Object.entries(hubGroups).map(([group, ids]) => `<section class="topic"><h2>${copy[group]}</h2><ul>${ids.map((id) => {
@@ -1034,6 +1039,17 @@ function renderHub(localeKey) {
 `;
 }
 
+// The Samsung TV guide: one layout, all languages.
+function renderSamsung(localeKey) {
+  const isEnglish = localeKey === "en";
+  const locale = isEnglish ? { htmlLang: "en", skip: "Skip to content", breadcrumb: "Breadcrumb", guides: "Guides", footerBoundary: "ARVIO provides software, not media." } : locales[localeKey];
+  return renderSamsungGuide({
+    key: localeKey, htmlLang: locale.htmlLang, dir: locale.dir, ogLocale: ogLocales[localeKey], skip: locale.skip, breadcrumb: locale.breadcrumb, guides: locale.guides,
+    home: pageMap.home[localeKey], guidesRoute: pageMap.guides[localeKey], route: pageMap.samsung[localeKey], hreflang: hreflangLinks("samsung"),
+    chrome: chrome(localeKey, "samsung", locale.footerBoundary), link: (id) => hubGuide(localeKey, id)
+  });
+}
+
 function writeRoute(route, html) {
   const directory = path.join(siteRoot, route.replace(/^\//, ""));
   fs.mkdirSync(directory, { recursive: true });
@@ -1055,7 +1071,7 @@ function addEnglishHreflang(key) {
 }
 
 function writeSitemap() {
-  const priorities = { home: "1.0", guides: "0.9", hub: "0.9", sources: "0.9", jellyfin: "0.8", servers: "0.8", tracking: "0.8", live: "0.8", web: "0.8", subtitles: "0.7", firetv: "0.7" };
+  const priorities = { home: "1.0", guides: "0.9", hub: "0.9", sources: "0.9", jellyfin: "0.8", servers: "0.8", tracking: "0.8", live: "0.8", web: "0.8", subtitles: "0.7", firetv: "0.7", samsung: "0.8" };
   // Regenerating translations must not replace newer English update dates.
   const sitemapFile = path.join(siteRoot, "sitemap.xml");
   const existing = fs.existsSync(sitemapFile) ? fs.readFileSync(sitemapFile, "utf8") : "";
@@ -1064,7 +1080,7 @@ function writeSitemap() {
   for (const [key, routes] of Object.entries(pageMap)) {
     for (const localeKey of ["en", ...localeKeys]) {
       if (!routes[localeKey]) continue;
-      const updated = existingDates.get(absolute(routes[localeKey])) || (key === "guides" ? "2026-10-02" : lastmod);
+      const updated = existingDates.get(absolute(routes[localeKey])) || (key === "guides" ? "2026-10-02" : key === "samsung" ? samsungGuideUpdated : lastmod);
       entries.push(`  <url>\n    <loc>${absolute(routes[localeKey])}</loc>\n    <lastmod>${updated}</lastmod>\n    <changefreq>${key === "home" ? "weekly" : "monthly"}</changefreq>\n    <priority>${localeKey === "en" ? priorities[key] : Math.max(Number(priorities[key]) - 0.1, 0.6).toFixed(1)}</priority>\n  </url>`);
     }
   }
@@ -1079,11 +1095,12 @@ function writeSitemap() {
 const directoriesOnly = process.argv.includes("--directories-only");
 // Homepages first: the guides take their menu bar, footer and quick answers from them.
 if (!directoriesOnly) {
-  for (const key of Object.keys(pageMap)) if (key !== "guides") addEnglishHreflang(key);
+  for (const key of Object.keys(pageMap)) if (key !== "guides" && key !== "samsung") addEnglishHreflang(key);
   addLanguageRedirect(path.join(siteRoot, "index.html"));
   await import("./generate-localized-homepages.mjs");
 }
 for (const localeKey of ["en", ...localeKeys]) writeRoute(pageMap.guides[localeKey], renderHub(localeKey));
+for (const localeKey of ["en", ...localeKeys]) writeRoute(pageMap.samsung[localeKey], renderSamsung(localeKey));
 if (!directoriesOnly) for (const localeKey of localeKeys) {
   for (const key of Object.keys(locales[localeKey].pageData ?? {})) writeRoute(pageMap[key][localeKey], renderFeaturePage(localeKey, key));
 }

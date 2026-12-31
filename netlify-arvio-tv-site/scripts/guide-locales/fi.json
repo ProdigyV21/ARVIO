@@ -707,6 +707,7 @@
   }
  },
  "directoryLabels": {
+  "samsung": ["Samsung TV", "ARVIO Samsung-televisiossa (beta)", "Tarkista televisiosi, ota kehittäjätila käyttöön ja asenna ilmainen beta Apps2Samsungilla."],
   "hub": [
    "Aloita tästä",
    "Mediakeskus kaikille laitteille",
@@ -765,6 +766,7 @@
  },
  "slugs": {
   "home": "/fi/",
+  "samsung": "/fi/samsung-tv/",
   "guides": "/fi/oppaat/",
   "hub": "/fi/mediakeskus-android-tv/",
   "jellyfin": "/fi/jellyfin-android-tv/",
@@ -796,11 +798,6 @@
    "Profiilit · Englanniksi",
    "Profiilit, lapsitila, synkronointi ja värit",
    "PIN-suojatut profiilit, lasten profiilit, ARVIO Cloud ja korostusväri."
-  ],
-  "/samsung-tv/": [
-   "Samsung TV · Englanniksi",
-   "ARVIO Samsung-televisiossa (beta)",
-   "Tarkista televisiosi, ota kehittäjätila käyttöön ja asenna ilmainen beta Apps2Samsungilla."
   ],
   "/arvio-iphone-ipad/": [
    "iPhone ja iPad · Englanniksi",
