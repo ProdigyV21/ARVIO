@@ -18,5 +18,20 @@
   "This channel has no playable stream right now.": "Este canal não tem neste momento nenhuma transmissão reproduzível.",
   "{value0} ratings on Trakt": "{value0} avaliações no Trakt",
   "Translated from {value0}": "Traduzido do {value0}",
-  "Appearance": "Aparência"
+  "Appearance": "Aparência",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. With the free ARVIO Browser Helper it plays right here, straight from your provider.": "Este canal vem de um endereço http:// inseguro, que os navegadores não carregam numa página segura. Com o Browser Helper gratuito do ARVIO, ele passa aqui mesmo, diretamente do seu fornecedor.",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Play it in a separate window, or watch it in the ARVIO app or VLC.": "Este canal vem de um endereço http:// inseguro, que os navegadores não carregam numa página segura. Reproduza-o numa janela separada ou veja-o na app ARVIO ou no VLC.",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Watch it in the ARVIO app or VLC.": "Este canal vem de um endereço http:// inseguro, que os navegadores não carregam numa página segura. Veja-o na app ARVIO ou no VLC.",
+  "This source doesn't let a web page open it. With the free ARVIO Browser Helper it plays right here, straight from its host.": "Esta fonte não deixa que uma página web a abra. Com o Browser Helper gratuito do ARVIO, ela passa aqui mesmo, diretamente do servidor.",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "Não foi possível reproduzir aqui. Abra no VLC ou na app ARVIO.",
+  "Get the Browser Helper": "Obter o Browser Helper",
+  "Play in a separate window": "Reproduzir numa janela separada",
+  "A small free extension for Chrome, Edge and similar browsers on a computer. It lets ARVIO open films and channels that a web page may not open by itself. The video goes straight from its source to your computer.": "Uma pequena extensão gratuita para Chrome, Edge e navegadores semelhantes no computador. Permite que o ARVIO abra filmes e canais que uma página web não pode abrir sozinha. O vídeo vai diretamente da fonte para o seu computador.",
+  "The Browser Helper is on. Films and channels use it by themselves.": "O Browser Helper está ativo. Os filmes e canais usam-no sozinhos.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "Este navegador não o pode usar. Abra web.arvio.tv no Chrome ou no Edge num computador.",
+  "Unpack the downloaded file.": "Descompacte o ficheiro transferido.",
+  "Type {value0} in the address bar and turn on Developer mode there.": "Escreva {value0} na barra de endereço e ative aí o modo de programador.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "Escolha «Carregar sem compactação» e selecione a pasta descompactada. O ARVIO recarrega sozinho.",
+  "Back to ARVIO": "Voltar ao ARVIO",
+  "Browser Helper": "Browser Helper"
 }

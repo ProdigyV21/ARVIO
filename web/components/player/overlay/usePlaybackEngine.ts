@@ -4,13 +4,15 @@ import { playbackFailureKind, classifyMediaError, diagnoseSourceFailure, isConne
 import { audioPlaysNatively, canProviderTranscode, hasDolbyVision, recordBrowserPlaybackFailure, canTryNative, canTryRemux, streamTransport } from "@/lib/streamCompatibility";
 import { browserAutoplayCandidates } from "@/lib/browserAutoplay";
 import { type PlaybackHandle, attachPlayback, type PlaybackError, type PlaybackTracks, type PlaybackTransport, type PlaybackMediaInfo, preferNativeHls } from "@/lib/player";
-import { planLiveAttempts, attemptAllowed, providerRefusal, mayRefreshChannel, mayRetryChannel, classifyLiveFailure, liveMediaNotice, browserName, isAppleWebKit, decodeCheck, isInsecureForPage, takeLiveReconnect, sameRouteAttempt, accountFullFailure, type LiveAttempt, type LiveFailure, type LiveFault, type LivePlan, type LiveReconnects } from "@/lib/liveTvPlayback";
+import { planLiveAttempts, attemptAllowed, providerRefusal, mayRefreshChannel, mayRetryChannel, classifyLiveFailure, liveMediaNotice, browserName, isAppleWebKit, decodeCheck, isInsecureForPage, xtreamTwinUrl, takeLiveReconnect, sameRouteAttempt, accountFullFailure, type LiveAttempt, type LiveFailure, type LiveFault, type LivePlan, type LiveReconnects } from "@/lib/liveTvPlayback";
 import { forgetLiveRoute, preferKnownRoute, rememberLiveRoute } from "@/lib/liveRouteMemory";
 import { iptvAccountOf, shouldCheckIptvAccount, checkIptvAccount, noteIptvAccountInUse } from "@/lib/iptvConnections";
 import { getMediaCapabilities, mediaSourceConstructor } from "@/lib/capabilities";
 import { currentStreamTicket } from "@/lib/streamTicket";
 import { resolverMediaUrl } from "@/lib/resolver";
 import { config } from "@/lib/config";
+import { separateWindowReady, separateWindowUrl } from "@/lib/separateWindow";
+import { helperInstalled, helperSupported, onlyHelperCanFetch } from "@/lib/browserHelper";
 import { proxiedUrl } from "@/lib/http";
 import { parseDebridStream, invalidateDebridDirectUrl, resolveDebridDirectUrl } from "@/lib/debrid";
 import { REMUX_STUCK_TICKS, xtreamHlsVariant, liveTvProxyHeaders, needsBrowserHeaderRelay, workerManifestUrl, isLikelyHlsUrl, directManifestUrl } from "./helpers";
@@ -120,7 +122,7 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
           const prepared = await probeAndPrepareRemux(directIptv ? stream.originalUrl! : stream.url!,
             directIptv ? undefined : stream.behaviorHints?.proxyHeaders?.request, settings.secondaryAudioLanguage ? `${settings.audioLanguage || ""},${settings.secondaryAudioLanguage}` : settings.audioLanguage,
             { signal: controller.signal, onError: remuxFailed, expectDolbyVision: hasDolbyVision(stream),
-              fallbackUrl: directIptv ? stream.url! : undefined, iptv: iptvVod });
+              fallbackUrl: directIptv ? stream.url! : stream.relayUrl, iptv: iptvVod });
           if (cancelled || recovering) { prepared?.destroy(); return; }
           handle = prepared;
           if (!prepared || (prepared.probe.audioTracks.length > 0 && prepared.probe.chosenAudioIndex < 0) || !prepared.probe.videoPlayable) {
@@ -196,7 +198,7 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
     let detach: PlaybackHandle | undefined;
     let clearAttemptStart = () => {};
     setTransportTracks({ audioTracks: [], qualities: [], selectedAudioTrackId: null, selectedQualityId: null });
-    type Rung = { url: string; transport?: PlaybackTransport; hlsEngine?: "native" | "mse"; headers?: Record<string, string>; startupMs?: number; live?: LiveAttempt };
+    type Rung = { url: string; transport?: PlaybackTransport; hlsEngine?: "native" | "mse"; headers?: Record<string, string>; startupMs?: number; /** Through the ARVIO Browser Helper, with these headers. */ helper?: Record<string, string>; live?: LiveAttempt };
     let currentRung: Rung = { url: stream.url };
     let noticeShown = false;
     let pendingInfo: PlaybackMediaInfo | null = null;
@@ -228,7 +230,7 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
       const handle = attachPlayback(video, url, {
         onError: handlePlaybackError, live: liveTv,
         transport: rung.transport, hlsEngine: rung.hlsEngine,
-        requestHeaders: rung.headers,
+        requestHeaders: rung.helper ? undefined : rung.headers, helper: rung.helper,
         onTracks: (tracks) => { if (!cancelled) setTransportTracks(tracks); },
         // Notices wait for real frames: a track list alone is not playback.
         onMediaInfo: liveTv ? (info) => { pendingInfo = info; } : undefined
@@ -244,9 +246,9 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
     let hasEverPlayed = false;
     let retriedInterruption = false;
     // Playback ladder: direct first (free for CORS-friendly providers), then the
-    // Cloudflare resolver media proxy for live TV (fixes CORS/ORB without Netlify
-    // bandwidth), then the legacy Netlify fallbacks.
-    const attempts: string[] = [stream.url];
+    // ARVIO Browser Helper where the page may not read the host. An independent
+    // install that runs its own relay still has that one after it.
+    const attempts: (string | null)[] = [stream.url];
     // Catch-up recordings come from the same IPTV panels as live channels, so
     // they get the live relay hops — but keep VOD controls (seekable).
     const iptvVod = stream.addonId === "iptv_xtream_vod";
@@ -279,7 +281,8 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
     if (config.allowNetlifyMediaProxy && !headers && /^https?:\/\//i.test(stream.url)) {
       attempts.push(proxiedUrl(stream.url));
     }
-    const uniqueAttempts = [...new Set(attempts)];
+    if (!liveTv && stream.relayUrl) attempts.push(stream.relayUrl);
+    const uniqueAttempts = [...new Set(attempts.filter((url): url is string => !!url))];
     let attemptIndex = 0;
     // Live TV: shape-aware engines and routes, see lib/liveTvPlayback.ts.
     const liveEnvironment = () => {
@@ -287,25 +290,39 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
       return { pageProtocol: window.location.protocol, mse: caps.mse, nativeHls: caps.nativeHls, preferNativeHls: preferNativeHls() };
     };
     const livePlanFor = (url: string, requestHeaders?: Record<string, string>): LivePlan => planLiveAttempts({ url, headers: requestHeaders, xtreamOrigin: liveXtreamOrigin }, liveEnvironment(), {
-      relay: (target) => resolverMediaUrl(target, { ...liveTvProxyHeaders(), ...requestHeaders }),
+      helper: helperInstalled() ? liveTvProxyHeaders() : undefined,
+      relay: config.mediaRelayUrl ? (target) => resolverMediaUrl(target, { ...liveTvProxyHeaders(), ...requestHeaders }) : undefined,
       manifestRelay: (target) => workerManifestUrl(target, requestHeaders),
       manifestDirect: (target) => directManifestUrl(target, requestHeaders),
       appProxy: config.allowNetlifyMediaProxy ? (target) => proxiedUrl(target, { ...liveTvProxyHeaders(), ...requestHeaders }) : undefined
     });
     // The route that played this channel (or its provider) before goes first.
-    const rungsOf = (plan: LivePlan): Rung[] => preferKnownRoute(liveSource.url, plan.attempts).map((attempt) => ({ url: attempt.url, transport: attempt.transport, hlsEngine: attempt.hlsEngine, headers: attempt.headers, startupMs: attempt.startupMs, live: attempt }));
+    const rungsOf = (plan: LivePlan): Rung[] => preferKnownRoute(liveSource.url, plan.attempts).map((attempt) => ({ url: attempt.url, transport: attempt.transport, hlsEngine: attempt.hlsEngine, headers: attempt.headers, startupMs: attempt.startupMs, helper: attempt.helper, live: attempt }));
     // A link refreshed earlier for this same stream (Stalker) outlives restarts.
     const override = liveTv && liveSourceOverrideRef?.current?.from === stream.url ? liveSourceOverrideRef.current : null;
     let liveSource = override ? { url: override.url, headers: override.headers } : { url: stream.url, headers };
     let livePlan: LivePlan | null = liveTv ? livePlanFor(liveSource.url, liveSource.headers) : null;
     let ladder: Rung[] = livePlan ? rungsOf(livePlan)
-      : uniqueAttempts.map((url) => url === stream.url ? { url, transport: stream.transport, headers } : { url });
+      : uniqueAttempts.map((url) => url === stream.url ? { url, transport: stream.transport, headers }
+        : url === stream.relayUrl ? { url, transport: stream.transport } : { url });
     // hls.js has to read the playlist, which needs the host's permission (CORS).
     // The browser's own HLS player (Safari, Chromium since 2025) does not.
     if (!liveTv && !iptvRelay && !headers && (streamTransport(stream) === "hls" || isLikelyHlsUrl(stream.url))
       && getMediaCapabilities().nativeHls && !preferNativeHls()) {
       ladder.splice(1, 0, { url: stream.url, transport: "hls", hlsEngine: "native" });
     }
+    // The same playlist or MPEG-TS stream through the helper. Files go through it in
+    // the conversion worker instead: <video> cannot be fed.
+    if (!liveTv && helperInstalled()) {
+      const helper = { ...(iptvRelay ? liveTvProxyHeaders() : {}), ...headers };
+      const twin = iptvRelay && !iptvVod ? xtreamHlsVariant(stream.url) : null;
+      const transport = isLikelyHlsUrl(stream.url) ? "hls" : streamTransport(stream);
+      const helped: Rung[] = [...(twin ? [{ url: twin, transport: "hls" as const, hlsEngine: "mse" as const, helper }] : []),
+        ...(transport === "hls" || transport === "mpegts" ? [{ url: stream.url, transport, hlsEngine: "mse" as const, helper }] : [])];
+      if (onlyHelperCanFetch(stream.url, headers, window.location.protocol)) ladder.unshift(...helped);
+      else ladder.push(...helped);
+    }
+    if (liveTv && !helperInstalled() && isInsecureForPage(stream.url, window.location.protocol)) void separateWindowReady();
     const liveFaults: LiveFault[] = [];
     let liveRefreshed = false;
     let reconnectTimer: number | undefined;
@@ -317,7 +334,8 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
         canDecode: decodeCheck((type) => { try { return !!MediaSourceType?.isTypeSupported(type) || probe.canPlayType(type) !== ""; } catch { return false; } }),
         insecureSource: isInsecureForPage(liveSource.url, window.location.protocol),
         appleWebKit: isAppleWebKit(navigator.userAgent), relayNeedsTicket: config.paywallEnabled,
-        relayAvailable: !!config.resolverUrl, relayTicket: !!currentStreamTicket(), played: hasEverPlayed
+        relayAvailable: !!config.mediaRelayUrl, helper: helperInstalled(), helperSupported: helperSupported(),
+        separateWindow: !!separateWindowUrl([liveSource.url, xtreamTwinUrl(liveSource.url, liveXtreamOrigin) ?? ""], "", "", getMediaCapabilities().nativeHls), relayTicket: !!currentStreamTicket(), played: hasEverPlayed
       };
     }
     // Some sources hang forever without ever firing an "error" event (the CDN

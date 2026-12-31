@@ -11,11 +11,12 @@ import { premiumAllows } from "@/lib/premiumGate";
 import { trackPremiumEvent } from "@/lib/premiumAnalytics";
 import { createPendingExternalPlayback } from "@/lib/externalPlayback";
 import {
-  copyStreamUrl, downloadStreamUrl, downloadToVlc, externalLaunchMode, externalPlayerOptions, isAppleMobile, isLinux, isWindows,
+  copyStreamUrl, downloadStreamUrl, downloadTargetUrl, downloadToVlc, externalLaunchMode, externalPlayerOptions, isAppleMobile, isLinux, isWindows,
   openExternalPlayer, openInAnyPlayer, setVlcProtocolReady, triggerDownload, vlcProtocolReady, VLC_SETUP_SH_URL, VLC_SETUP_URL,
   type ExternalPlayerOption
 } from "@/lib/externalPlayers";
 import { fetchSubtitlesForItem } from "@/lib/addons";
+import { readableFromPage } from "@/lib/directPlayback";
 import { cachedDebridDirectUrl, isUncachedDebridStream, parseDebridStream, prefetchDebridDirectUrl, resolveDebridDirectUrl } from "@/lib/debrid";
 import { groupSourcesForPlayback, pickSources, sourcePickerScore, withoutOtherTitles, withoutRepeats } from "@/lib/sourceRank";
 import { playbackCompatibilityRevision, playbackPlan, subscribePlaybackCompatibility } from "@/lib/streamCompatibility";
@@ -372,7 +373,9 @@ export function SourcePickerModal({
       target = { ...stream, url: direct, originalUrl: stream.url };
     }
     if (fileHandle) {
-      const href = downloadStreamUrl(target, title);
+      // The browser saves the file itself, so it can come straight from its host when that lets the page read it.
+      const own = debridInfo ? target.url : downloadTargetUrl(target);
+      const href = own && await readableFromPage(own) ? own : downloadStreamUrl(target, title);
       if (!href) { onToast("Could not start this download."); return; }
       try { await startManagedDownload(title, href, downloadScope, fileHandle); onToast("Download started. Manage it in Settings > Downloads."); }
       catch (error) { onToast(error instanceof Error ? error.message : "Could not start this download."); }

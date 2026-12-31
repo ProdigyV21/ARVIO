@@ -17,5 +17,20 @@
   "This channel has no playable stream right now.": "Bu kanalın şu anda oynatılabilir bir yayını yok.",
   "{value0} ratings on Trakt": "Trakt’ta {value0} puan",
   "Translated from {value0}": "Çevrildiği dil: {value0}",
-  "Appearance": "Görünüm"
+  "Appearance": "Görünüm",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. With the free ARVIO Browser Helper it plays right here, straight from your provider.": "Bu kanal güvenli olmayan bir http:// adresinden geliyor; tarayıcılar bunu güvenli bir sayfada yüklemez. Ücretsiz ARVIO Browser Helper ile tam burada, doğrudan sağlayıcından oynar.",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Play it in a separate window, or watch it in the ARVIO app or VLC.": "Bu kanal güvenli olmayan bir http:// adresinden geliyor; tarayıcılar bunu güvenli bir sayfada yüklemez. Ayrı bir pencerede oynat ya da ARVIO uygulamasında veya VLC'de izle.",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Watch it in the ARVIO app or VLC.": "Bu kanal güvenli olmayan bir http:// adresinden geliyor; tarayıcılar bunu güvenli bir sayfada yüklemez. ARVIO uygulamasında veya VLC'de izle.",
+  "This source doesn't let a web page open it. With the free ARVIO Browser Helper it plays right here, straight from its host.": "Bu kaynak bir web sayfasının kendisini açmasına izin vermiyor. Ücretsiz ARVIO Browser Helper ile tam burada, doğrudan sunucusundan oynar.",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "Burada oynatılamadı. VLC'de veya ARVIO uygulamasında aç.",
+  "Get the Browser Helper": "Browser Helper'ı al",
+  "Play in a separate window": "Ayrı pencerede oynat",
+  "A small free extension for Chrome, Edge and similar browsers on a computer. It lets ARVIO open films and channels that a web page may not open by itself. The video goes straight from its source to your computer.": "Bilgisayardaki Chrome, Edge ve benzeri tarayıcılar için küçük, ücretsiz bir eklenti. ARVIO'nun, bir web sayfasının tek başına açamadığı film ve kanalları açmasını sağlar. Video doğrudan kaynağından bilgisayarına gelir.",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper açık. Filmler ve kanallar onu kendiliğinden kullanır.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "Bu tarayıcı onu kullanamaz. web.arvio.tv'yi bir bilgisayarda Chrome veya Edge ile aç.",
+  "Unpack the downloaded file.": "İndirilen dosyayı aç (zip'ten çıkar).",
+  "Type {value0} in the address bar and turn on Developer mode there.": "Adres çubuğuna {value0} yaz ve orada geliştirici modunu aç.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "“Paketlenmemiş öğe yükle”yi seç ve çıkardığın klasörü göster. ARVIO kendiliğinden yeniden yüklenir.",
+  "Back to ARVIO": "ARVIO'ya dön",
+  "Browser Helper": "Browser Helper"
 }

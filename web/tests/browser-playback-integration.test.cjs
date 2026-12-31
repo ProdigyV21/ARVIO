@@ -11,7 +11,7 @@ const flush = () => new Promise(setImmediate);
 
 test('IPTV VOD tries the subscriber URL before the header relay and never invents a live HLS twin', () => {
   const source = playerSource();
-  const start = source.indexOf('const attempts: string[] = [stream.url];');
+  const start = source.indexOf('const attempts: (string | null)[] = [stream.url];');
   const end = source.indexOf('let attemptIndex = 0;', start);
   assert.ok(start >= 0 && end > start);
   const code = ts.transpileModule(`(() => { ${source.slice(start, end)} return uniqueAttempts; })()`,
@@ -46,7 +46,7 @@ test('live manifest fallbacks preserve add-on authentication and referer headers
     let forwarded;
     const build = extracted('components/player/PlayerOverlay.tsx', node =>
       ts.isFunctionDeclaration(node) && node.name?.text === name ? node : undefined, {
-        URL, currentStreamTicket: () => '', liveTvProxyHeaders: () => ({ Accept: '*/*', 'User-Agent': 'default' }),
+        URL, config: { mediaRelayUrl: 'https://relay.example' }, currentStreamTicket: () => '', liveTvProxyHeaders: () => ({ Accept: '*/*', 'User-Agent': 'default' }),
         proxiedUrl: (url, headers) => { forwarded = headers; return `https://app.example/api/proxy?url=${encodeURIComponent(url)}`; }
       });
     const result = new URL(build('https://media.example/live.m3u8', { Authorization: 'test-token', Referer: 'https://addon.example/', 'User-Agent': 'addon-player' }));
@@ -88,7 +88,8 @@ function preparation(overrides = {}) {
       './debrid': debrid,
       './streamCompatibility': compatibility,
       './playerRecovery': load('lib/playerRecovery.ts'),
-      './resolver': load('lib/resolver.ts', { './config': { config: { resolverUrl: overrides.resolverUrl ?? '' } } }),
+      './directPlayback': { readableFromPage: overrides.readable ?? (async () => false) },
+      './resolver': load('lib/resolver.ts', { './config': { config: { resolverUrl: overrides.resolverUrl ?? '', mediaRelayUrl: overrides.resolverUrl ?? '' } } }),
       './homeServerPlayback': { prepareHomeServerPlayback: async (...args) => {
         calls.push(args);
         return overrides.home ? overrides.home(...args) : preparedStream();
@@ -127,18 +128,39 @@ test('declared browser-controlled addon headers use only the configured resolver
   }
 });
 
+test('a source with declared headers comes straight from its host when that answers the page, with the relay in reserve', async () => {
+  for (const container of ['mp4', 'hls', 'mkv']) {
+    const asked = [];
+    const h = preparation({ resolverUrl: 'https://resolver.example', readable: async (url, options) => { asked.push([url, options.hls]); return true; } });
+    const input = { ...file(), url: `https://media.example/source.${container === 'hls' ? 'm3u8' : container}`,
+      transport: container === 'hls' ? 'hls' : 'file', media: { container, videoCodec: 'h264', audioCodec: container === 'mkv' ? 'eac3' : 'aac' },
+      behaviorHints: { proxyHeaders: { request: { Referer: 'https://addon.example/' } } } };
+    const result = await h.prepareBrowserStream(input, settings);
+    assert.equal(result.url, input.url);
+    assert.equal(new URL(result.relayUrl).searchParams.get('url'), input.url);
+    assert.equal(result.behaviorHints.proxyHeaders.request, undefined, 'the browser must not try to send forbidden headers');
+    assert.equal(result.remux, container === 'mkv', 'Dolby sound is still converted in the browser');
+    assert.deepEqual(asked, [[input.url, container === 'hls']]);
+    const again = await h.prepareBrowserStream(result, settings, { forceRemux: container === 'mkv' });
+    assert.equal(again.url, input.url);
+    assert.equal(again.relayUrl, result.relayUrl, 'the reserve survives a second preparation');
+  }
+});
+
 test('relay is not a blanket CORS fallback and never silently discards unsupported provider headers', async () => {
   for (const headers of [undefined, { Authorization: 'Bearer fixture-only' }, { Referer: 'https://addon.example/', 'X-Provider-Token': 'fixture-only' }]) {
     const h = preparation({ resolverUrl: 'https://resolver.example' });
     const input = { ...file(), behaviorHints: headers ? { proxyHeaders: { request: headers } } : undefined };
     const result = await h.prepareBrowserStream(input, settings);
     assert.equal(result.url, input.url);
-    assert.deepEqual(result.behaviorHints?.proxyHeaders?.request, headers);
+    const { Referer, ...sendable } = headers ?? {};
+    assert.deepEqual({ ...result.behaviorHints?.proxyHeaders?.request }, sendable, 'only what no page can send is left out');
+    assert.equal(result.helperWanted, Referer ? true : undefined);
   }
   const input = { ...file(), behaviorHints: { proxyHeaders: { request: { Referer: 'https://addon.example/' } } } };
   const result = await preparation().prepareBrowserStream(input, settings);
   assert.equal(result.url, input.url, 'self-hosted installations without a resolver stay direct');
-  assert.equal(result.behaviorHints.proxyHeaders.request.Referer, 'https://addon.example/');
+  assert.equal(result.behaviorHints.proxyHeaders.request, undefined, 'and ask without the header no page can send');
 });
 
 test('DASH manifests remain direct because the configured relay does not rewrite MPD segment references', async () => {
@@ -152,12 +174,12 @@ test('DASH manifests remain direct because the configured relay does not rewrite
     const input = { ...file(), ...source, behaviorHints: { proxyHeaders: { request: headers } } };
     const result = await h.prepareBrowserStream(input, settings);
     assert.equal(result.url, input.url);
-    assert.deepEqual(result.behaviorHints.proxyHeaders.request, headers);
+    assert.deepEqual({ ...result.behaviorHints.proxyHeaders.request }, { Authorization: headers.Authorization });
   }
 });
 
 test('an already wrapped resolver URL is not recursively wrapped even if source enrichment restores headers', () => {
-  const { declaredHeaderRelayUrl } = load('lib/resolver.ts', { './config': { config: { resolverUrl: 'https://resolver.example' } } });
+  const { declaredHeaderRelayUrl } = load('lib/resolver.ts', { './config': { config: { resolverUrl: 'https://resolver.example', mediaRelayUrl: 'https://resolver.example' } } });
   const headers = { Referer: 'https://addon.example/' };
   const first = declaredHeaderRelayUrl('https://media.example/file.mp4', headers);
   assert.ok(first);
@@ -343,7 +365,7 @@ function conversionRecoveryHarness(overrides = {}) {
     resolveDebridDirectUrl: async () => { state.resolutions++; return { url: 'https://cdn.example/original.mkv' }; },
     ...load('lib/playerRecovery.ts'),
     failureDiagnosticRef: { current: {} },
-    xtreamHlsVariant: () => null, resolverMediaUrl: () => null, liveTvProxyHeaders: () => ({}), isLikelyHlsUrl: () => false,
+    xtreamHlsVariant: () => null, helperInstalled: () => false, helperSupported: () => false, separateWindowUrl: () => null, separateWindowReady: async () => false, onlyHelperCanFetch: () => false, xtreamTwinUrl: () => null, resolverMediaUrl: () => null, liveTvProxyHeaders: () => ({}), isLikelyHlsUrl: () => false,
     // Live TV plans its own attempts (lib/liveTvPlayback.ts); this file's live
     // cases use an https file, which the plan plays directly like before.
     ...liveTvPlayback, ...load('lib/liveRouteMemory.ts'), setLiveFailure: noop, notify: noop, refreshLiveSource: undefined, liveSourceOverrideRef: { current: null }, liveXtreamOrigin: null, directManifestUrl: () => null,

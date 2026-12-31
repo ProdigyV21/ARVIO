@@ -1,0 +1,6 @@
+.browser-helper { max-width: 620px; margin: 0 auto; padding: 48px 20px 64px; display: grid; gap: 18px; justify-items: start; line-height: 1.55; }
+.browser-helper h1 { margin: 12px 0 0; font-size: 30px; }
+.browser-helper p, .browser-helper ol { margin: 0; }
+.browser-helper ol { padding-inline-start: 22px; display: grid; gap: 8px; }
+.browser-helper a { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.browser-helper-ready { display: flex; align-items: center; gap: 8px; font-weight: 600; }

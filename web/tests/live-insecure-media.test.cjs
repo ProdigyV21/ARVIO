@@ -19,18 +19,20 @@ test('detects http:// IP-address media, also behind the relay or proxy', () => {
   assert.equal(live.isInsecureIpMedia(undefined), false);
 });
 
-test('a relay 403 for such a segment shows the allow-insecure steps, not "subscription expired"', () => {
+test('a relay 403 for such a segment names the Browser Helper, not "subscription expired"', () => {
   const faults = [{ attempt, fault: { transport: 'hls', kind: 'network', fatal: true, retryable: false, message: '', httpStatus: 403, resourceUrl: relaySeg } }];
   const failure = live.classifyLiveFailure(faults, ctx);
   assert.equal(failure.kind, 'insecure-media');
-  assert.match(failure.message, /Site settings, set Insecure content to Allow/);
-  assert.match(failure.message, /Firefox/);
+  assert.match(failure.message, /ARVIO app or VLC/);
+  assert.match(live.classifyLiveFailure(faults, { ...ctx, helperSupported: true }).message, /Browser Helper/);
+  assert.match(live.classifyLiveFailure(faults, { ...ctx, separateWindow: true }).message, /separate window/);
+  assert.notEqual(live.classifyLiveFailure(faults, { ...ctx, helper: true }).kind, 'insecure-media', 'the helper loads these');
   assert.equal(live.providerRefusal(faults, ctx), null, 'not treated as the provider refusing');
 });
 
-test('Safari and iPhone/iPad get the honest "no setting" version', () => {
+test('Safari and iPhone/iPad are not offered an extension they cannot have', () => {
   const faults = [{ attempt, fault: { transport: 'hls', kind: 'network', fatal: true, retryable: false, message: '', resourceUrl: 'http://185.245.1.253/x.ts' } }];
   const failure = live.classifyLiveFailure(faults, { ...ctx, browser: 'Safari', appleWebKit: true });
   assert.equal(failure.kind, 'insecure-media');
-  assert.match(failure.message, /no setting to allow it/);
+  assert.doesNotMatch(failure.message, /Helper/);
 });

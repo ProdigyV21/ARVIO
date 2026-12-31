@@ -8,6 +8,7 @@ import { getMediaCapabilities } from "@/lib/capabilities";
 import { resolverMediaUrl } from "@/lib/resolver";
 import { proxiedUrl } from "@/lib/http";
 import { config } from "@/lib/config";
+import { helperInstalled } from "@/lib/browserHelper";
 import { resolveStalkerChannel } from "@/lib/stalker";
 import { resolveAddonChannel } from "@/lib/addonLiveStreams";
 import { useAppPick } from "@/lib/store";
@@ -24,7 +25,8 @@ function attemptsFor(channel: IptvChannel): LiveAttempt[] {
   const plan = planLiveAttempts({ url: channel.streamUrl, headers }, {
     pageProtocol: window.location.protocol, mse: caps.mse, nativeHls: caps.nativeHls, preferNativeHls: preferNativeHls(),
   }, {
-    relay: (target) => resolverMediaUrl(target, { ...liveTvProxyHeaders(), ...headers }),
+    helper: helperInstalled() ? liveTvProxyHeaders() : undefined,
+    relay: config.mediaRelayUrl ? (target) => resolverMediaUrl(target, { ...liveTvProxyHeaders(), ...headers }) : undefined,
     manifestRelay: (target) => workerManifestUrl(target, headers),
     manifestDirect: (target) => directManifestUrl(target, headers),
     appProxy: config.allowNetlifyMediaProxy ? (target) => proxiedUrl(target, { ...liveTvProxyHeaders(), ...headers }) : undefined,
@@ -84,7 +86,7 @@ function MultiviewTileView({ tile, hasAudio, count, onSelect, onFullscreen, onRe
       tracks.current = null;
       const next = () => { window.clearTimeout(timer); if (!cancelled) void run(channelIndex, attemptIndex + 1, attempts); };
       handle.current = attachPlayback(element, attempt.url, {
-        live: true, transport: attempt.transport, hlsEngine: attempt.hlsEngine, requestHeaders: attempt.headers,
+        live: true, transport: attempt.transport, hlsEngine: attempt.hlsEngine, requestHeaders: attempt.headers, helper: attempt.helper,
         onError: next,
         onTracks: (value) => { tracks.current = value; applyQuality(); },
       });

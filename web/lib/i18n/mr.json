@@ -20,5 +20,19 @@
   "Score alerts": "स्कोअर सूचना",
   "League networks": "लीग चॅनेल",
   "Score update": "स्कोअर अपडेट",
-  "Full time": "सामना संपला"
+  "Full time": "सामना संपला",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "हे येथे प्ले करता आले नाही. ते VLC किंवा ARVIO ॲपमध्ये उघडा.",
+  "Get the Browser Helper": "Browser Helper मिळवा",
+  "Play in a separate window": "वेगळ्या विंडोमध्ये प्ले करा",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper सुरू आहे. चित्रपट आणि चॅनेल ते आपोआप वापरतात.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "हा ब्राउझर ते वापरू शकत नाही. संगणकावर Chrome किंवा Edge मध्ये web.arvio.tv उघडा.",
+  "Unpack the downloaded file.": "डाउनलोड केलेली फाइल अनपॅक करा.",
+  "Type {value0} in the address bar and turn on Developer mode there.": "ॲड्रेस बारमध्ये {value0} टाइप करा आणि तेथे डेव्हलपर मोड सुरू करा.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "“Load unpacked” निवडा आणि अनपॅक केलेले फोल्डर निवडा. त्यानंतर ARVIO आपोआप रीलोड होते.",
+  "Back to ARVIO": "ARVIO वर परत जा",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. With the free ARVIO Browser Helper it plays right here, straight from your provider.": "हे चॅनेल असुरक्षित http:// पत्त्यावरून येते, जे ब्राउझर सुरक्षित पेजमध्ये लोड करत नाहीत. मोफत ARVIO Browser Helper सह ते येथेच, थेट तुमच्या प्रदात्याकडून प्ले होते.",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Play it in a separate window, or watch it in the ARVIO app or VLC.": "हे चॅनेल असुरक्षित http:// पत्त्यावरून येते, जे ब्राउझर सुरक्षित पेजमध्ये लोड करत नाहीत. ते वेगळ्या विंडोमध्ये प्ले करा, किंवा ARVIO ॲप अथवा VLC मध्ये पहा.",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Watch it in the ARVIO app or VLC.": "हे चॅनेल असुरक्षित http:// पत्त्यावरून येते, जे ब्राउझर सुरक्षित पेजमध्ये लोड करत नाहीत. ते ARVIO ॲप किंवा VLC मध्ये पहा.",
+  "This source doesn't let a web page open it. With the free ARVIO Browser Helper it plays right here, straight from its host.": "हा स्रोत वेब पेजला तो उघडू देत नाही. मोफत ARVIO Browser Helper सह तो येथेच, थेट त्याच्या होस्टवरून प्ले होतो.",
+  "A small free extension for Chrome, Edge and similar browsers on a computer. It lets ARVIO open films and channels that a web page may not open by itself. The video goes straight from its source to your computer.": "संगणकावरील Chrome, Edge आणि तत्सम ब्राउझरसाठी एक लहान मोफत एक्स्टेंशन. वेब पेज स्वतः उघडू शकत नाही असे चित्रपट आणि चॅनेल ARVIO त्याद्वारे उघडू शकते. व्हिडिओ थेट स्रोतापासून तुमच्या संगणकावर येतो."
 }

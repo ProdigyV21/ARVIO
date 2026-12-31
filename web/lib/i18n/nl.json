@@ -309,5 +309,20 @@
   "Google's free tier. Handles more languages well.": "Gratis versie van Google. Kan met meer talen goed overweg.",
   "This channel has no playable stream right now.": "Deze zender heeft nu geen afspeelbare stream.",
   "{value0} ratings on Trakt": "{value0} beoordelingen op Trakt",
-  "Translated from {value0}": "Vertaald uit het {value0}"
+  "Translated from {value0}": "Vertaald uit het {value0}",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. With the free ARVIO Browser Helper it plays right here, straight from your provider.": "Deze zender komt van een onbeveiligd http://-adres, en dat laden browsers niet in een beveiligde pagina. Met de gratis ARVIO Browser Helper speelt hij gewoon hier, rechtstreeks van je aanbieder.",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Play it in a separate window, or watch it in the ARVIO app or VLC.": "Deze zender komt van een onbeveiligd http://-adres, en dat laden browsers niet in een beveiligde pagina. Speel hem af in een apart venster, of kijk in de ARVIO-app of VLC.",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Watch it in the ARVIO app or VLC.": "Deze zender komt van een onbeveiligd http://-adres, en dat laden browsers niet in een beveiligde pagina. Kijk in de ARVIO-app of VLC.",
+  "This source doesn't let a web page open it. With the free ARVIO Browser Helper it plays right here, straight from its host.": "Deze bron laat zich niet door een webpagina openen. Met de gratis ARVIO Browser Helper speelt hij gewoon hier, rechtstreeks van de host.",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "Dit kon hier niet worden afgespeeld. Open het in VLC of de ARVIO-app.",
+  "Get the Browser Helper": "Browser Helper installeren",
+  "Play in a separate window": "In een apart venster afspelen",
+  "A small free extension for Chrome, Edge and similar browsers on a computer. It lets ARVIO open films and channels that a web page may not open by itself. The video goes straight from its source to your computer.": "Een kleine gratis extensie voor Chrome, Edge en vergelijkbare browsers op een computer. Daarmee opent ARVIO films en zenders die een webpagina zelf niet mag openen. De video gaat rechtstreeks van de bron naar je computer.",
+  "The Browser Helper is on. Films and channels use it by themselves.": "De Browser Helper staat aan. Films en zenders gebruiken hem vanzelf.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "Deze browser kan hem niet gebruiken. Open web.arvio.tv in Chrome of Edge op een computer.",
+  "Unpack the downloaded file.": "Pak het gedownloade bestand uit.",
+  "Type {value0} in the address bar and turn on Developer mode there.": "Typ {value0} in de adresbalk en zet daar de ontwikkelaarsmodus aan.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "Kies Uitgepakte extensie laden en wijs de uitgepakte map aan. ARVIO laadt daarna vanzelf opnieuw.",
+  "Back to ARVIO": "Terug naar ARVIO",
+  "Browser Helper": "Browser Helper"
 }
