@@ -1058,12 +1058,11 @@ class CatalogRepository @Inject constructor(
     }
 
     /**
-     * Installs a collections document (collections export format or ARVIO wrapper) from a
-     * URL or pasted JSON. Returns null when the input is not a collections document,
-     * so the caller can fall back to the regular catalog-pack flow.
+     * Reads a collections document (collections export format or ARVIO wrapper) from a
+     * URL or pasted JSON, and installs nothing. Returns null when the input is not a collections
+     * document, so the caller can fall back to the regular catalog-pack flow.
      */
-    suspend fun importCollections(input: String): Result<Pair<String, Int>>? {
-        val targetProfileId = activeProfileId()
+    internal suspend fun readCollections(input: String): Result<List<CustomCollectionRail>>? {
         val trimmed = input.trim()
         val isRawJson = trimmed.startsWith("[") || trimmed.startsWith("{")
         val url = if (isRawJson) null else CatalogUrlParser.normalize(trimmed)
@@ -1081,11 +1080,14 @@ class CatalogRepository @Inject constructor(
         }
         val result = CustomCollections.parse(json, url)
         if (result.isFailure) return Result.failure(CatalogException(R.string.catalog_collections_invalid))
-        val rails = result.getOrThrow()
-        val imported = CustomCollections.catalogs(rails)
+        return result
+    }
+
+    /** Adds the rows of a document from [readCollections] to the active profile's Home. */
+    internal suspend fun installCollections(rails: List<CustomCollectionRail>) {
+        val targetProfileId = activeProfileId()
         val current = getCatalogsForProfile(targetProfileId)
-        replaceCatalogsForProfile(targetProfileId, CustomCollections.merge(current, imported))
-        return Result.success(rails.first().packName to rails.size)
+        replaceCatalogsForProfile(targetProfileId, CustomCollections.merge(current, CustomCollections.catalogs(rails)))
     }
 
     private fun builtInCollectionRailIds(): Set<String> = ArvioCollections.railCatalogs.map { it.id }.toSet()

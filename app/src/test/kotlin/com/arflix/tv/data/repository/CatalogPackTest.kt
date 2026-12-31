@@ -177,4 +177,19 @@ class CatalogPackTest {
         val res2 = repository.fetchCatalogPackManifest("https://example.com/pack.json")
         assertTrue(res2.isFailure)
     }
+
+    @Test
+    fun `a collections document is read without installing it, and installed as it was read`() = runBlocking {
+        val repository = CatalogRepository(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
+        val document = """[{"id":"lists","title":"Lists","folders":[{"id":"hp","title":"Harry Potter",
+            "sources":[{"provider":"tmdb","tmdbSourceType":"COLLECTION","tmdbId":1241,"mediaType":"MOVIE"}]}]}]"""
+        suspend fun installed() = repository.getCatalogsForProfile("default").filter { it.packName == "Lists" }
+
+        val rails = repository.readCollections(document)!!.getOrThrow()
+        assertEquals(listOf("Lists"), rails.map { it.title })
+        assertTrue("reading installs nothing", installed().isEmpty())
+
+        repository.installCollections(rails)
+        assertTrue(installed().isNotEmpty())
+    }
 }

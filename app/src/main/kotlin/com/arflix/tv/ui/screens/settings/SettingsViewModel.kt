@@ -36,6 +36,7 @@ import com.arflix.tv.data.model.effectivePackId
 import com.arflix.tv.data.model.isBulkDeletablePack
 import com.arflix.tv.data.model.CatalogDiscoveryResult
 import com.arflix.tv.data.model.CatalogKind
+import com.arflix.tv.data.model.CatalogPackItem
 import com.arflix.tv.data.model.CatalogPackManifest
 import com.arflix.tv.util.CatalogUrlParser
 import com.arflix.tv.data.model.Profile
@@ -49,6 +50,7 @@ import com.arflix.tv.data.repository.YouTubeCollection
 import com.arflix.tv.data.repository.AuthState
 import com.arflix.tv.data.repository.CatalogDiscoveryRepository
 import com.arflix.tv.data.repository.CatalogRepository
+import com.arflix.tv.data.repository.CustomCollectionRail
 import com.arflix.tv.data.repository.CollectionTemplateManifest
 import com.arflix.tv.data.repository.CloudSyncRepository
 import com.arflix.tv.data.repository.CloudSyncScope
@@ -3309,6 +3311,9 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** A collections document that was read and waits for the user's confirmation. */
+    private var pendingCollections: List<CustomCollectionRail>? = null
+
     fun loadPackManifest(url: String) {
         if (!canManage("catalogs")) return
         viewModelScope.launch {
@@ -3318,19 +3323,21 @@ class SettingsViewModel @Inject constructor(
                 pendingPackManifest = null,
                 pendingPackUrl = null
             )
-            // Collections documents (e.g. a collections export file, by URL or pasted
-            // JSON) install directly; anything else continues as a catalog pack.
-            val collectionsResult = catalogRepository.importCollections(url)
+            pendingCollections = null
+            // Collections documents (e.g. a collections export file, by URL or pasted JSON) are
+            // shown for confirmation like a catalog pack: a link can open this page with any URL.
+            val collectionsResult = catalogRepository.readCollections(url)
             if (collectionsResult != null) {
-                collectionsResult.onSuccess { (name, railCount) ->
-                    syncLocalStateToCloud(silent = true)
+                collectionsResult.onSuccess { rails ->
+                    pendingCollections = rails
                     _uiState.value = _uiState.value.copy(
                         isPackLoading = false,
-                        toastMessage = SettingsMessage.Res(
-                            R.string.settings_collections_installed,
-                            listOf(name, railCount)
+                        pendingPackManifest = CatalogPackManifest(
+                            id = null,
+                            name = rails.first().packName,
+                            catalogs = rails.map { CatalogPackItem(it.title, null) }
                         ),
-                        toastType = ToastType.SUCCESS
+                        pendingPackUrl = url
                     )
                 }.onFailure { error ->
                     _uiState.value = _uiState.value.copy(
@@ -3362,6 +3369,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun clearPendingPack() {
+        pendingCollections = null
         _uiState.value = _uiState.value.copy(
             pendingPackManifest = null,
             pendingPackUrl = null,
@@ -3378,6 +3386,24 @@ class SettingsViewModel @Inject constructor(
                 isPackLoading = true,
                 packError = null
             )
+            val rails = pendingCollections
+            if (rails != null) {
+                // Exactly the rows that were shown, not a second download of the document.
+                catalogRepository.installCollections(rails)
+                pendingCollections = null
+                syncLocalStateToCloud(silent = true)
+                _uiState.value = _uiState.value.copy(
+                    isPackLoading = false,
+                    pendingPackManifest = null,
+                    pendingPackUrl = null,
+                    toastMessage = SettingsMessage.Res(
+                        R.string.settings_collections_installed,
+                        listOf(rails.first().packName, rails.size)
+                    ),
+                    toastType = ToastType.SUCCESS
+                )
+                return@launch
+            }
             val result = catalogRepository.addCatalogPack(url, manifest)
             result.onSuccess { installedManifest ->
                 _uiState.value = _uiState.value.copy(
