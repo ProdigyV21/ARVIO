@@ -5347,6 +5347,15 @@ class SettingsViewModel @Inject constructor(
                     com.arflix.tv.updater.UpdateStatus.Failure(error.message ?: context.appString(R.string.update_download_failed), update)
                 )
             }
+        }.also { job ->
+            // Progress reported just before a cancel can land after it, so settle the status once
+            // the download has really stopped.
+            job.invokeOnCompletion { cause ->
+                val status = updateStatusManager.status.value
+                if (cause is kotlinx.coroutines.CancellationException && status is com.arflix.tv.updater.UpdateStatus.Downloading) {
+                    updateStatusManager.updateStatus(com.arflix.tv.updater.UpdateStatus.UpdateAvailable(status.update))
+                }
+            }
         }
     }
 
