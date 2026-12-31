@@ -117,6 +117,9 @@ test('Proxy request limit counts each hosted caller and leaves a self-hosted ins
   // itself out, and a client that sent the header got a new allowance on every request.
   delete env.NETLIFY;
   for (let i = 0; i < 400; i++) assert.equal(m.withinProxyBudget(from(i % 2 ? '203.0.113.1' : ''), 1000), true);
+  // The hosted functions run on Lambda; there the limit holds even without Netlify's own variable.
+  env.AWS_LAMBDA_FUNCTION_NAME = 'server';
+  assert.equal(Array.from({ length: 181 }, () => m.withinProxyBudget(from('203.0.113.9'), 1000)).pop(), false);
 });
 test('Proxy pins DNS and rejects a redirect into a private network before fetching it', async () => {
   const requested = [];

@@ -148,6 +148,17 @@ test('a remote page is never served as a page of this site, whatever policy its 
   }
 });
 
+test('a remote page cannot pass as a playlist to keep its own type', async () => {
+  const page = '#EXTM3U\n<script>1</script>';
+  for (const type of ['text/html; x=mpegurl', 'application/x-mpegurl, text/html']) for (const rewrite of ['0', 'direct', 'worker', '']) {
+    const api = proxy(() => new Response(page, { headers: { 'content-type': type } }));
+    const response = await route('app/api/proxy/route.ts', api).GET(request(publicUrl, { rewrite }));
+    assert.equal(response.headers.get('content-type'), 'application/vnd.apple.mpegurl');
+    assert.equal(response.headers.get('content-security-policy'), "sandbox; default-src 'none'; style-src 'unsafe-inline'");
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  }
+});
+
 test('SVG stays unchanged and bounded, with its sandbox policy retained through the public route', async () => {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20"/></svg>';
   const api = proxy(() => new Response(svg, { headers: { 'content-type': 'image/svg+xml' } }));

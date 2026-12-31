@@ -8,6 +8,7 @@ import { parseReviewLanguage, parseReviewTarget, reviewPage, type ReviewPage, ty
 import { guideFileOf, tvGuide } from "./tvGuide";
 import { launchHtml } from "./launch";
 import { boundedText } from "./subtitle";
+import { PAGE_POLICY, pagePolicy } from "./pagePolicy";
 
 export { AiUsage } from "./aiUsage";
 export { AccountLive } from "./accountLive";
@@ -618,6 +619,7 @@ async function apiProxy(request: Request, env: Env) {
   }
   const headers = new Headers(corsHeaders(request, env));
   headers.set("content-type", upstream.headers.get("content-type") ?? "application/json");
+  headers.set("content-security-policy", PAGE_POLICY);
   headers.set("cache-control", "no-store");
   const response = new Response(upstream.body, { status: upstream.status, headers });
   if (cacheable && upstream.ok) {
@@ -809,6 +811,7 @@ async function media(request: Request, env: Env) {
       status: upstream.status,
       headers: {
         "content-type": contentType || "text/plain; charset=utf-8",
+        "content-security-policy": PAGE_POLICY,
         "cache-control": "no-store",
         ...corsHeaders(request, env)
       }
@@ -817,6 +820,8 @@ async function media(request: Request, env: Env) {
 
   const headers = new Headers(corsHeaders(request, env));
   headers.set("content-type", contentType || "application/octet-stream");
+  const policy = pagePolicy(contentType);
+  if (policy) headers.set("content-security-policy", policy);
   headers.set("cache-control", "no-store");
   headers.set("accept-ranges", upstream.headers.get("accept-ranges") ?? "bytes");
   headers.set("access-control-expose-headers", "content-length,content-range,accept-ranges,etag,last-modified");

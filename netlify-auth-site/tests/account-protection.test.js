@@ -75,6 +75,30 @@ test("password guessing is slowed for one account and for one caller", async () 
   assert.deepEqual((await statuses(31, (index) => `user${index}@example.test`, "203.0.113.9")).slice(-2), [401, 429]);
 });
 
+test("a new password also ends the refresh tokens older apps still hold", async () => {
+  for (const passwordChangedAt of [undefined, new Date().toISOString()]) {
+    const value = fixture();
+    const { backend } = value;
+    value.put("arvio-auth", value.accountKey, { ...account, passwordChangedAt });
+    value.put("arvio-auth", `refresh/${backend.sha256("old-app-token")}.json`, { ...account, expiresAt: new Date(Date.now() + 60_000).toISOString() });
+    const answer = await backend.handleAuthRefresh({ httpMethod: "POST", headers: app, body: JSON.stringify({ refresh_token: "old-app-token" }) });
+    assert.equal(answer.statusCode, passwordChangedAt ? 401 : 200);
+  }
+});
+
+test("reset emails are limited for one address and for one caller", async () => {
+  for (const handler of ["handleCloudAuthReset", "handleAuthPasswordStart"]) {
+    const { backend } = fixture();
+    const reset = async (email, ip) => (await backend[handler]({ httpMethod: "POST", headers: { ...app, "x-nf-client-connection-ip": ip }, body: JSON.stringify({ email }) })).statusCode;
+    const seen = [];
+    for (let index = 0; index < 4; index++) seen.push(await reset("person@arvio.tv", "198.51.100.1"));
+    assert.deepEqual(seen, [200, 200, 200, 429]);
+    assert.equal(await reset("person@arvio.tv", "198.51.100.2"), 429);
+    for (let index = 0; index < 10; index++) assert.equal(await reset(`user${index}@arvio.tv`, "203.0.113.9"), 200);
+    assert.equal(await reset("one-more@arvio.tv", "203.0.113.9"), 429);
+  }
+});
+
 test("the TMDB and Trakt proxies check the path that is really sent", async () => {
   const { backend, fetched } = fixture();
   const call = (handler, path) => handler({ httpMethod: "GET", headers: app, queryStringParameters: { path } });

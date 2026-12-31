@@ -428,9 +428,7 @@ async function loadActiveAuthAccount(event, identity, allowPropagationGrace = fa
     }
     // A password set after this token was issued ends it: a reset must lock out whoever else holds one.
     if (Number(identity.issuedAt || 0) < Math.floor(Date.parse(account.passwordChangedAt || "") / 1000)) {
-      const error = new Error("Password changed; sign in again");
-      error.statusCode = 401;
-      throw error;
+      throw rejectedAccount("Password changed; sign in again");
     }
     return account;
   }
@@ -576,7 +574,8 @@ async function refreshArvioSession(event, refreshToken) {
     throw error;
   }
   const account = await loadAuthAccount(event, session.email);
-  if (!account || String(account.accountId) !== String(session.accountId)) {
+  // These tokens are no longer issued, so each one is older than any password set since then.
+  if (!account || String(account.accountId) !== String(session.accountId) || account.passwordChangedAt) {
     await Promise.all([
       store.delete(refreshKey).catch(() => {}),
       store.delete(refreshAccountReferenceKey(session.accountId, refreshToken)).catch(() => {})
@@ -811,16 +810,16 @@ async function throwPasswordSetupRequired(event, email, message) {
   throw error;
 }
 
-// Slows password guessing: a few tries a minute for one account, more for one caller.
-// shortcut: old windows are never deleted, like the Simkl limiter's; add both to the daily cleanup if the store grows.
-async function enforceLoginRateLimit(event, email) {
+// Slows password guessing and floods of reset emails: a few tries a minute for one account, more
+// for one caller. The daily cleanup empties the store.
+async function enforceAuthRateLimit(event, action, email, emailLimit, callerLimit) {
   if (process.env.IS_LOCAL_DEV === "true") return;
   connectLambda(event);
   const store = getStore("auth-rate-limits");
-  for (const [key, limit] of [[`login-email:${email}`, 10], [`login-ip:${requestIp(event)}`, 30]]) {
+  for (const [key, limit] of [[`${action}-email:${email}`, emailLimit], [`${action}-ip:${requestIp(event)}`, callerLimit]]) {
     const rate = await consumeSimklRateLimit(store, sha256(key), limit);
     if (rate.exceeded) {
-      const error = new Error("Too many sign-in attempts. Try again in a minute.");
+      const error = new Error("Too many attempts. Try again in a minute.");
       error.statusCode = 429;
       error.retryAfter = rate.resetSeconds;
       throw error;
@@ -829,7 +828,7 @@ async function enforceLoginRateLimit(event, email) {
 }
 
 async function authenticateNetlifyPassword(event, email, password) {
-  await enforceLoginRateLimit(event, email);
+  await enforceAuthRateLimit(event, "login", email, 10, 30);
   const account = await loadAuthAccount(event, email);
   if (requiresExplicitPasswordSetup(account)) {
     await throwPasswordSetupRequired(
@@ -942,6 +941,7 @@ async function handleAuthPasswordStart(event) {
     const email = normalizeEmail(body.email);
     const emailError = validateEmail(email, false);
     if (emailError) return json(400, { error: emailError });
+    await enforceAuthRateLimit(event, "reset", email, 3, 10);
     const setup = await startPasswordSetup(event, email);
     return json(200, {
       ok: true,
@@ -1173,6 +1173,7 @@ async function handleCloudAuthReset(event) {
     const email = normalizeEmail(body.email);
     const emailError = validateEmail(email, true);
     if (emailError) return json(400, { error: emailError });
+    await enforceAuthRateLimit(event, "reset", email, 3, 10);
     const setup = await startPasswordSetup(event, email);
     return json(200, {
       ok: true,
@@ -3209,6 +3210,9 @@ async function handleRetentionCleanup(event) {
     const date = day.split("/")[1] || "";
     if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date <= usageCutoff) usageEvents += await deleteBlobPrefix(usageStore, `date/${date}/`);
   }
+
+  // Windows of one minute; a few still running start again.
+  await deleteBlobPrefix(getStore("auth-rate-limits"), "ip/");
 
   return json(200, {
     ok: true,

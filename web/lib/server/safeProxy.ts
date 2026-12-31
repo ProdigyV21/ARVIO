@@ -169,7 +169,7 @@ const requests = new Map<string, { start: number; count: number }>();
  * a whole household shared one allowance. A self-hosted install is limited by who can reach it.
  */
 export function withinProxyBudget(request: Request, now = Date.now()) {
-  if (!process.env.NETLIFY) return true;
+  if (!process.env.NETLIFY && !process.env.AWS_LAMBDA_FUNCTION_NAME) return true;
   const key = request.headers.get("x-nf-client-connection-ip") ?? "unknown";
   const previous = requests.get(key);
   if (!previous || now - previous.start >= 60_000) {

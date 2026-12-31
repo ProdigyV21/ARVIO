@@ -58,7 +58,10 @@ export async function GET(request: NextRequest) {
       ? rewritePlaylistToWorker(text, new URL(response.headers.get("x-arvio-final-url") ?? target), input.searchParams.get("headers"), input.searchParams.get("t"))
       : rewriteMode === "direct" || !ALLOW_MEDIA_PROXY ? rewritePlaylistToAbsolute(text, new URL(response.headers.get("x-arvio-final-url") ?? target)) : rewritePlaylist(text, new URL(response.headers.get("x-arvio-final-url") ?? target), request);
     const headers = new Headers();
-    headers.set("content-type", contentType.includes("mpegurl") ? contentType : "application/vnd.apple.mpegurl");
+    // Never the remote type: "text/html; x=mpegurl" also counts as a playlist above.
+    headers.set("content-type", "application/vnd.apple.mpegurl");
+    headers.set("x-content-type-options", "nosniff");
+    headers.set("content-security-policy", PASS_THROUGH_POLICY);
     headers.set("cache-control", "private, max-age=5");
     headers.set("access-control-allow-origin", "*");
     if (!hls) cacheIptvCatalog(headers, target);
