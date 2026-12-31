@@ -227,6 +227,8 @@ if(location.hash.length>1){const h=location.hash.slice(1);
  if(h.startsWith('open=')){try{wanted=JSON.parse(decodeURIComponent(h.slice(5)))}catch{}}
  else localStorage.setItem('arvio-remote',token=h);
  history.replaceState(null,'','/')}
+// A new link opened in this tab changes only the hash, which loads nothing by itself.
+addEventListener('hashchange',()=>location.reload());
 all('[data-k]').forEach(b=>labelled(b,T[b.dataset.k]||T.play));
 all('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);
 all('[data-l]').forEach(e=>{labelled(e,T[e.dataset.l]);if(e.matches('.field'))e.placeholder=T[e.dataset.l]});

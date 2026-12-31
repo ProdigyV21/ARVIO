@@ -64,7 +64,7 @@ class RemoteBrowser @Inject constructor(
         val list = JSONArray()
         media.get().getSeasonEpisodes(id, season).forEach { episode ->
             list.put(JSONObject().put("season", episode.seasonNumber).put("episode", episode.episodeNumber)
-                .put("title", episode.name).put("image", episode.stillPath).put("watched", episode.isWatched))
+                .put("title", episode.name).put("image", pictureForRemote(episode.stillPath)).put("watched", episode.isWatched))
         }
         return JSONObject().put("episodes", list).put("seasons", media.get().getTvDetails(id).seasonCount)
     }

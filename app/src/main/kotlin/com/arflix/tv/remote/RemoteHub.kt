@@ -30,8 +30,8 @@ internal fun List<RemoteTrack>.chosen(index: Int, label: String): Int? {
 private const val MAX_TRACKS = 500
 private const val MAX_LABEL_CHARS = 80
 
-/** A picture without its address when that carries a key: on a home server it ends in `?X-Plex-Token=` or `api_key=`. */
-internal fun pictureForRemote(address: String?): String? = address?.takeIf { it.isNotBlank() && '?' !in it }
+/** Null for a picture whose address carries a key: on a home server it ends in `?X-Plex-Token=`, others have `user:password@`. */
+internal fun pictureForRemote(address: String?): String? = address?.takeIf { it.isNotBlank() && '?' !in it && '@' !in it }
 
 /** What the remote shows of the player. Titles, artwork and names of tracks: never an address. */
 data class RemotePlayback(
