@@ -6,10 +6,7 @@ Thank you for helping keep ARVIO and the people who use it safe.
 
 **Please do not open a public issue, pull request, Discussion or Discord post for a security problem.** A public report puts users at risk before a fix is out.
 
-Use one of these instead:
-
-1. **Email.** Write to **arvio.app@gmail.com** with the subject **Security report - ARVIO**.
-2. **GitHub private report.** Open the [Security tab](https://github.com/ProdigyV21/ARVIO/security/advisories/new) and choose **Report a vulnerability**. Only the maintainers can see it.
+Instead, write to **arvio.app@gmail.com** with the subject **Security report - ARVIO**.
 
 Not sure whether something is a security problem? Report it privately anyway.
 
@@ -25,10 +22,10 @@ Not sure whether something is a security problem? Report it privately anyway.
 
 ## What to expect
 
-- We confirm that we received your report within **3 working days**.
-- We tell you whether we can reproduce it, and what we plan to do, within **10 working days**.
+- We aim to confirm that we received your report within a week.
+- We then tell you whether we can reproduce it, and what we plan to do.
 - We keep you updated until it is fixed, and tell you when the fix is released.
-- We credit you in the release notes and advisory if you want that. Say so in your report, or ask to stay anonymous.
+- We credit you in the release notes if you want that. Say so in your report, or ask to stay anonymous.
 
 ARVIO is a small open-source project. There is no paid bug bounty.
 
@@ -63,14 +60,14 @@ Examples of what we want to hear about: reading or changing another account's da
 
 ## Rules for testing
 
-We will not take legal action against, or ban, anyone who follows these rules in good faith.
+Good-faith research that follows these rules is welcome.
 
 - Test only with your own accounts and your own data. If you reach someone else's data by accident, stop, do not keep it, and tell us.
 - No denial-of-service, load testing, spam or mass sign-ups against the hosted services. Prove the problem with the smallest test that shows it.
 - No social engineering of maintainers, contributors or users.
 - Do not use a finding beyond what is needed to show that it exists.
-- Give us reasonable time to fix a problem before you publish details. We aim for a fix within **90 days** and will agree a date with you.
+- Give us reasonable time to fix a problem before you publish details. We will agree a date with you.
 
 ## Disclosure
 
-When a fix is released, we publish a GitHub Security Advisory for anything that affected users, with credit to the reporter. Fixes are also listed in the [changelog](CHANGELOG.md).
+Fixes are listed in the [changelog](CHANGELOG.md), with credit to the reporter if they want it.
