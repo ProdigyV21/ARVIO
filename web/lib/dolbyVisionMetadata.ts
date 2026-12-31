@@ -1,3 +1,4 @@
+import { asResponse, helperFetchOver } from './helperFetch';
 import { Box, BoxParser, createFile, type Movie, type MultiBufferStream } from 'mp4box';
 // The raw decoder's transitive ebml browser entry is an IIFE without exports.
 // Use the publisher's standalone bundle, which includes its browser dependencies.
@@ -276,12 +277,15 @@ export async function probeDolbyVisionMetadata(url: string, options: DolbyVision
     let total: number | undefined;
     let validator: string | null | undefined;
     let offset = 0;
+    const viaHelper = options.helper && helperFetchOver(options.helper);
     let transferred = 0;
     for (let request = 0; request < maxRequests && transferred < maxBytes; request++) {
       const end = Math.min(offset + Math.min(CHUNK_BYTES, maxBytes - transferred) - 1, (total ?? Number.MAX_SAFE_INTEGER) - 1);
       const headers = new Headers(options.headers);
       headers.set('Range', `bytes=${offset}-${end}`);
-      const response = await abortable(fetch(url, { headers, signal: controller.signal, credentials: 'omit', cache: 'no-store' }), controller.signal);
+      const response = await abortable(viaHelper
+        ? viaHelper(url, { headers: Object.fromEntries(headers), signal: controller.signal }).then((answer) => asResponse(answer, url))
+        : fetch(url, { headers, signal: controller.signal, credentials: 'omit', cache: 'no-store' }), controller.signal);
       const cancelBody = () => { void response.body?.cancel().catch(() => {}); };
       if (response.status !== 206) { cancelBody(); return unknown('range-not-supported'); }
       const rangeHeader = response.headers.get('Content-Range');

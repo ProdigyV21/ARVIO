@@ -13,5 +13,14 @@
   "Score alerts": "แจ้งเตือนสกอร์",
   "League networks": "ช่องของลีก",
   "Score update": "อัปเดตสกอร์",
-  "Full time": "จบการแข่งขัน"
+  "Full time": "จบการแข่งขัน",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "เล่นที่นี่ไม่ได้ เปิดใน VLC หรือแอป ARVIO",
+  "Get the Browser Helper": "รับ Browser Helper",
+  "Play in a separate window": "เล่นในหน้าต่างแยก",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper เปิดอยู่ ภาพยนตร์และช่องจะใช้งานโดยอัตโนมัติ",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "เบราว์เซอร์นี้ใช้ไม่ได้ เปิด web.arvio.tv ใน Chrome หรือ Edge บนคอมพิวเตอร์",
+  "Unpack the downloaded file.": "แตกไฟล์ที่ดาวน์โหลดมา",
+  "Type {value0} in the address bar and turn on Developer mode there.": "พิมพ์ {value0} ในแถบที่อยู่ แล้วเปิดโหมดนักพัฒนาซอฟต์แวร์ที่นั่น",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "เลือก “Load unpacked” แล้วเลือกโฟลเดอร์ที่แตกไฟล์แล้ว จากนั้น ARVIO จะโหลดใหม่เอง",
+  "Back to ARVIO": "กลับไปที่ ARVIO"
 }

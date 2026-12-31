@@ -13,5 +13,14 @@
   "Score alerts": "Известия за резултат",
   "League networks": "Канали на лигата",
   "Score update": "Промяна в резултата",
-  "Full time": "Краен резултат"
+  "Full time": "Краен резултат",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "Това не можа да се пусне тук. Отворете го във VLC или в приложението ARVIO.",
+  "Get the Browser Helper": "Вземете Browser Helper",
+  "Play in a separate window": "Пускане в отделен прозорец",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper е включен. Филмите и каналите го използват сами.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "Този браузър не може да го използва. Отворете web.arvio.tv в Chrome или Edge на компютър.",
+  "Unpack the downloaded file.": "Разархивирайте изтегления файл.",
+  "Type {value0} in the address bar and turn on Developer mode there.": "Въведете {value0} в адресната лента и включете там режима за програмисти.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "Изберете „Load unpacked“ и посочете разархивираната папка. След това ARVIO се презарежда сам.",
+  "Back to ARVIO": "Назад към ARVIO"
 }

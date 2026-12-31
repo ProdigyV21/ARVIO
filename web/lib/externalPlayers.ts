@@ -341,12 +341,17 @@ export async function copyStreamUrl(stream: StreamSource) {
   return true;
 }
 
+/** The file itself, on its own host. */
+export function downloadTargetUrl(stream: StreamSource) {
+  return isTorrentioResolve(stream.originalUrl) ? stream.url : (stream.originalUrl ?? stream.url);
+}
+
 // Download via the resolver worker, which adds Content-Disposition: attachment.
 // CDNs serve video files inline, so a plain link makes iOS Safari/Chrome open a
 // preview page instead of downloading — the attachment header hands the file to
 // the browser's own download manager (visible progress, Files app on iOS).
 export function downloadStreamUrl(stream: StreamSource, title: string) {
-  const targetUrl = isTorrentioResolve(stream.originalUrl) ? stream.url : (stream.originalUrl ?? stream.url);
+  const targetUrl = downloadTargetUrl(stream);
   if (!targetUrl) return null;
   const containerText = `${targetUrl} ${stream.originalUrl ?? ""} ${stream.source ?? ""} ${stream.description ?? ""}`.toLowerCase();
   const ext = /\.mp4(?:[?#/]|$)/.test(containerText) ? "mp4" : "mkv";

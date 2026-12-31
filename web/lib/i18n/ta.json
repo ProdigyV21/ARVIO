@@ -14,5 +14,14 @@
   "Score alerts": "ஸ்கோர் விழிப்பூட்டல்கள்",
   "League networks": "லீக் சேனல்கள்",
   "Score update": "ஸ்கோர் புதுப்பிப்பு",
-  "Full time": "போட்டி முடிந்தது"
+  "Full time": "போட்டி முடிந்தது",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "இதை இங்கே இயக்க முடியவில்லை. VLC அல்லது ARVIO செயலியில் திறக்கவும்.",
+  "Get the Browser Helper": "Browser Helper-ஐப் பெறுக",
+  "Play in a separate window": "தனிச் சாளரத்தில் இயக்கு",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper இயக்கத்தில் உள்ளது. திரைப்படங்களும் சேனல்களும் தானாகவே அதைப் பயன்படுத்தும்.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "இந்த உலாவியால் அதைப் பயன்படுத்த முடியாது. கணினியில் Chrome அல்லது Edge-இல் web.arvio.tv-ஐத் திறக்கவும்.",
+  "Unpack the downloaded file.": "பதிவிறக்கிய கோப்பை விரிக்கவும்.",
+  "Type {value0} in the address bar and turn on Developer mode there.": "முகவரிப் பட்டியில் {value0} என உள்ளிட்டு, அங்கே டெவலப்பர் பயன்முறையை இயக்கவும்.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "“Load unpacked” என்பதைத் தேர்ந்தெடுத்து, விரித்த கோப்புறையைத் தேர்வுசெய்யவும். பின்னர் ARVIO தானாகவே மீண்டும் ஏற்றப்படும்.",
+  "Back to ARVIO": "ARVIO-க்குத் திரும்பு"
 }

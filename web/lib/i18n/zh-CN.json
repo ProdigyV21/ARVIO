@@ -19,5 +19,20 @@
   "This channel has no playable stream right now.": "该频道目前没有可播放的直播源。",
   "{value0} ratings on Trakt": "Trakt 上有 {value0} 个评分",
   "Translated from {value0}": "译自{value0}",
-  "Appearance": "外观"
+  "Appearance": "外观",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. With the free ARVIO Browser Helper it plays right here, straight from your provider.": "此频道来自不安全的 http:// 地址，浏览器不会在安全页面中加载它。使用免费的 ARVIO Browser Helper，即可直接从提供商在这里播放。",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Play it in a separate window, or watch it in the ARVIO app or VLC.": "此频道来自不安全的 http:// 地址，浏览器不会在安全页面中加载它。请在单独的窗口中播放，或在 ARVIO 应用或 VLC 中观看。",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Watch it in the ARVIO app or VLC.": "此频道来自不安全的 http:// 地址，浏览器不会在安全页面中加载它。请在 ARVIO 应用或 VLC 中观看。",
+  "This source doesn't let a web page open it. With the free ARVIO Browser Helper it plays right here, straight from its host.": "此来源不允许网页打开。使用免费的 ARVIO Browser Helper，即可直接从其服务器在这里播放。",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "无法在这里播放。请在 VLC 或 ARVIO 应用中打开。",
+  "Get the Browser Helper": "获取 Browser Helper",
+  "Play in a separate window": "在单独的窗口中播放",
+  "A small free extension for Chrome, Edge and similar browsers on a computer. It lets ARVIO open films and channels that a web page may not open by itself. The video goes straight from its source to your computer.": "适用于电脑上 Chrome、Edge 及类似浏览器的小型免费扩展程序。它让 ARVIO 能打开网页自身无法打开的影片和频道。视频直接从来源传到你的电脑。",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper 已启用，影片和频道会自动使用它。",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "此浏览器无法使用。请在电脑上用 Chrome 或 Edge 打开 web.arvio.tv。",
+  "Unpack the downloaded file.": "解压下载的文件。",
+  "Type {value0} in the address bar and turn on Developer mode there.": "在地址栏输入 {value0}，并在那里打开开发者模式。",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "选择“加载已解压的扩展程序”，然后选中解压后的文件夹。ARVIO 会自动重新加载。",
+  "Back to ARVIO": "返回 ARVIO",
+  "Browser Helper": "Browser Helper"
 }

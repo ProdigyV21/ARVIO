@@ -1,3 +1,4 @@
+import { PLAY_HOST, playPage } from "./playPage";
 import { audiusAddon, isAudiusAddonPath } from "./musicAudius";
 import { aiSubtitles, type AiEnv, type AiKind } from "./aiSubtitles";
 import type { AiUsage } from "./aiUsage";
@@ -30,6 +31,8 @@ type Env = AiEnv & AssistantEnv & ReviewsEnv & {
   TRAKT_CLIENT_ID?: string;
   TRAKT_CLIENT_SECRET?: string;
   TMDB_API_KEY?: string;
+  // "off": /media answers 410 and passes no video on.
+  MEDIA_RELAY?: string;
   // When set (32+ characters, the same value as the auth site's
   // STREAM_TICKET_SECRET), /media relays only requests that carry a valid,
   // unexpired ARVIO Premium stream ticket in the `t` parameter.
@@ -410,6 +413,8 @@ const NDJSON_HEADERS = { "content-type": "application/x-ndjson; charset=utf-8" }
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    // The player page has a host of its own, with nothing of ARVIO on it.
+    if (url.hostname === PLAY_HOST) return playPage(url);
     if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(request, env) });
 
     try {
@@ -434,7 +439,7 @@ export default {
         return await audiusAddon(request, (work) => ctx.waitUntil(work));
       }
       if (url.pathname === "/health") {
-        return json({ ok: true, service: "arvio-resolver", features: ["trakt-link", "reviews", "tv-guide"] }, request, env);
+        return json({ ok: true, service: "arvio-resolver", features: ["trakt-link", "reviews", "tv-guide", "play-page"] }, request, env);
       }
       if (url.pathname === "/sources" && request.method === "POST") {
         return sources(request, env);
@@ -443,6 +448,8 @@ export default {
         return subtitle(request, env);
       }
       if (url.pathname === "/media" && (request.method === "GET" || request.method === "HEAD")) {
+        // ARVIO passes no video on: the browser fetches it from its own host.
+        if ((env.MEDIA_RELAY ?? "").trim().toLowerCase() === "off") return json({ error: "media_relay_off" }, request, env, 410);
         return media(request, env);
       }
       if (url.pathname === "/launch" && request.method === "GET") {

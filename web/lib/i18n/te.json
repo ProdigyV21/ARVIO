@@ -16,5 +16,14 @@
   "Score alerts": "స్కోర్ హెచ్చరికలు",
   "League networks": "లీగ్ ఛానెళ్లు",
   "Score update": "స్కోర్ అప్‌డేట్",
-  "Full time": "మ్యాచ్ ముగిసింది"
+  "Full time": "మ్యాచ్ ముగిసింది",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "దీన్ని ఇక్కడ ప్లే చేయడం సాధ్యం కాలేదు. VLC లేదా ARVIO యాప్‌లో తెరవండి.",
+  "Get the Browser Helper": "Browser Helper పొందండి",
+  "Play in a separate window": "ప్రత్యేక విండోలో ప్లే చేయండి",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper ఆన్‌లో ఉంది. సినిమాలు, ఛానెల్‌లు దాన్ని స్వయంగా ఉపయోగిస్తాయి.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "ఈ బ్రౌజర్ దీన్ని ఉపయోగించలేదు. కంప్యూటర్‌లో Chrome లేదా Edgeలో web.arvio.tv తెరవండి.",
+  "Unpack the downloaded file.": "డౌన్‌లోడ్ చేసిన ఫైల్‌ను అన్‌ప్యాక్ చేయండి.",
+  "Type {value0} in the address bar and turn on Developer mode there.": "చిరునామా పట్టీలో {value0} టైప్ చేసి, అక్కడ డెవలపర్ మోడ్‌ను ఆన్ చేయండి.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "“Load unpacked” ఎంచుకుని, అన్‌ప్యాక్ చేసిన ఫోల్డర్‌ను ఎంచుకోండి. తర్వాత ARVIO స్వయంగా మళ్లీ లోడ్ అవుతుంది.",
+  "Back to ARVIO": "ARVIOకి తిరిగి వెళ్లండి"
 }

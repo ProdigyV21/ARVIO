@@ -13,5 +13,14 @@
   "Score alerts": "Arifa za matokeo",
   "League networks": "Chaneli za ligi",
   "Score update": "Matokeo mapya",
-  "Full time": "Mwisho wa mechi"
+  "Full time": "Mwisho wa mechi",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "Hii haikuweza kuchezwa hapa. Ifungue kwenye VLC au programu ya ARVIO.",
+  "Get the Browser Helper": "Pata Browser Helper",
+  "Play in a separate window": "Cheza kwenye dirisha tofauti",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper imewashwa. Filamu na chaneli huitumia zenyewe.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "Kivinjari hiki hakiwezi kuitumia. Fungua web.arvio.tv kwenye Chrome au Edge kwenye kompyuta.",
+  "Unpack the downloaded file.": "Fungua faili iliyopakuliwa iliyobanwa.",
+  "Type {value0} in the address bar and turn on Developer mode there.": "Andika {value0} kwenye upau wa anwani na uwashe hali ya msanidi hapo.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "Chagua “Load unpacked” kisha uchague folda iliyofunguliwa. ARVIO itajipakia upya yenyewe.",
+  "Back to ARVIO": "Rudi kwenye ARVIO"
 }

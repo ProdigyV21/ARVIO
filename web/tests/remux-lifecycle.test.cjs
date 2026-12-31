@@ -119,6 +119,7 @@ function harness(probeOverrides = {}, onProbe) {
   vm.runInNewContext(code, {
     module, exports: module.exports,
     require: (name) => {
+      if (name === './browserHelper') return { helperPort: () => null, onlyHelperCanFetch: () => false };
       assert.equal(name, './capabilities');
       return { mediaSourceConstructor: () => MediaSourceMock };
     },

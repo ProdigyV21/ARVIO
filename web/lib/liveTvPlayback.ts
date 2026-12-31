@@ -12,7 +12,7 @@
 import type { PlaybackError, PlaybackMediaInfo, PlaybackTransport } from "./player";
 
 export type LiveShape = "hls" | "mpegts" | "dash" | "file" | "unknown";
-export type LiveRoute = "direct" | "relay" | "manifest-relay" | "manifest-direct" | "app-proxy";
+export type LiveRoute = "direct" | "helper" | "relay" | "manifest-relay" | "manifest-direct" | "app-proxy";
 export type HlsEngine = "native" | "mse";
 
 export type LiveEnvironment = {
@@ -27,6 +27,8 @@ export type LiveEnvironment = {
 };
 
 export type LiveRoutes = {
+  /** The ARVIO Browser Helper is installed: it fetches from the viewer's own connection, with these headers unless the channel has its own. */
+  helper?: Record<string, string>;
   /** The resolver worker's /media relay (CORS, headers, http → https). */
   relay?: (url: string) => string | null;
   /** HLS playlist through the app backend, segments through the relay (hosts that block Cloudflare). */
@@ -50,6 +52,8 @@ export type LiveAttempt = {
   headers?: Record<string, string>;
   /** Startup deadline override (ms without metadata). */
   startupMs?: number;
+  /** Load through the ARVIO Browser Helper, with these headers. */
+  helper?: Record<string, string>;
 };
 
 export type LivePlan = { attempts: LiveAttempt[]; blocked?: "insecure" | "no-engine"; /** The channel's shape, for the "no engine" explanation. */ shape?: LiveShape };
@@ -203,7 +207,7 @@ export function planLiveAttempts(source: { url: string; headers?: Record<string,
   if (!targets.length) return { attempts: [], blocked: "no-engine", shape };
   const attempts: LiveAttempt[] = [];
   const add = (attempt: LiveAttempt | null): void => {
-    if (attempt && !attempts.some((existing) => existing.url === attempt.url && existing.transport === attempt.transport && existing.hlsEngine === attempt.hlsEngine)) attempts.push(attempt);
+    if (attempt && !attempts.some((existing) => existing.url === attempt.url && existing.transport === attempt.transport && existing.hlsEngine === attempt.hlsEngine && existing.route === attempt.route)) attempts.push(attempt);
   };
   const reachable = (url: string) => !isInsecureForPage(url, env.pageProtocol);
   const sendable = browserSendableHeaders(source.headers);
@@ -221,12 +225,19 @@ export function planLiveAttempts(source: { url: string; headers?: Record<string,
   //    secure page (blocked everywhere; WebKit does not even report it), and
   //    not first when the provider needs headers a browser cannot send.
   if (!headerRelay) for (const target of targets) if (reachable(target.url)) for (const choice of target.choices) add(direct(target, choice));
-  // 2. The relay, for each form of the channel and each engine.
+  // 2. The ARVIO Browser Helper: also the subscriber's own IP, for http:// hosts,
+  //    hosts without CORS and hosts that want their own headers. It feeds hls.js
+  //    and mpegts.js; the browser's own player cannot be fed.
+  if (routes.helper && env.mse) for (const target of targets) {
+    const loadable = target.choices.filter((choice) => choice.transport === "mpegts" || choice.transport === "hls").map((choice): Choice => choice.transport === "hls" ? { transport: "hls", hlsEngine: "mse" } : choice);
+    for (const choice of loadable) add({ url: target.url, ...choice, route: "helper", target: target.url, variant: target.variant, helper: { ...routes.helper, ...source.headers } });
+  }
+  // 3. A relay of the installation's own, for each form of the channel and each engine.
   if (routes.relay) for (const target of targets) {
     const relayed = routes.relay(target.url);
     if (relayed) for (const choice of target.choices) add({ url: relayed, ...choice, route: "relay", target: target.url, variant: target.variant });
   }
-  // 3. HLS playlists through the app backend: segments through the relay
+  // 4. HLS playlists through the app backend: segments through the relay
   //    (providers that block Cloudflare), then straight from the provider
   //    (https providers without CORS on the playlist, builds without a relay).
   //    Only paths the backend itself treats as playlists (.m3u8/.m3u): it must
@@ -239,14 +250,17 @@ export function planLiveAttempts(source: { url: string; headers?: Record<string,
       if (relayed) add({ url: relayed, ...playlistChoice, route, target: target.url, variant: target.variant });
     }
   }
-  // 4. Header-dependent providers sometimes accept the browser anyway.
+  // 5. Header-dependent providers sometimes accept the browser anyway.
   if (headerRelay) for (const target of targets) if (reachable(target.url)) {
     for (const choice of target.choices) { const attempt = direct(target, choice); if (attempt) { add(attempt); break; } }
   }
-  // 5. Without any relay, Safari before 18 still loads http:// media natively.
-  if (!routes.relay && env.nativeHls) for (const target of targets) {
+  // 6. With nothing in between, http:// media is still worth asking for: Safari
+  //    before 18 loads it natively, and Chrome and Edge do once the viewer allows
+  //    insecure content for this site (their own HLS player needs no CORS either).
+  //    Where it is blocked these fail at once.
+  if (!routes.relay && !routes.helper) for (const target of targets) if (!reachable(target.url)) {
     const native = target.choices.find((choice) => choice.hlsEngine === "native");
-    if (native && !reachable(target.url)) add(direct(target, native, { startupMs: 6000 }));
+    for (const choice of [...(native ? [native] : []), ...target.choices.filter((entry) => entry !== native)]) add(direct(target, choice, { startupMs: 6000 }));
   }
   if (routes.appProxy) {
     const proxied = routes.appProxy(targets[0].url);
@@ -337,8 +351,10 @@ export function attemptAllowed(attempt: LiveAttempt, faults: LiveFault[], contex
     // backend) is often the provider's anti-bot wall refusing a datacenter
     // address, not the subscription: the viewer's own connection still gets
     // its one try (it then explains itself, e.g. an http:// video server).
-    if (attempt.route === "direct" && !providerRefusal(faults, context, ["direct"])) return true;
-    return attempt.variant === "twin" && (attempt.route === "direct" || attempt.route === "relay")
+    // The helper uses that same connection, with the headers of a player: one try too.
+    if (attempt.route === "direct" && !providerRefusal(faults, context, ["direct", "helper"])) return true;
+    if (attempt.route === "helper" && !providerRefusal(faults, context, ["helper"])) return true;
+    return attempt.variant === "twin" && (attempt.route === "direct" || attempt.route === "helper" || attempt.route === "relay")
       && !faults.some((fault) => fault.attempt.variant === "twin");
   }
   return true;
@@ -448,6 +464,12 @@ export type LiveFailureContext = {
   insecureSource: boolean;
   /** A relay route exists in this deployment. */
   relayAvailable: boolean;
+  /** The ARVIO Browser Helper is installed here. */
+  helper?: boolean;
+  /** This browser could install it. */
+  helperSupported?: boolean;
+  /** The channel can be handed to a window without https (lib/separateWindow.ts). */
+  separateWindow?: boolean;
   /** The relay was sent a Premium stream ticket. */
   relayTicket: boolean;
   /** The channel played before it failed. */
@@ -502,16 +524,14 @@ export function classifyLiveFailure(faults: LiveFault[], context: LiveFailureCon
     message: shape === "mpegts"
       ? translateUi("This channel is sent as a raw MPEG-TS stream, which {value0} on this device can't play (on iPhone it needs iOS 17.1 or later). Update the system, or watch it in the ARVIO app.")
       : translateUi("This channel's stream format can't be played by {value0} on this device. Watch it in the ARVIO app or VLC.") };
-  if (blocked === "insecure") return { kind: "insecure", title: translateUi("Blocked by browser security"),
-    message: translateUi("This channel is only offered over an insecure http:// connection, which browsers don't load inside a secure page, and the ARVIO stream relay isn't available here. Watch it in the ARVIO app or VLC.") };
-  // Video from an http:// IP address: blocked by the browser, unreachable for
-  // the relay. Tell the viewer how to allow it (not "subscription expired").
-  if (insecureIpMediaFault(faults)) {
-    return { kind: "insecure-media", title: translateUi("Your browser blocked this channel"),
-      message: context.appleWebKit
-        ? translateUi("This channel's video comes from an insecure http:// server. Safari and the browsers on iPhone and iPad block that inside a secure page, and there is no setting to allow it. Watch it in Chrome or Edge on a computer, in the ARVIO app, or in VLC.")
-        : translateUi("This channel's video comes from an insecure http:// server, which browsers block inside a secure page. Allow insecure content for web.arvio.tv and the video comes straight from your provider to your computer, for free. Chrome or Edge: click the icon left of the address, then Site settings, set Insecure content to Allow, then reload. Firefox: click the shield or lock icon in the address bar and turn off protection for this site. Then press Retry.") };
-  }
+  // An http:// address, or an https one whose video comes from an http:// IP
+  // address: the page may not load it. Say what does play it (not "subscription expired").
+  if (!context.helper && (blocked === "insecure" || insecureIpMediaFault(faults))) return { kind: blocked === "insecure" ? "insecure" : "insecure-media", title: translateUi("Blocked by browser security"),
+    message: context.helperSupported
+      ? translateUi("This channel comes from an insecure http:// address, which browsers don't load inside a secure page. With the free ARVIO Browser Helper it plays right here, straight from your provider.")
+      : context.separateWindow
+        ? translateUi("This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Play it in a separate window, or watch it in the ARVIO app or VLC.")
+        : translateUi("This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Watch it in the ARVIO app or VLC.") };
   // A 401/403 from ARVIO's own backend hop is usually the provider's anti-bot
   // wall refusing a datacenter address. When the viewer's own connection got
   // through without an HTTP refusal, it says nothing about the subscription.
@@ -559,7 +579,7 @@ export function classifyLiveFailure(faults: LiveFault[], context: LiveFailureCon
     message: translateUi("The channel stopped sending video and could not be reconnected. Retry, or try again later.") };
   if (faults.length && faults.every(({ fault }) => fault?.code === "STARTUP_TIMEOUT" || fault?.code === "SEGMENTS_REFUSED")) return { kind: "no-data", title: translateUi("No video from the provider"),
     message: translateUi("The provider accepted the connection but sent no video. The channel may be offline or overloaded; try again in a minute.") };
-  if (context.insecureSource && !context.relayAvailable) return classifyLiveFailure([], context, "insecure");
+  if (context.insecureSource && !context.relayAvailable && !context.helper) return classifyLiveFailure([], context, "insecure");
   return { kind: "network", title: translateUi("Connection problem"),
     message: translateUi("The channel's server couldn't be reached. Check your internet connection, then retry. If it keeps failing, the channel may be offline.") };
 }

@@ -144,6 +144,7 @@ supabase/functions/tv-auth-web/
 !screenshots/*.png
 !assets/badges/*.png
 !web/public/**/*.png
+!browser-extension/icons/*.png
 
 # Build logs and dev artifacts
 build_*.txt
@@ -169,6 +170,7 @@ PERFORMANCE_PLAN.md
 arctic-fuse-2-temp/
 gradle-8.4-bin.zip
 *.zip
+!web/public/downloads/arvio-browser-helper.zip
 _tmp_tv_perf/
 
 # Agent skills & customizations

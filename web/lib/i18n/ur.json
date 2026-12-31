@@ -14,5 +14,14 @@
   "Score alerts": "اسکور الرٹس",
   "League networks": "لیگ چینلز",
   "Score update": "اسکور اپ ڈیٹ",
-  "Full time": "میچ ختم"
+  "Full time": "میچ ختم",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "یہ یہاں نہیں چل سکا۔ اسے VLC یا ARVIO ایپ میں کھولیں۔",
+  "Get the Browser Helper": "Browser Helper حاصل کریں",
+  "Play in a separate window": "الگ ونڈو میں چلائیں",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper آن ہے۔ فلمیں اور چینلز اسے خود استعمال کرتے ہیں۔",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "یہ براؤزر اسے استعمال نہیں کر سکتا۔ کمپیوٹر پر Chrome یا Edge میں web.arvio.tv کھولیں۔",
+  "Unpack the downloaded file.": "ڈاؤن لوڈ کی گئی فائل کو کھولیں (ان زپ کریں)۔",
+  "Type {value0} in the address bar and turn on Developer mode there.": "ایڈریس بار میں {value0} لکھیں اور وہاں ڈیولپر موڈ آن کریں۔",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "“Load unpacked” منتخب کریں اور ان زپ کیا ہوا فولڈر چنیں۔ پھر ARVIO خود دوبارہ لوڈ ہوگا۔",
+  "Back to ARVIO": "ARVIO پر واپس جائیں"
 }

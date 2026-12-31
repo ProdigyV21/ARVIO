@@ -204,6 +204,28 @@ export async function fetchSubtitleText(url: string, signal: AbortSignal): Promi
   }
 }
 
+/** A site that does not answer the page in this time is asked through the relay. */
+const DIRECT_SUBTITLE_MS = 5000;
+
+async function fetchSubtitleWithFallback(url: string, fallbackUrl: string | undefined, signal: AbortSignal): Promise<string> {
+  if (!fallbackUrl || fallbackUrl === url) return fetchSubtitleText(url, signal);
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(abort, DIRECT_SUBTITLE_MS);
+  try {
+    const text = await fetchSubtitleText(url, controller.signal);
+    // A login or error page with status 200 is no subtitle.
+    if (text.includes("-->")) return text;
+  } catch {
+    if (signal.aborted) throw new DOMException("Subtitle cancelled", "AbortError");
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", abort);
+  }
+  return fetchSubtitleText(fallbackUrl, signal);
+}
+
 // ---------- Tracks ----------
 
 /** Text tracks this module created (external subtitles), as opposed to the media's own. */
@@ -217,14 +239,14 @@ export function embeddedTextTracks(video: Pick<HTMLVideoElement, "textTracks">):
 }
 
 /**
- * Fetch only the selected subtitle through the relay, without changing video
- * CORS mode. The media's own text tracks are hidden rather than disabled while
+ * Fetch only the selected subtitle, without changing video CORS mode: from its
+ * own site first, through the relay (`fallbackUrl`) when that refuses the page. The media's own text tracks are hidden rather than disabled while
  * an external file shows (so they stay listed and switch back instantly), and
  * `showTrack` shows one of them instead of an external file.
  */
 export function attachExternalSubtitle(
   video: HTMLVideoElement,
-  subtitle: { url: string; lang?: string; label?: string } | null,
+  subtitle: { url: string; fallbackUrl?: string; lang?: string; label?: string } | null,
   onState: (state: SubtitleLoadState) => void,
   options: { showTrack?: TextTrack | null } = {}
 ): () => void {
@@ -264,7 +286,7 @@ export function attachExternalSubtitle(
   syncModes();
   onState(show && !subtitle ? { status: "ready", track: show } : { status: subtitle ? "loading" : "off", track: null });
   if (subtitle) {
-    void fetchSubtitleText(subtitle.url, controller.signal).then(text => {
+    void fetchSubtitleWithFallback(subtitle.url, subtitle.fallbackUrl, controller.signal).then(text => {
       if (disposed || failed) return;
       blobUrl = URL.createObjectURL(new Blob([text], { type: "text/vtt" }));
       element = document.createElement("track");

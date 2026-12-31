@@ -95,7 +95,7 @@ test('Huge declared sample counts fail closed in a tiny file without exhausting 
     const module = { exports: {} };
     const importer = (name) => name === 'mp4box' ? {
       ...mp4box, createFile(...args) { const file = mp4box.createFile(...args); parsed.push(file); return file; }
-    } : realRequire(name);
+    } : name === './helperFetch' ? {} : realRequire(name);
     new Function('module', 'exports', 'require', input.code)(module, module.exports, importer);
     const probe = module.exports.probeDolbyVisionMetadata;
     (async () => {

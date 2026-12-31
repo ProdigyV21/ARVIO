@@ -102,7 +102,7 @@ export function useSubtitleTracks({ activeSubtitle, item, manualSubtitle, setAct
     const video = videoRef.current;
     if (!video) return;
     return attachExternalSubtitle(video, selectedSubtitle ? {
-      url: resolverSubtitleUrl(selectedSubtitle.url), lang: selectedSubtitle.lang, label: selectedSubtitle.label
+      url: selectedSubtitle.url, fallbackUrl: resolverSubtitleUrl(selectedSubtitle.url), lang: selectedSubtitle.lang, label: selectedSubtitle.label
     } : null, setSubtitleState, { showTrack: selectedSubtitle ? null : embeddedChoice });
     // Metadata refreshes must not restart the same subtitle download.
     // eslint-disable-next-line react-hooks/exhaustive-deps

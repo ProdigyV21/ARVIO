@@ -13,7 +13,11 @@ export type RemuxProbe = {
 export type RemuxCommand =
   | { type: "probe"; url: string; headers?: Record<string, string>; audioCodecs: string[]; language?: string; expectDolbyVision?: boolean; iptv?: boolean;
       /** The audio output has 6+ channels (a receiver or surround speakers): keep 5.1 when converting. */
-      surround?: boolean }
+      surround?: boolean;
+      /** A line to the ARVIO Browser Helper, for hosts this page may not read itself. */
+      helper?: MessagePort;
+      /** The page cannot make this request at all (http://, headers of its own): ask the helper at once. */
+      onlyHelper?: boolean }
   | { type: "start"; generation: number; time: number; audioIndex: number }
   | { type: "clock"; time: number }
   | { type: "ack"; id: number };

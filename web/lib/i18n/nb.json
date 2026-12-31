@@ -29,5 +29,19 @@
   "Score alerts": "Scoringsvarsler",
   "League networks": "Ligakanaler",
   "Score update": "Scoringsoppdatering",
-  "Full time": "Slutt"
+  "Full time": "Slutt",
+  "This could not be played here. Open it in VLC or the ARVIO app.": "Dette kunne ikke spilles av her. Åpne det i VLC eller ARVIO-appen.",
+  "Get the Browser Helper": "Hent Browser Helper",
+  "Play in a separate window": "Spill av i et eget vindu",
+  "The Browser Helper is on. Films and channels use it by themselves.": "Browser Helper er på. Filmer og kanaler bruker den av seg selv.",
+  "This browser can't use it. Open web.arvio.tv in Chrome or Edge on a computer.": "Denne nettleseren kan ikke bruke den. Åpne web.arvio.tv i Chrome eller Edge på en datamaskin.",
+  "Unpack the downloaded file.": "Pakk ut den nedlastede filen.",
+  "Type {value0} in the address bar and turn on Developer mode there.": "Skriv {value0} i adressefeltet, og slå på utviklermodus der.",
+  "Choose Load unpacked and pick the unpacked folder. ARVIO then reloads by itself.": "Velg «Load unpacked», og velg den utpakkede mappen. ARVIO lastes deretter inn på nytt av seg selv.",
+  "Back to ARVIO": "Tilbake til ARVIO",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. With the free ARVIO Browser Helper it plays right here, straight from your provider.": "Denne kanalen kommer fra en usikker http://-adresse, som nettlesere ikke laster på en sikker side. Med gratis ARVIO Browser Helper spilles den av her, rett fra leverandøren din.",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Play it in a separate window, or watch it in the ARVIO app or VLC.": "Denne kanalen kommer fra en usikker http://-adresse, som nettlesere ikke laster på en sikker side. Spill den av i et eget vindu, eller se den i ARVIO-appen eller VLC.",
+  "This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Watch it in the ARVIO app or VLC.": "Denne kanalen kommer fra en usikker http://-adresse, som nettlesere ikke laster på en sikker side. Se den i ARVIO-appen eller VLC.",
+  "This source doesn't let a web page open it. With the free ARVIO Browser Helper it plays right here, straight from its host.": "Denne kilden lar seg ikke åpne av en nettside. Med gratis ARVIO Browser Helper spilles den av her, rett fra verten.",
+  "A small free extension for Chrome, Edge and similar browsers on a computer. It lets ARVIO open films and channels that a web page may not open by itself. The video goes straight from its source to your computer.": "En liten gratis utvidelse for Chrome, Edge og lignende nettlesere på en datamaskin. Den lar ARVIO åpne filmer og kanaler som en nettside ikke får åpne selv. Videoen går rett fra kilden til datamaskinen din."
 }

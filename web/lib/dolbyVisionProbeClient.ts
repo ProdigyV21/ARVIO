@@ -28,7 +28,7 @@ export function runDolbyVisionProbe(url: string, options: DolbyVisionProbeOption
       worker.onerror = (event) => { event.preventDefault(); finish({ status: 'unknown', reason: 'parser-failed' }); };
       worker.onmessageerror = () => finish({ status: 'unknown', reason: 'parser-failed' });
       const { signal: _signal, ...serializable } = options;
-      worker.postMessage({ url, options: serializable });
+      worker.postMessage({ url, options: serializable }, options.helper ? [options.helper] : []);
     } catch {
       finish({ status: 'unknown', reason: 'worker-unavailable' });
     }
