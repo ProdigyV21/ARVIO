@@ -58,6 +58,17 @@ export const inviteRemoteGuest = async (auth: AuthClient, name: string, hours: n
 export const revokeRemoteGuest = async (auth: AuthClient, id: string) =>
   remoteRequest<{ ok: boolean }>({ action: "revoke", id }, await auth.accessToken());
 
+/** Subtitle sites give only a number ("English - 4167735"), so those are counted: "English 1". */
+export function trackNames(tracks: RemoteTrack[]): string[] {
+  const count = new Map<string, number>();
+  return tracks.map(({ label }) => {
+    const language = /^(.+) [-·] \d{4,}$/.exec(label)?.[1];
+    if (!language) return label;
+    count.set(language, (count.get(language) ?? 0) + 1);
+    return `${language} ${count.get(language)}`;
+  });
+}
+
 // ── Titles on their way to a TV ──
 
 /** Behind the `#`, so it reaches no server. The page that opens asks before anything plays. */

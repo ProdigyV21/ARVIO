@@ -20,7 +20,8 @@
 .rc-room { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; animation: rc-in 0.9s; }
 .rc-room img { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; filter: blur(64px) saturate(1.7) brightness(0.5); opacity: 0.6; }
 .rc-room img + img { inset: 0 0 auto; width: 100%; height: 52dvh; object-position: center 25%; filter: none; opacity: 0.9; -webkit-mask-image: linear-gradient(#000 25%, transparent); mask-image: linear-gradient(#000 25%, transparent); transition: height 0.45s cubic-bezier(0.2, 0.9, 0.25, 1); }
-.rc-room::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, 0.4), transparent 22%, rgba(5, 5, 5, 0.35) 48%, rgba(5, 5, 5, 0.75)); }
+.rc-room::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(5, 5, 5, 0.2) 13%, rgba(5, 5, 5, 0.58) 34%, rgba(5, 5, 5, 0.75)); }
+.is-cast .rc-room::after { background: linear-gradient(rgba(0, 0, 0, 0.4), transparent 22%, rgba(5, 5, 5, 0.35) 48%, rgba(5, 5, 5, 0.75)); }
 .is-cast .rc-room img + img { height: 72dvh; }
 @keyframes rc-in { from { opacity: 0; } }
 .rc a.rc-icon, .rc .rc-icon { padding: 0; flex: none; }
@@ -48,9 +49,9 @@
 .rc-title strong { font-size: clamp(24px, 7.4vw, 32px); line-height: 1.08; font-weight: 700; letter-spacing: -0.025em; text-wrap: balance; }
 .is-cast .rc-transport { margin-top: 24px; }
 .is-cast .rc-title strong { font-size: clamp(30px, 9.4vw, 40px); }
-.rc-title span { font-size: 15px; color: rgba(255, 255, 255, 0.78); }
+.rc-title span { font-size: 15px; color: rgba(255, 255, 255, 0.9); }
 .rc-title img { width: 72px; height: 54px; object-fit: contain; }
-.rc-timeline { margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; font-size: 13px; color: rgba(255, 255, 255, 0.78); font-variant-numeric: tabular-nums; }
+.rc-timeline { margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; font-size: 13px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65); font-variant-numeric: tabular-nums; }
 .rc .rc-timeline input { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; min-height: 0; margin: 0 0 -4px; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; cursor: pointer; touch-action: none; }
 .rc-timeline input::-webkit-slider-runnable-track { height: 5px; border-radius: 9px; background: linear-gradient(to right, #fff var(--at), rgba(255, 255, 255, 0.25) 0); transition: height 0.25s; }
 .rc-timeline input::-moz-range-track { height: 5px; border-radius: 9px; background: linear-gradient(to right, #fff var(--at), rgba(255, 255, 255, 0.25) 0); transition: height 0.25s; }
@@ -65,6 +66,9 @@
 .rc .rc-transport button { background: none; padding: 0; }
 .rc .rc-transport .rc-play { width: 68px; height: 68px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); border-radius: 50%; background: #fff; color: #050505; }
 .rc-transport svg { fill: currentColor; }
+.rc-transport span { position: absolute; font-size: 9px; font-weight: 700; }
+.rc-transport :has(> span) { position: relative; }
+.rc-transport :has(> span) svg { width: 30px; height: 30px; fill: none; stroke-width: 1.75; }
 .rc-options, .rc-guests { display: block; padding: 8px 18px; font-size: 15px; }
 .rc-options[open], .rc-guests[open] { padding-bottom: 18px; }
 .rc-options summary, .rc-guests summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 550; }
@@ -80,6 +84,7 @@
 .rc .rc-chips button { flex: none; min-height: 44px; padding: 0 16px; font-variant-numeric: tabular-nums; }
 .rc .rc-chips [aria-pressed="true"] { background: #fff; color: #050505; }
 .rc-pad { position: relative; width: min(74vw, 33dvh, 300px); min-width: 200px; aspect-ratio: 1; margin: 0 auto; border-radius: 50%; touch-action: none; cursor: pointer; background: radial-gradient(circle at 50% 0, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05) 62%); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 26px 60px rgba(0, 0, 0, 0.45); animation: rc-pop 0.42s cubic-bezier(0.2, 0.9, 0.25, 1); }
+@media (max-width: 899px) { .is-playing .rc-pad { width: min(62vw, 28dvh, 270px); } }
 @keyframes rc-pop { from { opacity: 0; transform: scale(0.8); } }
 .rc-pad::before { content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: 0; transition: opacity 0.45s; background: radial-gradient(circle 100px at var(--x, 50%) var(--y, 50%), rgba(255, 255, 255, 0.3), transparent); }
 .rc-pad.is-touched::before { opacity: 1; transition-duration: 0.05s; }

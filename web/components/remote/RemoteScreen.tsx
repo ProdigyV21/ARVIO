@@ -1,7 +1,7 @@
 "use client";
 import "./remote.css";
 import {
-  ArrowRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FastForward, Home, Move, Pause, Play, Rewind, SkipBack, SkipForward, Trash2, Tv, Undo2, Volume1, Volume2, VolumeX, X
+  ArrowRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Home, Move, Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward, Trash2, Tv, Undo2, Volume1, Volume2, VolumeX, X
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent, type ReactNode } from "react";
 import { AuthClient } from "@/lib/auth";
@@ -10,7 +10,7 @@ import { HttpError } from "@/lib/http";
 import { LanguageProvider, useTranslation } from "@/lib/i18n";
 import { openLiveChannel } from "@/lib/liveSync";
 import {
-  homeTvs, inviteRemoteGuest, isPlaying, markRemoteUsed, openCommand, positionNow, readRemoteMessage, readTitleHash, remoteAccess, remoteGuests, revokeRemoteGuest, saveHomeTvs, titleHash, tvAddress,
+  homeTvs, inviteRemoteGuest, isPlaying, markRemoteUsed, openCommand, positionNow, readRemoteMessage, readTitleHash, remoteAccess, remoteGuests, revokeRemoteGuest, saveHomeTvs, titleHash, trackNames, tvAddress,
   type RemoteDevice, type RemoteGuest, type RemoteTitle, type RemoteTrack
 } from "@/lib/remote";
 import { loadStored, removeStored, saveStored } from "@/lib/storage";
@@ -299,9 +299,9 @@ function Controls({ device, noPad, send }: { device: RemoteDevice; noPad: boolea
           {playback.duration > 0 && <Timeline device={device} send={send} />}
           <div className="rc-transport" dir="ltr">
             {key("previous", t("Previous episode"), <SkipBack />, undefined, !playback.previous)}
-            {key("rewind", t("Rewind"), <Rewind />)}
+            {key("rewind", t("Rewind"), <><RotateCcw /><span>10</span></>)}
             {key("playpause", playback.playing ? t("Pause") : t("Play"), playback.playing ? <Pause /> : <Play />, "rc-play")}
-            {key("forward", t("Fast forward"), <FastForward />)}
+            {key("forward", t("Fast forward"), <><RotateCw /><span>10</span></>)}
             {key("next", t("Next episode"), <SkipForward />, undefined, !playback.next)}
           </div>
         </>}
@@ -371,9 +371,9 @@ function Options({ device, send }: { device: RemoteDevice; send: Send }) {
       {options.map(([option, name]) => <button type="button" key={option} aria-pressed={option === value} onClick={() => change(option)}>{name}</button>)}
     </div></div>
   );
-  /** Hundreds of subtitles are found by their language first: "English - 4167735", "English · Forced". */
-  const language = (name: string) => name.split(/ [-·] /)[0];
-  const tracks = (list: RemoteTrack[]) => list.map((track, index): [number, string] => [index, track.label]);
+  /** Hundreds of subtitles are found by their language first: "English 1", "English · Forced". */
+  const language = (name: string) => name.split(/ [-·] | \d+$/)[0];
+  const tracks = (list: RemoteTrack[]) => trackNames(list).map((name, index): [number, string] => [index, name]);
   const left = playback.sleepLeft ? Math.max(1, Math.round(playback.sleepLeft / 60_000)) : 0;
   const delay = (by: number) => send({ t: "subtitledelay", ms: Math.max(-120_000, Math.min(120_000, playback.subtitleDelay + by)) });
   return (

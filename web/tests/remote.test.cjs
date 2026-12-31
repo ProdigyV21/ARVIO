@@ -39,6 +39,11 @@ test('a title is asked for until the TV plays exactly that', () => {
   assert.equal(remote.isPlaying({ type: 'tv', id: 603, season: 0, episode: 1 }, { type: 'tv', id: 603, title: 'x' }), true);
 });
 
+test('a subtitle that is only a number on its site gets a readable name', () => {
+  const names = (...labels) => plain(remote.trackNames(labels.map((label) => ({ label, selected: false }))));
+  assert.deepEqual(names('English - 4167735', 'French - 88123', 'English · 4167733', 'English · Forced', 'Movie 2019'), ['English 1', 'French 1', 'English 2', 'English · Forced', 'Movie 2019']);
+});
+
 test('a TV address needs no port, and nothing but a TV address passes', () => {
   assert.equal(remote.tvAddress(' 192.168.1.5 '), '192.168.1.5:8120');
   assert.equal(remote.tvAddress('http://tv.local:8122/#x'), 'tv.local:8122');
