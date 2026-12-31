@@ -66,6 +66,10 @@ jobs:
         if: steps.creds.outputs.ready == 'true'
         run: npm run typecheck
 
+      - name: Test
+        if: steps.creds.outputs.ready == 'true'
+        run: npm test
+
       - name: Deploy
         if: steps.creds.outputs.ready == 'true'
         run: npx wrangler deploy
