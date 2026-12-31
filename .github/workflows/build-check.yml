@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        directory: [netlify-auth-site, web]
+        directory: [netlify-auth-site, web, resolver-worker]
     defaults:
       run:
         working-directory: ${{ matrix.directory }}
@@ -40,6 +40,9 @@ jobs:
         run: npm ci --ignore-scripts --prefix ../web
       - name: Install web dependencies
         if: matrix.directory == 'web'
+        run: npm ci --ignore-scripts
+      - name: Install worker dependencies
+        if: matrix.directory == 'resolver-worker'
         run: npm ci --ignore-scripts
       - run: npm test
       - name: Check partner landing links
@@ -63,6 +66,9 @@ jobs:
       - name: Check web types
         if: matrix.directory == 'web'
         run: npx tsc --noEmit
+      - name: Check worker types
+        if: matrix.directory == 'resolver-worker'
+        run: npm run typecheck
 
   verify:
     name: Verify build
