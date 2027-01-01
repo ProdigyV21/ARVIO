@@ -1,5 +1,9 @@
 @file:Suppress("unused")
 package okhttp3
+import arvio.compat.text.Regex
+import arvio.compat.text.matches
+import arvio.compat.text.replace
+import arvio.compat.text.split
 
 import java.nio.charset.Charset
 import okhttp3.HttpUrl.Companion.toHttpUrl

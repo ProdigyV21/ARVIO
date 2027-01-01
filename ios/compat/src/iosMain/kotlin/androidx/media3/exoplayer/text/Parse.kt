@@ -1,4 +1,7 @@
 package androidx.media3.exoplayer.text
+import arvio.compat.text.Regex
+import arvio.compat.text.replace
+import arvio.compat.text.split
 
 import android.text.Layout
 import android.text.SpannableString

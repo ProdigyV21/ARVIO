@@ -1,4 +1,5 @@
 package org.jsoup
+import arvio.compat.text.Regex
 import com.fleeksoft.ksoup.Ksoup
 import org.jsoup.nodes.Document
 object Jsoup {

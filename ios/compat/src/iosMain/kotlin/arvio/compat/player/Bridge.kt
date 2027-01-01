@@ -1,4 +1,9 @@
 package arvio.compat.player
+import arvio.compat.text.Regex
+import arvio.compat.text.contains
+import arvio.compat.text.replace
+import arvio.compat.text.replaceFirst
+import arvio.compat.text.split
 
 import android.net.Uri
 import androidx.media3.common.C

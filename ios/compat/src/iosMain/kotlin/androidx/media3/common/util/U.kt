@@ -1,5 +1,7 @@
 @file:Suppress("unused")
 package androidx.media3.common.util
+import arvio.compat.text.Regex
+import arvio.compat.text.matches
 import android.net.Uri
 import androidx.media3.common.C
 @Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY, AnnotationTarget.CONSTRUCTOR, AnnotationTarget.TYPEALIAS, AnnotationTarget.FIELD, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.PROPERTY_SETTER) @RequiresOptIn(level = RequiresOptIn.Level.WARNING) annotation class UnstableApi

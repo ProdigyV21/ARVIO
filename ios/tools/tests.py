@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Makes the Android app's own unit tests ready to run on iOS: all that don't lean on a mock library or an Android stand-in."""
-import argparse, fnmatch, re, shutil
+import argparse, fnmatch, re, shutil, sys
 from pathlib import Path
 import prepare
 
@@ -34,10 +34,15 @@ def main():
                 return f"fun {n}{'' if used[n] == 1 else used[n]}("
             s = re.sub(r"fun `([^`]+)`\(", name, s)
             # What a test throws on purpose is checked by a wrapper.
-            s = re.sub(r"@Test\(expected = ([\w.]+)::class\)(\s+)fun (\w+)\(\)( = runBlocking(?:<Unit>)?)? \{", r"@Test\2fun \3() { org.junit.Assert.assertThrows(\1::class.java) { expected_\3() } }\2private fun expected_\3()\4 {", s)
+            s = re.sub(r"@Test\(expected = ([\w.]+)::class\)(\s+)fun (\w+)\(\)( = (?:runBlocking|runTest)(?:<Unit>)?)? \{", r"@Test\2fun \3() { org.junit.Assert.assertThrows(\1::class.java) { expected_\3() } }\2private fun expected_\3()\4 {", s)
             s = re.sub(r"@Test\([^)]*\)", "@Test", s)
             s = re.sub(r"^@RunWith\(.*\)\n", "", s, flags=re.M)
             s = re.sub(r"^import org\.junit\.runner\..*\n", "", s, flags=re.M)
+            for e in exclude:
+                if e.startswith(rel + "::"):
+                    s, k = re.subn(rf"@Test(\s+(?:private )?fun {e.split('::')[1]}\()", r"\1", s)
+                    if k != 1: sys.exit(f"tests-exclude.txt: no test {e}")
+                    skipped += 1
             tests += s.count("@Test"); made += 1
             t = out / rel; t.parent.mkdir(parents=True, exist_ok=True); t.write_text(s)
     print(f"tests: {tests} in {made} files; {skipped} not for iOS")

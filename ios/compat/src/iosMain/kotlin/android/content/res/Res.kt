@@ -4,6 +4,7 @@ package android.content.res
 import java.io.File
 import java.io.InputStream
 import java.util.Locale
+import kotlinx.cinterop.toKString
 import kotlinx.cinterop.useContents
 import platform.Foundation.NSBundle
 import platform.UIKit.*
@@ -27,7 +28,8 @@ class Configuration() {
 }
 /** Files of the app that Android keeps in res/ and assets/; here they are in the app bundle. */
 object AppFiles {
-    val root: File by lazy { File(NSBundle.mainBundle.resourcePath + "/android") }
+    /** A test has no bundle and says where the files are. */
+    val root: File by lazy { File(platform.posix.getenv("ARVIO_FILES")?.toKString() ?: (NSBundle.mainBundle.resourcePath + "/android")) }
     class Entry(val type: String, val name: String, val file: String)
     val ids: Map<Int, Entry> by lazy { HashMap<Int, Entry>(8192).also { m -> val f = File(root, "res/ids.tsv"); if (f.exists()) f.forEachLine { l -> val p = l.split('\t'); if (p.size > 2) m[p[0].toInt()] = Entry(p[1], p[2], p.getOrElse(3) { "" }) } } }
     private val texts = HashMap<String, Map<String, String>?>()

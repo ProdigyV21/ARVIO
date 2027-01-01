@@ -1,5 +1,7 @@
 @file:Suppress("unused")
 package android.text
+import arvio.compat.text.Regex
+import arvio.compat.text.replace
 object InputType { const val TYPE_NULL = 0; const val TYPE_CLASS_TEXT = 1; const val TYPE_CLASS_NUMBER = 2; const val TYPE_CLASS_PHONE = 3; const val TYPE_MASK_CLASS = 15; const val TYPE_MASK_VARIATION = 0xff0; const val TYPE_TEXT_VARIATION_PASSWORD = 128; const val TYPE_TEXT_VARIATION_VISIBLE_PASSWORD = 144; const val TYPE_TEXT_VARIATION_URI = 16; const val TYPE_TEXT_VARIATION_EMAIL_ADDRESS = 32; const val TYPE_TEXT_VARIATION_PERSON_NAME = 96; const val TYPE_NUMBER_VARIATION_PASSWORD = 16; const val TYPE_TEXT_FLAG_CAP_CHARACTERS = 0x1000; const val TYPE_TEXT_FLAG_CAP_WORDS = 0x2000; const val TYPE_TEXT_FLAG_CAP_SENTENCES = 0x4000; const val TYPE_TEXT_FLAG_AUTO_CORRECT = 0x8000; const val TYPE_TEXT_FLAG_MULTI_LINE = 0x20000; const val TYPE_TEXT_FLAG_NO_SUGGESTIONS = 0x80000 }
 interface InputFilter { class LengthFilter(val max: Int) : InputFilter }
 interface Spanned : CharSequence { fun getSpanStart(t: Any) = 0; fun getSpanEnd(t: Any) = 0; companion object { const val SPAN_EXCLUSIVE_EXCLUSIVE = 33; const val SPAN_INCLUSIVE_EXCLUSIVE = 17 } }

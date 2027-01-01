@@ -1,5 +1,7 @@
 @file:Suppress("unused", "UNCHECKED_CAST")
 package android.database.sqlite
+import arvio.compat.text.Regex
+import arvio.compat.text.replace
 
 import android.content.ContentValues
 import android.content.Context

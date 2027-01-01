@@ -49,6 +49,10 @@ def transform(rel, s):
         s = re.sub(r"^import kotlin\.JLinkedHashMap\n", "", s, flags=re.M)
     # Parts in C++ that iOS doesn't have (Discord).
     s = re.sub(r"\bexternal (fun \w+\([^()]*\))[ \t]*\n", '\\1 { throw UnsatisfiedLinkError("not on iOS") }\n', s)
+    # Android's own way with regular expressions instead of Kotlin's for iOS.
+    for n in ("Regex", "toRegex", "matches", "contains", "replace", "replaceFirst", "split", "splitToSequence"):
+        if re.search(rf"\b{n}\b" if n == "Regex" else rf"(?:\.|\b(?=matches|contains)){n}\b", m):
+            extra.append(f"arvio.compat.text.{n}")
     if "@Synchronized" in s:
         s = synchronized_functions(s)
     s = replace_arrays(s)
@@ -303,9 +307,9 @@ def gson_models(pr, report):
                 for g in re.finditer(r"@(?:[\w.]+\.)?SerializedName\b", bm):
                     p = bm.index("(", g.end())
                     e = kt.match(bm, p)
-                    val = re.search(r'"([^"]*)"', body[p:e]).group(1)
+                    vals = re.findall(r'"([^"]*)"', body[p:e])
                     k = re.compile(r"(?:\s|@[\w.]+(?:\([^)]*\))?)*(\w+)").match(bm, e + 1)
-                    ren.append(f'"{k.group(1)}" to "{val}"')
+                    ren += [f'"{k.group(1)}" to "{v}"' for v in vals]
                 lines.append(f"        enum({c.path}::class, {c.path}.entries{''.join(', ' + r for r in ren)})")
                 continue
             ps = c.params
@@ -629,6 +633,12 @@ def main():
     write(k, "com/arflix/tv/generated/HiltGraph.kt", hilt_graph(pr, report))
     write(k, "com/arflix/tv/BuildConfig.kt", build_config())
     resources.generate([APP / "main/res", APP / "main/res-player", APP / "sideload/res"], APP / "main/assets", out / "resources", k, report)
+    # What Android packs as Java resources (ArvioCollections).
+    for p in sorted((IOS.parent / "web/lib/shared").glob("*")):
+        if p.is_file():
+            t = out / "resources/android/java" / p.name
+            t.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(p, t)
     for f in files:
         write(k, f.rel, f.src + getattr(f, "append", ""))
     report.append(f"files: {len(files)}")

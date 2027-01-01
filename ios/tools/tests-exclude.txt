@@ -12,3 +12,7 @@ com/arflix/tv/ui/screens/player/subtitles/RetimeConsistencyTest.kt
 com/arflix/tv/ui/screens/player/subtitles/bilingual/BilingualSettingsStoreTest.kt
 com/arflix/tv/ui/screens/details/EpisodeAirDateTest.kt    # sets the time zone of the whole program
 com/arflix/tv/data/news/NewsStoriesTest.kt                # a folder through java.nio
+# One test of a file.
+com/arflix/tv/data/repository/TraktDeviceActivationTest.kt::pollFailuresWithoutAnAnswerFromTraktAreTransient   # gives an error its cause afterwards
+com/arflix/tv/data/repository/XtreamLenientListTest.kt::loosely_typed_fields_do_not_fail_the_list               # a model that only the test has
+com/arflix/tv/data/repository/XtreamLenientListTest.kt::index_keyed_objects_are_read_as_a_list

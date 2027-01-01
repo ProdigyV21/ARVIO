@@ -1,6 +1,7 @@
 """unit.py <program with the tests>: runs every class on its own on a simulator, so one that crashes or hangs doesn't stop the rest."""
 import json, re, subprocess, sys, time, glob, os
 from concurrent.futures import ThreadPoolExecutor
+os.environ["SIMCTL_CHILD_ARVIO_FILES"] = os.path.abspath("core/build/prepared/resources/android")
 exe = os.path.abspath(sys.argv[1]); ends = time.time() + 40 * 60
 devs = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "-j", "devices", "available"]))["devices"]
 dev = [d["udid"] for r in sorted(devs) if "iOS" in r for d in devs[r] if "iPhone" in d["name"]][-1]

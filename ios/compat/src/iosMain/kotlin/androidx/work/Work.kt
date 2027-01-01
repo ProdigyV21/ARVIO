@@ -8,7 +8,7 @@ import kotlin.reflect.KClass
 import kotlinx.coroutines.*
 import org.json.JSONObject
 
-class Data internal constructor(internal val m: Map<String, Any?>) { fun getString(k: String): String? = m[k] as? String; fun getInt(k: String, d: Int) = (m[k] as? Number)?.toInt() ?: d; fun getLong(k: String, d: Long) = (m[k] as? Number)?.toLong() ?: d; fun getBoolean(k: String, d: Boolean) = m[k] as? Boolean ?: d; fun getFloat(k: String, d: Float) = (m[k] as? Number)?.toFloat() ?: d; val keyValueMap get() = m
+class Data internal constructor(internal val m: Map<String, Any?>) { override fun equals(other: Any?) = other is Data && other.m == m; override fun hashCode() = m.hashCode(); fun getString(k: String): String? = m[k] as? String; fun getInt(k: String, d: Int) = (m[k] as? Number)?.toInt() ?: d; fun getLong(k: String, d: Long) = (m[k] as? Number)?.toLong() ?: d; fun getBoolean(k: String, d: Boolean) = m[k] as? Boolean ?: d; fun getFloat(k: String, d: Float) = (m[k] as? Number)?.toFloat() ?: d; val keyValueMap get() = m
     class Builder { private val m = LinkedHashMap<String, Any?>(); fun putString(k: String, v: String?) = apply { m[k] = v }; fun putInt(k: String, v: Int) = apply { m[k] = v }; fun putLong(k: String, v: Long) = apply { m[k] = v }; fun putBoolean(k: String, v: Boolean) = apply { m[k] = v }; fun build() = Data(m) }
     companion object { val EMPTY = Data(emptyMap()) } }
 fun workDataOf(vararg p: Pair<String, Any?>) = Data(p.toMap())
@@ -24,7 +24,7 @@ abstract class ListenableWorker(private val c: Context, private val p: WorkerPar
     val applicationContext: Context get() = c.applicationContext; val inputData get() = p.inputData; val runAttemptCount get() = p.runAttemptCount; val id get() = p.id; val tags get() = p.tags
     private var stop = false; val isStopped get() = stop; internal fun markStopped() { stop = true; onStopped() }; open fun onStopped() {}
     internal abstract suspend fun run(): Result
-    sealed class Result { class Success internal constructor(val d: Data) : Result(); class Failure internal constructor(val d: Data) : Result(); object Retry : Result()
+    sealed class Result { data class Success internal constructor(val d: Data) : Result(); data class Failure internal constructor(val d: Data) : Result(); object Retry : Result()
         companion object { fun success(d: Data = Data.EMPTY): Result = Success(d); fun failure(d: Data = Data.EMPTY): Result = Failure(d); fun retry(): Result = Retry } }
 }
 abstract class CoroutineWorker(c: Context, p: WorkerParameters) : ListenableWorker(c, p) { abstract suspend fun doWork(): Result; override suspend fun run() = doWork(); open suspend fun getForegroundInfo(): ForegroundInfo = throw IllegalStateException("Not implemented"); suspend fun setForeground(i: ForegroundInfo) {}; suspend fun setProgress(d: Data) {} }

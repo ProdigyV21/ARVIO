@@ -1,5 +1,7 @@
 @file:Suppress("unused", "FunctionName", "INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
 package kotlin.text
+import arvio.compat.text.Regex
+import arvio.compat.text.replace
 
 import java.nio.charset.Charset
 import java.util.Locale

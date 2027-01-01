@@ -137,7 +137,7 @@ class Class<T> private constructor(val kclass: KClass<*>, val component: Class<*
     fun isInstance(o: Any?): kotlin.Boolean = o != null && kclass.isInstance(o)
     fun cast(o: Any?): T { if (o != null && !kclass.isInstance(o)) throw ClassCastException("${o::class.simpleName} cannot be cast to $simpleName"); return o as T }
     fun isAssignableFrom(other: Class<*>): kotlin.Boolean = kclass == other.kclass
-    fun getResourceAsStream(name: String): java.io.InputStream? = null
+    fun getResourceAsStream(name: String): java.io.InputStream? = java.io.File(android.content.res.AppFiles.root, "java/" + name.removePrefix("/")).takeIf { it.isFile }?.let { java.io.FileInputStream(it) }
     fun getDeclaredMethod(name: String, vararg types: Any?): java.lang.reflect.Method = throw NoSuchMethodException(name)
     fun getMethod(name: String, vararg types: Any?): java.lang.reflect.Method = throw NoSuchMethodException(name)
     fun getDeclaredField(name: String): java.lang.reflect.Field = throw NoSuchFieldException(name)
@@ -162,7 +162,7 @@ class Class<T> private constructor(val kclass: KClass<*>, val component: Class<*
 
 object ClassLoader {
     fun loadClass(name: String): Class<*> = throw ClassNotFoundException(name)
-    fun getResourceAsStream(name: String): java.io.InputStream? = null
+    fun getResourceAsStream(name: String): java.io.InputStream? = java.io.File(android.content.res.AppFiles.root, "java/" + name.removePrefix("/")).takeIf { it.isFile }?.let { java.io.FileInputStream(it) }
 }
 
 open class Thread(private val target: Runnable? = null, name: String? = null) : Runnable {

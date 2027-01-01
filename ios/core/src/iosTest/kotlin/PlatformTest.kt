@@ -34,4 +34,24 @@ class PlatformTest {
         assertEquals("B", l[0].name)
     }
 
+    @Test fun addresses() {
+        for (u in listOf("https://provider.test/live/channel-slug", "http://provider.test/N2Q4ZjhiMGEyYzFlNGY2ZA", "http://127.0.0.1:80/live/channel-slug"))
+            assertEquals(u.substringAfter("//").substringAfter("/"), java.net.URI(u).path.removePrefix("/"))
+        assertEquals("provider.test", java.net.URI("https://provider.test/a?b=c#d").host); assertEquals("b=c", java.net.URI("https://provider.test/a?b=c#d").query)
+    }
+
+    @Test fun interceptorAnswersByItself() {
+        var n = 0
+        val c = okhttp3.OkHttpClient.Builder().addInterceptor { x -> n++; okhttp3.Response.Builder().request(x.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK").build() }.build()
+        assertEquals(200, c.newCall(okhttp3.Request.Builder().url("http://provider.test/a").head().build()).execute().code); assertEquals(1, n)
+    }
+
+    @Test fun expressionsAsOnAndroid() {
+        val r = arvio.compat.text.Regex("""\b(?:uhd|fhd|hd)\b""", RegexOption.IGNORE_CASE)
+        assertEquals("nl espn 2 ", r.replace("nl espn 2 FHD", "")); assertEquals(listOf("HD", "fhd"), r.findAll("a HD b fhd").map { it.value }.toList())
+        assertEquals("b-a", arvio.compat.text.Regex("(?<x>a)-(b)").replace("a-b", "$2-\${x}")); assertEquals("a", arvio.compat.text.Regex("(?<x>a)-(b)").find("a-b")!!.groups["x"]!!.value)
+        assertEquals(listOf("a", "b", ""), arvio.compat.text.Regex("\\s*,\\s*").split("a , b,")); assertTrue(arvio.compat.text.Regex("a|ab").matches("ab")); assertEquals("", arvio.compat.text.Regex("x*").find("")!!.value)
+        assertEquals("-a-b-", arvio.compat.text.Regex("").replace("ab", "-")); assertEquals(3000, arvio.compat.text.Regex("a").findAll("ab".repeat(3000)).count())
+        val m = java.util.regex.Pattern.compile("(\\d)(x)?").matcher("1 2x"); assertTrue(m.find()); assertNull(m.group(2)); assertTrue(m.find()); assertEquals("x", m.group(2)); assertFalse(m.find())
+    }
 }

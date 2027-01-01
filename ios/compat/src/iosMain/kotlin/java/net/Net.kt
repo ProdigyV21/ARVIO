@@ -1,5 +1,9 @@
 @file:Suppress("unused")
 package java.net
+import arvio.compat.text.Regex
+import arvio.compat.text.matches
+import arvio.compat.text.replace
+import arvio.compat.text.split
 
 import java.io.IOException
 import java.nio.charset.Charset

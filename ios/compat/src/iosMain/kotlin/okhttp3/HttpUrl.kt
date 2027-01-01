@@ -1,4 +1,7 @@
 package okhttp3
+import arvio.compat.text.Regex
+import arvio.compat.text.replace
+import arvio.compat.text.split
 
 import java.net.URLDecoder
 

@@ -28,7 +28,8 @@ class Args(private val a: Array<Any?>) { operator fun <T> invoke(i: Int): T = a[
 class JsonField(val names: List<String>, val type: Type, val nullable: Boolean, val skip: Boolean, val adapter: (() -> TypeAdapter<*>)?)
 
 internal class Model(val fields: List<JsonField>, val empty: (() -> Any)?, val make: (Args) -> Any, val get: (Any) -> Array<Any?>)
-internal class EnumModel(val entries: List<Enum<*>>, renames: Map<String, String>) { val byName = HashMap<String, Enum<*>>(); val out = HashMap<Enum<*>, String>(); init { for (e in entries) { val n = renames[e.name] ?: e.name; byName[n] = e; out[e] = n } } }
+/** [renames]: the name to write first, then the others that can be read. */
+internal class EnumModel(val entries: List<Enum<*>>, renames: List<Pair<String, String>>) { val byName = HashMap<String, Enum<*>>(); val out = HashMap<Enum<*>, String>(); init { for (e in entries) { val n = renames.filter { it.first == e.name }.map { it.second }.ifEmpty { listOf(e.name) }; n.forEach { byName[it] = e }; out[e] = n[0] } } }
 
 object ModelRegistry {
     fun jt(k: KClass<*>): Type = k.java
@@ -47,7 +48,7 @@ object ModelRegistry {
         fill(this); true
     }
     fun add(k: KClass<*>, fields: List<JsonField>, empty: (() -> Any)?, make: (Args) -> Any, get: (Any) -> Array<Any?>) { models[k] = Model(fields, empty, make, get) }
-    fun enum(k: KClass<*>, entries: List<Enum<*>>, vararg renames: Pair<String, String>) { enums[k] = EnumModel(entries, renames.toMap()) }
+    fun enum(k: KClass<*>, entries: List<Enum<*>>, vararg renames: Pair<String, String>) { enums[k] = EnumModel(entries, renames.toList()) }
     fun fieldNames(k: KClass<*>): List<String> { ready; return models[k]?.fields?.map { it.names[0] }.orEmpty() }
 }
 
@@ -110,7 +111,7 @@ internal object Codecs {
                 }
             }
         }
-        ModelRegistry.enums[k]?.let { e -> return object : Codec() { override val zero get() = e.entries.firstOrNull(); override fun read(r: JsonReader): Any? { if (r.peek() == JsonToken.NULL) { r.nextNull(); return null }; return e.byName[r.nextString()] } } }
+        ModelRegistry.enums[k]?.let { e -> return object : Codec() { override fun read(r: JsonReader): Any? { if (r.peek() == JsonToken.NULL) { r.nextNull(); return null }; return e.byName[r.nextString()] } } }
         val m = ModelRegistry.models[k] ?: run { arvio.compat.note("Gson: no model for ${raw.name}"); throw IllegalArgumentException("Gson on iOS does not know ${raw.name}; see ios/tools/prepare.py") }
         return ModelCodec(raw, m, m.fields.map { f -> f.adapter?.let { a -> a().let { x -> object : Codec() { override fun read(r: JsonReader) = (x as TypeAdapter<Any?>).readSafe(r) } } } ?: sub(f.type, args) })
     }
@@ -124,7 +125,6 @@ internal object Codecs {
         private val at = HashMap<String, Int>().also { h -> m.fields.forEachIndexed { i, f -> if (!f.skip) f.names.forEach { h[it] = i } } }
         private fun start(): Array<Any?> = m.empty?.let { m.get(it()) } ?: arrayOfNulls(kids.size)
         private fun finish(v: Array<Any?>): Any { for (i in kids.indices) if (v[i] == null && !m.fields[i].nullable) v[i] = kids[i].zero; return m.make(Args(v)) }
-        override val zero: Any? get() = m.empty?.invoke() ?: try { finish(start()) } catch (e: Exception) { null }
         override fun read(r: JsonReader): Any? {
             if (r.peek() == JsonToken.NULL) { r.nextNull(); return null }
             val v = start()

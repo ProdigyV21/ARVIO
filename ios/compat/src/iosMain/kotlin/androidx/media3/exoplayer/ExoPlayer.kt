@@ -1,5 +1,9 @@
 @file:Suppress("unused", "UNUSED_PARAMETER")
 package androidx.media3.exoplayer
+import arvio.compat.text.Regex
+import arvio.compat.text.contains
+import arvio.compat.text.replace
+import arvio.compat.text.split
 
 import android.content.Context
 import android.os.Handler

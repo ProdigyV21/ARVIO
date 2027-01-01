@@ -1,5 +1,9 @@
 @file:Suppress("CONFLICTING_OVERLOADS", "PARAMETER_NAME_CHANGED_ON_OVERRIDE")
 package okhttp3.internal
+import arvio.compat.text.Regex
+import arvio.compat.text.contains
+import arvio.compat.text.replaceFirst
+import arvio.compat.text.split
 
 import java.io.IOException
 import java.nio.charset.toBytes

@@ -1,5 +1,7 @@
 @file:Suppress("unused")
 package org.xmlpull.v1
+import arvio.compat.text.Regex
+import arvio.compat.text.replace
 
 import java.io.InputStream
 import java.nio.charset.Charset

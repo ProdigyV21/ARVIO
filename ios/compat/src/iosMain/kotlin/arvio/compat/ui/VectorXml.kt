@@ -1,4 +1,6 @@
 package arvio.compat.ui
+import arvio.compat.text.Regex
+import arvio.compat.text.replace
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
