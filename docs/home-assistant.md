@@ -36,7 +36,7 @@ The media player is **off** while ARVIO is not on the TV's screen, **on** while 
 
 ### Browse, search and voice
 
-The media browser shows Continue Watching, your watchlist, ARVIO's built-in Home rows, episodes and Live TV, for the profile that is open on the TV. Home rows from add-ons and lists are not shown. A kids profile keeps its limits.
+The media browser shows Continue Watching, your watchlist, ARVIO's built-in Home rows, episodes and Live TV, for the profile that is open on the TV. Home rows from add-ons and lists are not shown. A row shows up to 60 titles and Live TV up to 200 channels, your favourites first; search finds the others. A kids profile keeps its limits.
 
 With Assist, say for example "Play Dune on the living room TV". Home Assistant plays the first result. A series goes on where you left off, and the exact name of a channel opens that channel.
 
