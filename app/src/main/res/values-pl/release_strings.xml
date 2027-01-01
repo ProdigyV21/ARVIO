@@ -524,7 +524,7 @@
     <string name="ai_scan_qr_title">Ustaw klucz kodem QR</string>
     <string name="ai_scan_qr_desc">Otwórz przeglądarkę na telefonie, aby wpisać klucz API</string>
     <string name="ai_groq_disclaimer">Darmowy plan Groq: ~30 żądań/min_</string>
-    <string name="ai_gemini_disclaimer">Wymaga konta Google z włączonymi płatnościami. Koszt: ok. 0,05–0,10 $ za film</string>
+    <string name="ai_gemini_disclaimer">Wystarczy darmowy klucz Google, do dziennego limitu. Z płatnym kluczem: ok. 0,05–0,10 $ za film</string>
     <string name="ai_premium_model">W ramach ARVIO Premium</string>
     <string name="ai_premium_model_note">Klucz API niepotrzebny · Dla kont z ARVIO Premium</string>
     <string name="ai_premium_usage">Wykorzystano %1$s z %2$s godz. w tym miesiącu</string>
@@ -536,7 +536,7 @@
     <string name="ai_key_not_set">Nie ustawiono</string>
     <string name="ai_model_dialog_subtitle">Wybierz dostawcę AI i model do tłumaczenia napisów</string>
     <string name="ai_groq_model_note">Darmowy plan: 30 RPM / 500K RPD</string>
-    <string name="ai_gemini_model_note">Lepsza jakość · Wymaga konta Google z włączonymi płatnościami</string>
+    <string name="ai_gemini_model_note">Lepsza jakość · Działa z darmowym kluczem Google</string>
     <string name="ai_api_key_dialog_subtitle_groq">Wpisz klucz API Groq</string>
     <string name="ai_api_key_dialog_subtitle_gemini">Wpisz klucz API Gemini</string>
     <string name="ai_api_key_dialog_subtitle_claude">Wpisz klucz API Anthropic</string>

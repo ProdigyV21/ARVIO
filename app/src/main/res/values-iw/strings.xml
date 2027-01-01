@@ -297,7 +297,7 @@
     <string name="ai_scan_qr_title">סריקת קוד QR להגדרת מפתח</string>
     <string name="ai_scan_qr_desc">פתיחת דפדפן בטלפון כדי להזין את מפתח ה-API</string>
     <string name="ai_groq_disclaimer">שכבה חינמית של Groq: כ-30 בקשות לדקה_</string>
-    <string name="ai_gemini_disclaimer">נדרש חשבון Google עם חיוב מופעל. עלות: כ-$0.05–0.10 לסרט</string>
+    <string name="ai_gemini_disclaimer">מספיק מפתח Google חינמי, עד מכסה יומית. במפתח בתשלום: כ-$0.05–0.10 לסרט</string>
     <string name="ai_premium_model">כלול ב-ARVIO Premium</string>
     <string name="ai_premium_model_note">אין צורך במפתח API · לחשבונות ARVIO Premium</string>
     <string name="ai_premium_usage">נוצלו %1$s מתוך %2$s שעות החודש</string>
@@ -309,7 +309,7 @@
     <string name="ai_key_not_set">לא הוגדר</string>
     <string name="ai_model_dialog_subtitle">בחירת ספק ה-AI והמודל לתרגום כתוביות</string>
     <string name="ai_groq_model_note">שכבה חינמית: 30 RPM / 500K RPD</string>
-    <string name="ai_gemini_model_note">איכות טובה יותר · נדרש חשבון Google עם חיוב מופעל</string>
+    <string name="ai_gemini_model_note">איכות טובה יותר · עובד עם מפתח Google חינמי</string>
     <string name="ai_api_key_dialog_subtitle_groq">הזנת מפתח API של Groq</string>
     <string name="ai_api_key_dialog_subtitle_gemini">הזנת מפתח API של Gemini</string>
     <string name="ai_key_saved_title">מפתח ה-API נשמר</string>
@@ -2371,7 +2371,7 @@
     <string name="player_dubbing_again_hint">מוחק את הדיבוב השמור של הסרטון ומדבב שוב, בחיוב נוסף</string>
     <string name="player_dubbing_starting">מכין את הדיבוב…</string>
     <string name="player_dubbing_late">הדיבוב מתעכב. עד שיחזור נשמע הקול המקורי</string>
-    <string name="player_dubbing_refused">Google סירבה לדבב את הקטע הזה, ולכן נשמע הקול המקורי</string>
+    <string name="player_dubbing_refused">\u202BGoogle סירבה לדבב את הקטע הזה, ולכן נשמע הקול המקורי\u202C</string>
     <string name="player_dubbing_speed">הדיבוב נשמע רק במהירות רגילה</string>
     <string name="player_dubbing_bad_key">הדיבוב הופסק: Google לא קיבלה את מפתח ה-Gemini שלך</string>
     <string name="player_dubbing_no_credit">הדיבוב הופסק: נגמר הקרדיט בחשבון Google AI Studio שלך</string>
@@ -2388,7 +2388,7 @@
     <string name="player_dubbing_local_hint">מקריא את הכתוביות ב%1$s, על המכשיר עצמו ובלי תשלום</string>
     <string name="player_dubbing_local_kept">מה שכבר דובב שמור במכשיר</string>
     <string name="player_dubbing_local_again">דיבוב מקומי: מחדש ל%1$s</string>
-    <string name="player_dubbing_local_again_hint">מוחק את הדיבוב המקומי השמור של הסרטון ומדבב שוב</string>
+    <string name="player_dubbing_local_again_hint">מוחק את הדיבוב השמור של הסרטון ומדבב שוב</string>
     <string name="player_dubbing_local_failed">הורדת הדיבוב המקומי לא הושלמה. כדאי לבדוק את החיבור ולבחור בו שוב, וההורדה תמשיך מאותו מקום</string>
     <string name="player_dubbing_local_no_room">אין מספיק מקום פנוי לדיבוב המקומי: צריך %1$d מגה, ופנויים %2$d מגה</string>
     <string name="player_dubbing_local_no_subtitles">הדיבוב המקומי מקריא את הכתוביות. צריך לבחור כתוביות ב%1$s ולהפעיל שוב</string>
@@ -2396,4 +2396,14 @@
     <string name="player_dubbing_local_pace">הדיבוב הופסק: המכשיר איטי מדי לדיבוב המקומי</string>
     <string name="live_dubbing_pace">הדיבוב הופסק: הוא לא עומד בקצב של הערוץ הזה</string>
     <string name="live_dubbing_untouched">הדיבוב הופסק כי אף אחד לא לחץ על כפתור זמן רב. אפשר לבחור בו שוב כדי להמשיך</string>
+    <string name="player_dubbing_free_hint">\u202Bמקריא את התרגום, עם קול לכל דובר. משתמש במפתח Google שלך\u202C</string>
+    <string name="live_dubbing_free">\u202Bדיבוב Google ל%1$s\u202C</string>
+    <string name="live_dubbing_needs_key">\u202Bחסר מפתח API לדיבוב. מוסיפים מפתח Google חינמי בהגדרות: שפה וכתוביות, דיבוב AI\u202C</string>
+    <string name="ai_dubbing_section">דיבוב AI</string>
+    <string name="settings_desc_ai_dubbing">לשמוע סרטים, סדרות וערוצים חיים בשפה שלך</string>
+    <string name="local_dubbing_title">דיבוב מקומי, על המכשיר הזה</string>
+    <string name="local_dubbing_desc">מוסיף דיבוב שני לתפריט השמע בנגן: המכשיר עצמו מקריא את הכתוביות, בלי Google ובלי מכסה יומית. צריך כתוביות והורדה חד-פעמית. שפות: עברית, אנגלית, ספרדית, גרמנית, איטלקית ורוסית</string>
+    <string name="live_dubbing_key_title">מפתח Google לדיבוב</string>
+    <string name="live_dubbing_key_desc">מומלץ להשתמש במפתח חינמי, ולא במפתח בתשלום: יוצרים אותו בפרויקט Google שלא הוגדר בו תשלום. כך הדיבוב חינם, עד מכסה יומית. כל השפות נתמכות</string>
+    <string name="live_dubbing_key_help">יוצרים אותו בכתובת aistudio.google.com/apikey, בפרויקט שלא הוגדר בו תשלום. בפרויקט עם תשלום זה לא חינם. Google עשויה להשתמש בקול של מה שצופים בו כדי לשפר את המוצרים שלה</string>
 </resources>

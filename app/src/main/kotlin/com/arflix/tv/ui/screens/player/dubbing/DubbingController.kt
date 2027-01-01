@@ -63,6 +63,9 @@ internal class DubbingController(context: Context, private val isLive: Boolean =
     /** The subtitles in the language to speak that end after a place in the film, for a dub that reads them aloud. */
     @Volatile var cues: (fromMs: Long) -> List<DubCue> = { emptyList() }
 
+    /** The same in the language the film is in, for a dub that can translate them. */
+    @Volatile var originalCues: (fromMs: Long) -> List<DubCue> = { emptyList() }
+
     @Volatile private var positionUs = 0L
     @Volatile private var positionAtMs = 0L
     @Volatile private var playing = false
@@ -303,15 +306,18 @@ internal class DubbingController(context: Context, private val isLive: Boolean =
             }
         }, "Dubbing").apply { isDaemon = true }
 
-        private fun newStudio(): DubStudio = when (setup.engine) {
-            DubEngine.LOCAL -> LocalDub.studio(appContext, setup.languageCode) { fromMs -> cues(fromMs) }
-            DubEngine.GOOGLE -> {
-                val film = DubFilm(setup.title, setup.overview, setup.languageName) { fromMs, toMs -> subtitles(fromMs, toMs) }
-                GeminiDubStudio(setup.apiKey, setup.languageName) { onAir() ?: film }
+        private fun newStudio(): DubStudio {
+            val film = DubFilm(setup.title, setup.overview, setup.languageName) { fromMs, toMs -> subtitles(fromMs, toMs) }
+            val playing = { onAir() ?: film }
+            val studio = when (setup.engine) {
+                DubEngine.LOCAL -> LocalDub.studio(appContext, setup.languageCode) { fromMs -> cues(fromMs) }
+                DubEngine.GOOGLE -> GeminiDubStudio(setup.apiKey, setup.languageName, playing)
+                DubEngine.GOOGLE_FREE ->
+                    FreeDubStudio(setup.apiKey, setup.languageName, { fromMs -> cues(fromMs) }, { fromMs -> originalCues(fromMs) }, playing = playing)
             }
-        }.also {
-            gate.maxWaitMs = it.terms.maxWaitMs
-            longestLateMs = it.terms.longestLateMs
+            gate.maxWaitMs = studio.terms.maxWaitMs
+            longestLateMs = studio.terms.longestLateMs
+            return studio
         }
 
         /** Opens what is kept of the film that plays. False while it is not known which film that is. */

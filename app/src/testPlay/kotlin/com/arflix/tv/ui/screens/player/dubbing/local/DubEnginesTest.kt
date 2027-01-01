@@ -8,7 +8,6 @@ import org.junit.Test
 class DubEnginesTest {
     @Test
     fun `the google play version has no dub that downloads a model`() {
-        assertEquals(listOf(DubEngine.GOOGLE), dubEngines("he", hasGoogle = true, isFastEnough = true))
-        assertEquals(emptyList<DubEngine>(), dubEngines("he", hasGoogle = false, isFastEnough = true))
+        assertEquals(listOf(DubEngine.GOOGLE_FREE), dubEngines("he", hasLocal = true))
     }
 }

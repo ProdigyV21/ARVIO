@@ -174,7 +174,7 @@ class TvViewModel @Inject constructor(
     internal suspend fun liveDubbingSetups(): List<com.arflix.tv.ui.screens.player.dubbing.DubbingSetup> = runCatching {
         val prefs = context.settingsDataStore.data.first()
         com.arflix.tv.ui.screens.tv.live.dubbing.liveDubbingSetups(
-            apiKey = com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsPrefs.read(prefs).apiKey,
+            key = com.arflix.tv.ui.screens.tv.live.dubbing.LiveDubPrefs.freeKey(prefs),
             preferred = prefs[profileManager.profileStringKey("default_subtitle")].orEmpty(),
             secondary = prefs[profileManager.profileStringKey("secondary_subtitle")].orEmpty(),
             device = java.util.Locale.getDefault(),

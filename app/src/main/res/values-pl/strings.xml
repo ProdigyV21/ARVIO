@@ -265,7 +265,7 @@
     <string name="player_dubbing_local_hint">Czyta na głos napisy (%1$s) na tym urządzeniu, bez opłat</string>
     <string name="player_dubbing_local_kept">Część z gotowym dubbingiem jest zapisana na tym urządzeniu</string>
     <string name="player_dubbing_local_again">Bezpłatny dubbing: zdubbinguj ponownie (%1$s)</string>
-    <string name="player_dubbing_local_again_hint">Usuwa zapisany bezpłatny dubbing tego filmu i tworzy nowy</string>
+    <string name="player_dubbing_local_again_hint">Usuwa zapisany dubbing tego filmu i tworzy nowy</string>
     <string name="player_dubbing_local_failed">Nie udało się pobrać bezpłatnego dubbingu. Sprawdź połączenie i wybierz go ponownie, aby kontynuować</string>
     <string name="player_dubbing_local_no_room">Za mało wolnego miejsca na bezpłatny dubbing: potrzeba %1$d MB, a wolne jest %2$d MB</string>
     <string name="player_dubbing_local_no_subtitles">Bezpłatny dubbing czyta napisy na głos. Wybierz napisy w tym języku (%1$s) i uruchom go ponownie</string>
@@ -273,4 +273,14 @@
     <string name="player_dubbing_local_pace">Dubbing zatrzymany: to urządzenie jest za wolne na bezpłatny dubbing</string>
     <string name="live_dubbing_pace">Dubbing zatrzymany: nie nadąża za tym kanałem</string>
     <string name="live_dubbing_untouched">Dubbing zatrzymany, ponieważ od dawna nikt nie nacisnął żadnego przycisku. Wybierz go ponownie, aby kontynuować</string>
+    <string name="player_dubbing_free_hint">Czyta tłumaczenie osobnym głosem dla każdej osoby. Używa Twojego klucza Google</string>
+    <string name="live_dubbing_free">Dubbing Google: %1$s</string>
+    <string name="live_dubbing_needs_key">Brakuje klucza API do dubbingu. Dodaj bezpłatny klucz Google w Ustawieniach: Język i napisy, Dubbing AI</string>
+    <string name="ai_dubbing_section">Dubbing AI</string>
+    <string name="settings_desc_ai_dubbing">Słuchaj filmów, seriali i kanałów na żywo w swoim języku</string>
+    <string name="local_dubbing_title">Dubbing lokalny na tym urządzeniu</string>
+    <string name="local_dubbing_desc">Drugi dubbing w menu dźwięku: to urządzenie czyta napisy na głos, bez Google i bez dziennego limitu. Wymaga napisów i jednorazowego pobrania. Języki: hebrajski, angielski, hiszpański, niemiecki, włoski i rosyjski</string>
+    <string name="live_dubbing_key_title">Klucz Google do dubbingu</string>
+    <string name="live_dubbing_key_desc">Najlepiej użyć klucza bezpłatnego, a nie płatnego: utwórz go w projekcie Google bez płatności. Dubbing jest wtedy bezpłatny, do dziennego limitu. Obsługiwane są wszystkie języki</string>
+    <string name="live_dubbing_key_help">Utwórz go na aistudio.google.com/apikey w projekcie bez płatności. Z włączonymi płatnościami nie jest bezpłatny. Google może używać dźwięku tego, co oglądasz, do ulepszania swoich produktów</string>
 </resources>

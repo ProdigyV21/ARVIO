@@ -10,25 +10,22 @@ import org.junit.Test
 
 class DubEnginesTest {
     @Test
-    fun `languages the device speaks have both dubs, the free one first`() {
+    fun `languages the device speaks have its own dub as well`() {
         assertEquals(listOf("he", "en", "es", "de", "it", "ru"), LocalDub.languages)
         for (code in LocalDub.languages) {
-            assertEquals(listOf(DubEngine.LOCAL, DubEngine.GOOGLE), dubEngines(code, hasGoogle = true, isFastEnough = true))
-            assertEquals(listOf(DubEngine.LOCAL), dubEngines(code, hasGoogle = false, isFastEnough = true))
+            assertEquals(listOf(DubEngine.GOOGLE_FREE, DubEngine.LOCAL), dubEngines(code, hasLocal = true))
         }
     }
 
     @Test
     fun `other languages have google's only`() {
-        assertEquals(listOf(DubEngine.GOOGLE), dubEngines("fr", hasGoogle = true, isFastEnough = true))
-        assertEquals(emptyList<DubEngine>(), dubEngines("fr", hasGoogle = false, isFastEnough = true))
+        assertEquals(listOf(DubEngine.GOOGLE_FREE), dubEngines("fr", hasLocal = true))
     }
 
     @Test
-    fun `a slow device has google's only`() {
+    fun `without the local dub there is google's only`() {
         for (code in LocalDub.languages) {
-            assertEquals(listOf(DubEngine.GOOGLE), dubEngines(code, hasGoogle = true, isFastEnough = false))
-            assertEquals(emptyList<DubEngine>(), dubEngines(code, hasGoogle = false, isFastEnough = false))
+            assertEquals(listOf(DubEngine.GOOGLE_FREE), dubEngines(code, hasLocal = false))
         }
     }
 

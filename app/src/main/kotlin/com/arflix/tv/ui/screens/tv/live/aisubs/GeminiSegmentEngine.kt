@@ -2,10 +2,13 @@ package com.arflix.tv.ui.screens.tv.live.aisubs
 
 import com.arflix.tv.ui.screens.player.subtitles.BLOCKED_FINISH_REASONS
 import com.arflix.tv.ui.screens.player.subtitles.GEMINI_MAX_TRANSIENT_RETRIES
+import com.arflix.tv.ui.screens.player.subtitles.GEMINI_MODEL_ID
 import com.arflix.tv.ui.screens.player.subtitles.GEMINI_RETRYABLE_HTTP
 import com.arflix.tv.ui.screens.player.subtitles.GEMINI_RETRY_BASE_DELAY_MS
 import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiError
+import com.arflix.tv.ui.screens.player.subtitles.GeminiLightModels
 import com.arflix.tv.ui.screens.player.subtitles.extractJsonArray
+import com.arflix.tv.ui.screens.player.subtitles.geminiUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -64,13 +67,14 @@ internal interface LiveSubtitleEngine {
  * segment, so there is no long-lived session to expire over hours of TV.
  *
  * Follows the app's Gemini rules (see SubtitleTranslationService): JSON response mode, minimal
- * thinking, BLOCK_NONE safety settings, short retries on 500/502/503 and network errors, never on
- * 429. The key goes in a header, never in a URL or the log.
+ * thinking, BLOCK_NONE safety settings, short retries on 500/502/503 and network errors. On 429 the
+ * other light model goes on, if it can. The key goes in a header, never in a URL or the log.
  */
 internal class GeminiSegmentEngine(
     private val apiKey: () -> String,
     private val client: OkHttpClient = DEFAULT_CLIENT,
-    private val baseUrl: String = GEMINI_LIVE_URL,
+    private val models: GeminiLightModels = GeminiLightModels.shared,
+    private val urlOf: (model: String) -> String = ::geminiUrl,
 ) : LiveSubtitleEngine {
 
     override suspend fun process(
@@ -84,8 +88,10 @@ internal class GeminiSegmentEngine(
         val body = GeminiLiveProtocol.requestBody(segment, context, targetLanguageName)
         var transient = 0
         while (true) {
+            val model = models.pick(key)
+            var anotherGoesOn = false
             val request = Request.Builder()
-                .url(baseUrl)
+                .url(urlOf(model))
                 .header("x-goog-api-key", key)
                 .post(body.toRequestBody(JSON_MEDIA_TYPE))
                 .build()
@@ -95,7 +101,10 @@ internal class GeminiSegmentEngine(
                     when {
                         response.isSuccessful ->
                             return@withContext GeminiLiveProtocol.parseResponse(text, segment, rtl)
-                        response.code == 429 -> return@withContext LiveEngineResult.QuotaExceeded
+                        response.code == 429 -> {
+                            if (!models.goesOnAfterLimit(key, model, text)) return@withContext LiveEngineResult.QuotaExceeded
+                            anotherGoesOn = true
+                        }
                         GeminiLiveProtocol.isInvalidKey(response.code, text) -> return@withContext LiveEngineResult.InvalidKey
                         response.code in GEMINI_RETRYABLE_HTTP && transient < GEMINI_MAX_TRANSIENT_RETRIES -> Unit
                         else -> return@withContext LiveEngineResult.Failed("HTTP ${response.code}")
@@ -112,6 +121,7 @@ internal class GeminiSegmentEngine(
                     }
                 }
             }
+            if (anotherGoesOn) continue
             // ±30% jittered exponential backoff, as in SubtitleTranslationService.
             val jitter = 0.7 + Math.random() * 0.6
             delay((GEMINI_RETRY_BASE_DELAY_MS * (1L shl transient) * jitter).toLong())
@@ -144,13 +154,7 @@ internal class GeminiSegmentEngine(
     }
 
     companion object {
-        /**
-         * Same model as the app's subtitle translation: fast and cheap enough for continuous use,
-         * and it takes audio input.
-         */
-        const val MODEL_ID = "gemini-3.5-flash-lite"
-        const val GEMINI_LIVE_URL = "https://generativelanguage.googleapis.com/v1beta/models/$MODEL_ID:generateContent"
-        private const val GEMINI_MODEL_INFO_URL = "https://generativelanguage.googleapis.com/v1beta/models/$MODEL_ID"
+        private const val GEMINI_MODEL_INFO_URL = "https://generativelanguage.googleapis.com/v1beta/models/$GEMINI_MODEL_ID"
         private val JSON_MEDIA_TYPE = "application/json".toMediaType()
         private val DEFAULT_CLIENT: OkHttpClient by lazy {
             OkHttpClient.Builder()

@@ -299,7 +299,7 @@
     <string name="ai_scan_qr_title">Scan QR Code to Set Key</string>
     <string name="ai_scan_qr_desc">Open a browser on your phone to enter the API key</string>
     <string name="ai_groq_disclaimer">Groq free tier: ~30 requests/min_</string>
-    <string name="ai_gemini_disclaimer">Requires a billing-enabled Google account. Cost: about $0.05–0.10 per movie</string>
+    <string name="ai_gemini_disclaimer">A free Google key is enough, up to a daily limit. With a paid key: about $0.05–0.10 per movie</string>
     <string name="ai_premium_model">Included with ARVIO Premium</string>
     <string name="ai_premium_model_note">No API key needed · For ARVIO Premium accounts</string>
     <string name="ai_premium_usage">%1$s of %2$s hours used this month</string>
@@ -311,7 +311,7 @@
     <string name="ai_key_not_set">Not set</string>
     <string name="ai_model_dialog_subtitle">Select the AI provider and model for subtitle translation</string>
     <string name="ai_groq_model_note">Free tier: 30 RPM / 500K RPD</string>
-    <string name="ai_gemini_model_note">Better quality · Requires a billing-enabled Google account</string>
+    <string name="ai_gemini_model_note">Better quality · Works with a free Google key</string>
     <string name="ai_api_key_dialog_subtitle_groq">Enter your Groq API key</string>
     <string name="ai_api_key_dialog_subtitle_gemini">Enter your Gemini API key</string>
     <string name="ai_api_key_dialog_subtitle_claude" tools:ignore="MissingTranslation">Enter your Anthropic API key</string>
@@ -2440,7 +2440,7 @@
     <string name="player_dubbing_local_hint">Reads the %1$s subtitles aloud on this device, at no cost</string>
     <string name="player_dubbing_local_kept">The part that was already dubbed is kept on this device</string>
     <string name="player_dubbing_local_again">Free dubbing: dub into %1$s again</string>
-    <string name="player_dubbing_local_again_hint">Deletes the free dub kept for this video and makes a new one</string>
+    <string name="player_dubbing_local_again_hint">Deletes the dub kept for this video and makes a new one</string>
     <string name="player_dubbing_local_failed">The free dubbing could not be downloaded. Check the connection and choose it again to go on from there</string>
     <string name="player_dubbing_local_no_room">Not enough free space for the free dubbing: it needs %1$d MB, and %2$d MB are free</string>
     <string name="player_dubbing_local_no_subtitles">The free dubbing reads the subtitles aloud. Choose %1$s subtitles and start it again</string>
@@ -2448,4 +2448,14 @@
     <string name="player_dubbing_local_pace">Dubbing stopped: this device is too slow for the free dubbing</string>
     <string name="live_dubbing_pace">Dubbing stopped: it cannot keep up with this channel</string>
     <string name="live_dubbing_untouched">Dubbing stopped, because nobody has pressed a button for a long time. Choose it again to go on</string>
+    <string name="player_dubbing_free_hint">Speaks the translation with a voice for each person. Uses your own Google key</string>
+    <string name="live_dubbing_free">Google dubbing into %1$s</string>
+    <string name="live_dubbing_needs_key">An API key is missing for dubbing. Add a free Google key in Settings: Language &amp; Subtitles, AI dubbing</string>
+    <string name="ai_dubbing_section">AI dubbing</string>
+    <string name="settings_desc_ai_dubbing">Hear films, series and live channels in your language</string>
+    <string name="local_dubbing_title">Local dubbing on this device</string>
+    <string name="local_dubbing_desc">Adds a second dubbing to the audio menu: this device reads the subtitles aloud, without Google or a daily limit. Needs subtitles and a one-time download. Languages: Hebrew, English, Spanish, German, Italian and Russian</string>
+    <string name="live_dubbing_key_title">Google key for dubbing</string>
+    <string name="live_dubbing_key_desc">Use a free key, not a paid one: create it in a Google project without billing. Dubbing is then free, up to a daily limit. All languages are supported</string>
+    <string name="live_dubbing_key_help">Create it at aistudio.google.com/apikey, in a project without billing. With billing it is not free. Google may use the sound of what you watch to improve its products</string>
 </resources>

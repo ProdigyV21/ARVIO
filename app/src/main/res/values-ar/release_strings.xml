@@ -524,7 +524,7 @@
     <string name="ai_scan_qr_title">امسح رمز QR لتعيين المفتاح</string>
     <string name="ai_scan_qr_desc">افتح متصفحًا على هاتفك لإدخال مفتاح API</string>
     <string name="ai_groq_disclaimer">الفئة المجانية في Groq: ~30 طلبًا/دقيقة_</string>
-    <string name="ai_gemini_disclaimer">يتطلب حساب Google مفعّل الفوترة. التكلفة: نحو 0.05–0.10 دولار للفيلم</string>
+    <string name="ai_gemini_disclaimer">يكفي مفتاح Google مجاني، حتى حد يومي. بمفتاح مدفوع: نحو 0.05–0.10 دولار للفيلم</string>
     <string name="ai_premium_model">مضمّن مع ARVIO Premium</string>
     <string name="ai_premium_model_note">لا حاجة إلى مفتاح API · لحسابات ARVIO Premium</string>
     <string name="ai_premium_usage">تم استخدام %1$s من %2$s ساعة هذا الشهر</string>
@@ -536,7 +536,7 @@
     <string name="ai_key_not_set">غير معيّن</string>
     <string name="ai_model_dialog_subtitle">اختر مزوّد الذكاء الاصطناعي والنموذج لترجمة الترجمات</string>
     <string name="ai_groq_model_note">الفئة المجانية: 30 RPM / 500K RPD</string>
-    <string name="ai_gemini_model_note">جودة أفضل · يتطلب حساب Google مفعّل الفوترة</string>
+    <string name="ai_gemini_model_note">جودة أفضل · يعمل بمفتاح Google مجاني</string>
     <string name="ai_api_key_dialog_subtitle_groq">أدخل مفتاح Groq API</string>
     <string name="ai_api_key_dialog_subtitle_gemini">أدخل مفتاح Gemini API</string>
     <string name="ai_api_key_dialog_subtitle_claude">أدخل مفتاح Anthropic API</string>

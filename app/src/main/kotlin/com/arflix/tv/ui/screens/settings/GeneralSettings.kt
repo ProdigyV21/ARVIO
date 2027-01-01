@@ -515,6 +515,8 @@ internal fun TvGeneralSettingsRows(
                     TITLE_COLORS_ROW, LIGHT_MODE_ROW -> SettingsRecomposeScope(placement) {
                         VisualEffectTvRow(rowId, focusedIndex == localIndex, Modifier.settingsFocusSlot(localIndex))
                     }
+                    LIVE_DUB_KEY_ROW -> SettingsRecomposeScope(placement) { LiveDubKeyTvRow(focusedIndex == localIndex, Modifier.settingsFocusSlot(localIndex)) }
+                    LocalDubRow.ID -> SettingsRecomposeScope(placement) { LocalDubTvRow(focusedIndex == localIndex, Modifier.settingsFocusSlot(localIndex)) }
                     in LIVE_AI_SUBS_ROWS -> SettingsRecomposeScope(placement) { LiveAiSubsTvRow(rowId, focusedIndex == localIndex, Modifier.settingsFocusSlot(localIndex)) }
                     in DEVICE_ROWS -> SettingsRecomposeScope(placement) {
                         DeviceTvRow(rowId, focusedIndex == localIndex, onClick = { onDeviceRow(rowId) }, modifier = Modifier.settingsFocusSlot(localIndex))

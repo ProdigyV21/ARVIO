@@ -703,7 +703,7 @@ class CloudSyncRepository @Inject constructor(
         "dnsProvider", "subtitleAiEnabled", "subtitleAiAutoSelect", "subtitleAiFindBestMatch",
         "subtitlePreloadEnabled", "dolbyVisionCompatEnabled", "subtitleAiApiKey",
         "subtitleAiModel", "subtitleAiPremium", "subtitleRemoveHearingImpaired", "telegramSearchOnClickOnly",
-        "subtitleHearingSyncV2", "liveAiSubsEnabled", "liveAiSubsAutoStart", "pluginsEnabled", "liveNightAudio"
+        "subtitleHearingSyncV2", "liveAiSubsEnabled", "liveAiSubsAutoStart", "liveDubbingFreeKey", "localDubbingEnabled", "pluginsEnabled", "liveNightAudio"
     )
     // Per-profile fields excluded from the generic merge (handled by their own logic / not values).
     private val profileMergeExclude = setOf("defaultSubtitle", "subtitleSettingsUpdatedAt")
@@ -1063,6 +1063,8 @@ class CloudSyncRepository @Inject constructor(
         // Live TV AI subtitles (global, like the AI subtitle key they share).
         root.put("liveAiSubsEnabled", prefs[com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsPrefs.ENABLED] ?: false)
         root.put("liveAiSubsAutoStart", prefs[com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsPrefs.AUTO_START] ?: false)
+        root.put("liveDubbingFreeKey", com.arflix.tv.ui.screens.tv.live.dubbing.LiveDubPrefs.syncedKey(prefs))
+        root.put("localDubbingEnabled", com.arflix.tv.ui.screens.tv.live.dubbing.LiveDubPrefs.isLocalOn(prefs))
         // Only a choice that was made here, like the hearing sync below.
         com.arflix.tv.ui.screens.tv.live.LivePlayerPrefs.nightAudioChoice(context)?.let { root.put("liveNightAudio", it) }
         root.put(
@@ -2374,6 +2376,10 @@ class CloudSyncRepository @Inject constructor(
                 val live = com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsPrefs
                 if (root.has("liveAiSubsEnabled")) prefs[live.ENABLED] = root.optBoolean("liveAiSubsEnabled", false)
                 if (root.has("liveAiSubsAutoStart")) prefs[live.AUTO_START] = root.optBoolean("liveAiSubsAutoStart", false)
+                if (root.has("localDubbingEnabled")) {
+                    prefs[com.arflix.tv.ui.screens.tv.live.dubbing.LiveDubPrefs.LOCAL] = root.optBoolean("localDubbingEnabled", false)
+                }
+                com.arflix.tv.ui.screens.tv.live.dubbing.LiveDubPrefs.takeSyncedKey(prefs, root.optString("liveDubbingFreeKey", ""))
             }
         }
         if (settings.written.isNotEmpty()) {

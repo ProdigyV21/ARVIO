@@ -24,6 +24,7 @@ internal val tvGeneralSectionIds = setOf(
     "playback",
     "language",
     "ai_subtitles",
+    AI_DUBBING_SECTION,
     "appearance",
     "news",
     "music",
@@ -118,7 +119,7 @@ internal fun tvGeneralRowGroups(section: String): List<TvSettingsRowGroup> {
         )
         "language" -> listOf(
             group(null, 0),
-            group(R.string.audio, 3, SECONDARY_AUDIO_ROW),
+            group(R.string.audio, 3, SECONDARY_AUDIO_ROW, LINK_AI_DUBBING_ROW),
             group(R.string.subtitles, 1, 2, BILINGUAL_SUBTITLES_ROW, LINK_AI_SUBTITLES_ROW),
             group(R.string.subtitle_look, 4, 5, 6, 7, SUBTITLE_OUTLINE_COLOR_ROW, 42),
             group(null, LINK_SUBTITLES_MORE_ROW)
@@ -131,6 +132,7 @@ internal fun tvGeneralRowGroups(section: String): List<TvSettingsRowGroup> {
             group(null, 28, 29, 30, 31, 32, 33),
             TvSettingsRowGroup(R.string.settings_iptv_tab_live, LIVE_AI_SUBS_ROWS)
         )
+        AI_DUBBING_SECTION -> listOf(group(null, LIVE_DUB_KEY_ROW, LocalDubRow.ID.takeIf { LocalDubRow.isShown }))
         "playback" -> listOf(
             group(R.string.autoplay, 10, 11, AUTO_SOURCE_FAILOVER_ROW, 12, 43, 44, 16),
             group(

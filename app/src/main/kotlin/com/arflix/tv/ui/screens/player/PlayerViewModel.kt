@@ -527,6 +527,9 @@ class PlayerViewModel @Inject constructor(
     private var subtitlePreloadKeys: Set<String> = emptySet()
     private var nextEpisodePrefetchJob: Job? = null
     private var aiApiKey = ""
+    /** The key of Google's free dub, see [com.arflix.tv.ui.screens.tv.live.dubbing.LiveDubPrefs]. */
+    private var freeDubKey = ""
+    private var isLocalDubOn = false
     private var aiModel = SubtitleAiModel.GROQ_LLAMA_70B
     private var aiRemoveHearingImpaired = true
 
@@ -1263,6 +1266,8 @@ class PlayerViewModel @Inject constructor(
             hearingSyncEnabled = prefs[hearingSyncKey] ?: hearingSyncDefault(context)
             subtitlePreloadEnabled = prefs[subtitlePreloadKey] ?: true
             aiApiKey = prefs[aiApiKeyKey] ?: ""
+            freeDubKey = com.arflix.tv.ui.screens.tv.live.dubbing.LiveDubPrefs.freeKey(prefs)
+            isLocalDubOn = com.arflix.tv.ui.screens.tv.live.dubbing.LiveDubPrefs.isLocalOn(prefs)
             aiModel = runCatching {
                 SubtitleAiModel.valueOf(prefs[aiModelKey] ?: SubtitleAiModel.GROQ_LLAMA_70B.name)
             }.getOrDefault(SubtitleAiModel.GROQ_LLAMA_70B)
@@ -2681,20 +2686,19 @@ class PlayerViewModel @Inject constructor(
     private val canDubHere by lazy { com.arflix.tv.ui.screens.player.dubbing.local.LocalDub.isFastEnough(context) }
 
     /**
-     * What AI dubbing needs, for each dub to offer: the one this device makes if it is fast enough,
-     * and Google's for those who have their own Gemini key.
+     * What AI dubbing needs, for each dub to offer: Google's, with a key of its own (never the one of the
+     * AI subtitles) or with none yet, and the one this device makes if it is fast enough and the viewer
+     * has turned it on.
      */
     internal fun dubbingSetups(): List<com.arflix.tv.ui.screens.player.dubbing.DubbingSetup> {
-        val key = aiApiKey.trim()
-        val hasGoogle = key.isNotBlank() && aiModel == SubtitleAiModel.GEMINI_FLASH_25
         val state = _uiState.value
         return com.arflix.tv.ui.screens.player.dubbing.dubbingLanguages(
             state.preferredSubtitleLang, state.secondarySubtitleLang, java.util.Locale.getDefault(),
         ).flatMap { code ->
-            com.arflix.tv.ui.screens.player.dubbing.dubEngines(code, hasGoogle, canDubHere).map { engine ->
+            com.arflix.tv.ui.screens.player.dubbing.dubEngines(code, hasLocal = isLocalDubOn && canDubHere).map { engine ->
                 com.arflix.tv.ui.screens.player.dubbing.DubbingSetup(
                     engine = engine,
-                    apiKey = if (engine == com.arflix.tv.ui.screens.player.dubbing.DubEngine.GOOGLE) key else "",
+                    apiKey = if (engine == com.arflix.tv.ui.screens.player.dubbing.DubEngine.LOCAL) "" else freeDubKey,
                     languageCode = code,
                     languageName = languageCodeToName(code),
                     title = state.title,

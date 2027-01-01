@@ -265,7 +265,7 @@
     <string name="player_dubbing_local_hint">Altyazıları (%1$s) bu cihazda ücretsiz olarak sesli okur</string>
     <string name="player_dubbing_local_kept">Dublajı yapılmış bölüm bu cihazda saklanır</string>
     <string name="player_dubbing_local_again">Ücretsiz dublaj: yeniden seslendir (%1$s)</string>
-    <string name="player_dubbing_local_again_hint">Bu videonun saklanan ücretsiz dublajını siler ve yenisini yapar</string>
+    <string name="player_dubbing_local_again_hint">Bu videonun saklanan dublajını siler ve yenisini yapar</string>
     <string name="player_dubbing_local_failed">Ücretsiz dublaj indirilemedi. Bağlantıyı kontrol et ve kaldığı yerden sürdürmek için yeniden seç</string>
     <string name="player_dubbing_local_no_room">Ücretsiz dublaj için yeterli boş alan yok: %1$d MB gerekiyor, %2$d MB boş</string>
     <string name="player_dubbing_local_no_subtitles">Ücretsiz dublaj altyazıları sesli okur. Bu dilde (%1$s) altyazı seç ve yeniden başlat</string>
@@ -273,4 +273,14 @@
     <string name="player_dubbing_local_pace">Dublaj durduruldu: bu cihaz ücretsiz dublaj için çok yavaş</string>
     <string name="live_dubbing_pace">Dublaj durduruldu: bu kanala yetişemiyor</string>
     <string name="live_dubbing_untouched">Uzun süredir kimse bir düğmeye basmadığı için dublaj durduruldu. Devam etmek için yeniden seç</string>
+    <string name="player_dubbing_free_hint">Çeviriyi her kişi için ayrı bir sesle okur. Google anahtarını kullanır</string>
+    <string name="live_dubbing_free">Google dublajı: %1$s</string>
+    <string name="live_dubbing_needs_key">Dublaj için API anahtarı eksik. Ayarlar\'da ücretsiz bir Google anahtarı ekleyin: Dil ve altyazılar, Yapay zekâ dublajı</string>
+    <string name="ai_dubbing_section">Yapay zekâ dublajı</string>
+    <string name="settings_desc_ai_dubbing">Filmleri, dizileri ve canlı kanalları kendi dilinizde dinleyin</string>
+    <string name="local_dubbing_title">Bu cihazda yerel dublaj</string>
+    <string name="local_dubbing_desc">Oynatıcının ses menüsüne ikinci bir dublaj ekler: altyazıları bu cihaz sesli okur, Google olmadan ve günlük sınır olmadan. Altyazı ve tek seferlik bir indirme gerekir. Diller: İbranice, İngilizce, İspanyolca, Almanca, İtalyanca ve Rusça</string>
+    <string name="live_dubbing_key_title">Dublaj için Google anahtarı</string>
+    <string name="live_dubbing_key_desc">Ücretli değil, ücretsiz bir anahtar kullanmanız önerilir: faturalandırması olmayan bir Google projesinde oluşturun. Dublaj böylece günlük sınıra kadar ücretsiz olur. Tüm diller desteklenir</string>
+    <string name="live_dubbing_key_help">aistudio.google.com/apikey adresinde, faturalandırması olmayan bir projede oluşturun. Faturalandırma varsa ücretsiz değildir. Google, izlediklerinizin sesini ürünlerini geliştirmek için kullanabilir</string>
 </resources>

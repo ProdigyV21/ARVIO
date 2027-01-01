@@ -164,6 +164,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val isRtlLayoutDirection = LocalLayoutDirection.current == LayoutDirection.Rtl
+    remember { LocalDubRow.check(context) }
 
     val sections = TV_SETTINGS_MENU
     // Telegram, Usenet and the assistant are screens of their own, so this screen starts anew when they close.
@@ -1148,6 +1149,8 @@ fun SettingsScreen(
                                                 31 -> viewModel.setSubtitleRemoveHearingImpaired(!uiState.subtitleRemoveHearingImpaired)
                                                 32 -> showAiApiKeyDialog = true
                                                 33 -> viewModel.startAiKeyServer()
+                                                LIVE_DUB_KEY_ROW -> isLiveDubKeyFormOpen = true
+                                                LocalDubRow.ID -> LocalDubRow.toggle(context)
                                                 51, 52 -> onLiveAiSubsRowClick(context, tvGeneralRowsForSection(currentSection)[contentFocusIndex])
                                                 34 -> openChoice(R.string.trailer_delay)
                                                 47 -> openChoice(R.string.guide_rows)

@@ -220,6 +220,7 @@ internal fun tvSectionTitleRes(section: String): Int? = when (section) {
     PLAYBACK_MORE_SECTION, SUBTITLES_MORE_SECTION, INTERFACE_MORE_SECTION -> R.string.settings_more_options
     "language" -> R.string.language_and_subtitles
     "ai_subtitles" -> R.string.ai_subtitles_section
+    AI_DUBBING_SECTION -> R.string.ai_dubbing_section
     "playback" -> R.string.playback
     "appearance" -> R.string.interface_label
     "news" -> R.string.nav_news
@@ -241,6 +242,7 @@ internal fun tvSettingsSectionDescription(section: String): String {
     return when (section) {
         "language" -> stringResource(R.string.settings_desc_language)
         "ai_subtitles" -> stringResource(R.string.settings_desc_ai_subtitles)
+        AI_DUBBING_SECTION -> stringResource(R.string.settings_desc_ai_dubbing)
         "playback" -> stringResource(R.string.settings_desc_playback)
         "appearance" -> stringResource(R.string.settings_desc_appearance)
         "news" -> stringResource(R.string.settings_desc_news)

@@ -74,7 +74,8 @@ internal class MobileRowActions(
 /** The pages that are made of [mobileRowGroups] or, for Accounts and AI subtitles, of rows of their own. */
 internal val MOBILE_ROW_PAGES = setOf(
     MobilePages.ACCOUNTS, MobilePages.SOURCES, MobilePages.HOME, MobilePages.PLAYBACK, MobilePages.SUBTITLES, MobilePages.APPEARANCE, MobilePages.SYSTEM,
-    MobilePages.PLAYBACK_MORE, MobilePages.SUBTITLES_MORE, MobilePages.APPEARANCE_MORE, MobilePages.AI_SUBTITLES, MobilePages.NEWS, MobilePages.MUSIC,
+    MobilePages.PLAYBACK_MORE, MobilePages.SUBTITLES_MORE, MobilePages.APPEARANCE_MORE, MobilePages.AI_SUBTITLES, MobilePages.AI_DUBBING,
+    MobilePages.NEWS, MobilePages.MUSIC,
 )
 
 /** Settings whose name already says everything; a line below would only repeat it. */
@@ -142,6 +143,8 @@ private fun SettingRow(
     when (row) {
         in TV_SETTINGS_LINK_ROWS -> LinkRow(row, state, divider, icons, actions)
         BILINGUAL_SUBTITLES_ROW -> BilingualSettingsRow(showDivider = divider)
+        LIVE_DUB_KEY_ROW -> LiveDubKeyMobileRow(showDivider = divider)
+        LocalDubRow.ID -> LocalDubMobileRow(showDivider = divider)
         16 -> Opens(spec?.labelOf(resources, language, state.qualityFilterPresetLabel).orEmpty(), about, onClick = actions.openQualityFilters)
         18 -> Opens(uiModeLabel(state.deviceModeOverride), about, onClick = actions.openUiMode)
         35 -> Opens(formatUserAgentPreview(state.customUserAgent, 20), onClick = actions.openUserAgent)

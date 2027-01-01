@@ -35,6 +35,7 @@ import com.arflix.tv.ui.screens.player.dubbing.DubStatus
 import com.arflix.tv.ui.screens.player.dubbing.DubbingController
 import com.arflix.tv.ui.screens.player.dubbing.DubbingNotice
 import com.arflix.tv.ui.screens.player.dubbing.DubbingSetup
+import com.arflix.tv.ui.screens.player.dubbing.dubEngines
 import com.arflix.tv.ui.screens.player.dubbing.dubbingLanguages
 import com.arflix.tv.ui.screens.player.dubbing.googleFailure
 import com.arflix.tv.ui.screens.player.dubbing.isSpokenIn
@@ -50,28 +51,38 @@ import java.util.Locale
 /** What a dub was chosen for: a channel, or a recording of it. It goes no further than that. */
 internal data class LiveDubTarget(val channelId: String?, val recordingFromMs: Long?)
 
-/** The dubs to offer for a channel: Google's, into each of the subtitle languages; none without the viewer's own key. */
-internal fun liveDubbingSetups(apiKey: String, preferred: String, secondary: String, device: Locale): List<DubbingSetup> {
-    if (apiKey.isBlank()) return emptyList()
+/**
+ * The dubs to offer for a channel: Google's, into each of the subtitle languages, with [key]. Whoever
+ * has none yet is offered them as well, and told how to get one.
+ */
+internal fun liveDubbingSetups(
+    key: String,
+    preferred: String,
+    secondary: String,
+    device: Locale,
+): List<DubbingSetup> {
     fun language(preference: String) = preference.trim().takeUnless { it.lowercase(Locale.ROOT) in DISABLED_PREFERENCES }.orEmpty()
-    return dubbingLanguages(language(preferred), language(secondary), device).map { code ->
-        DubbingSetup(
-            engine = DubEngine.GOOGLE,
-            apiKey = apiKey,
-            languageCode = code,
-            languageName = Locale.forLanguageTag(code).getDisplayName(Locale.ENGLISH),
-            title = "",
-            overview = "",
-        )
+    return dubbingLanguages(language(preferred), language(secondary), device).flatMap { code ->
+        dubEngines(code, hasLocal = false).map { engine ->
+            DubbingSetup(
+                engine = engine,
+                apiKey = key,
+                languageCode = code,
+                languageName = Locale.forLanguageTag(code).getDisplayName(Locale.ENGLISH),
+                title = "",
+                overview = "",
+            )
+        }
     }
 }
 
 /**
- * AI dubbing of the live channel that plays, by Google with the viewer's own key.
+ * AI dubbing of the live channel that plays, by Google with the viewer's own key. It is offered to
+ * everybody: whoever has no key yet is told what is missing.
  *
- * The free dub is not offered here, because it reads out subtitles and channels hardly have any. A
- * dub starts only for who picks it in the audio menu, as it costs money, and ends with the channel,
- * when the app is left, and when nobody has touched the remote for [LONGEST_UNTOUCHED_MS].
+ * The dub this device makes is not offered here, because it reads out subtitles and channels hardly
+ * have any. A dub starts only for who picks it in the audio menu, as it may cost money, and ends with
+ * the channel, when the app is left, and when nobody has touched the remote for [LONGEST_UNTOUCHED_MS].
  *
  * Apart from the Live TV screen, whose own function is as large as Android's compiler can take.
  * Everything here belongs to the main thread, except for what the player asks.
@@ -125,7 +136,8 @@ internal class LiveDubbing(context: Context) {
     fun options(tracks: List<LiveTrackOption>, playing: Tracks): List<LiveTrackOption> {
         val language = playing.selectedAudioFormat()?.language?.let(::normalizeLanguageCode)
         val dubs = setups.filter { it.key == spoken || !isSpokenIn(language, it.languageCode) }.map {
-            val label = stringResource(R.string.player_dubbing_google, localizeLanguageLabel(it.languageName))
+            val text = if (it.engine == DubEngine.GOOGLE) R.string.player_dubbing_google else R.string.live_dubbing_free
+            val label = stringResource(text, localizeLanguageLabel(it.languageName))
             LiveTrackOption(ROW + it.key, label, selected = it.key == spoken)
         }
         return (if (spoken == null) tracks else tracks.map { it.copy(selected = false) }) + dubs
@@ -139,11 +151,12 @@ internal class LiveDubbing(context: Context) {
         val setup = setups.find { ROW + it.key == option }
         val wasOn = spoken
         val replaced = stop()
-        if (setup == null || setup.key == wasOn) {
+        val needsKey = setup?.needsKey == true
+        ending = if (needsKey) DubMessage(R.string.live_dubbing_needs_key) else null
+        if (setup == null || setup.key == wasOn || needsKey) {
             if (replaced) restart()
             return setup != null
         }
-        ending = null
         spoken = setup.key
         dubbed = target
         replacedPassthrough = replaced || renderers.isPassingThrough

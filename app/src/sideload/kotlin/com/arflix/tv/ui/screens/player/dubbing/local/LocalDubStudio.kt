@@ -11,6 +11,7 @@ import com.arflix.tv.ui.screens.player.dubbing.DubStudio
 import com.arflix.tv.ui.screens.player.dubbing.DubTerms
 import com.arflix.tv.ui.screens.player.dubbing.DubTimeline
 import com.arflix.tv.ui.screens.player.dubbing.DubVoice
+import com.arflix.tv.ui.screens.player.dubbing.SubtitleScript
 import com.arflix.tv.ui.screens.player.subtitles.bilingual.TimedText
 import java.io.Closeable
 import java.io.File
@@ -69,7 +70,9 @@ internal class LocalDubStudio(
                 val lines = script.linesOf(scene, waitForCues(scene, request) ?: return@run)
                 val ear = ear ?: newEar().also { ear = it }
                 val said = lines.map { line -> line to ear.whoSays(line, scene) }
-                val spoken = joined(said).let { if (languageCode == LocalDubModel.HEBREW) HebrewListener.found(it, scene.before) else it }
+                val spoken = SubtitleScript.joined(said.map { (line, person) ->
+                    line to DubLine(line.startUs, line.endUs, person.name, person.voice, "", line.text)
+                }).let { if (languageCode == LocalDubModel.HEBREW) HebrewListener.found(it, scene.before) else it }
                 for (line in spoken) if (!request.over) writer.onLine(line)
                 if (!request.over) writer.onWritten()
             } catch (_: NoSubtitles) {
@@ -186,10 +189,6 @@ internal class LocalDubStudio(
         /** Translations are asked for a while before they are shown. */
         private const val TRANSLATION_MS = 45_000L
 
-        private const val JOIN_US = 300_000L
-        private const val LONGEST_JOINED_US = 8_000_000L
-        private const val MOST_LETTERS = 140
-
         /** Names of voice files; "+15" has one speak 15% higher. There are no children among the voices. */
         internal val ACTORS = mapOf(
             DubVoice.MAN to listOf("daniel", "jonathan", "ethan", "michael", "david", "ariel", "adam"),
@@ -204,23 +203,6 @@ internal class LocalDubStudio(
                 Process.setThreadPriority(Process.THREAD_PRIORITY_LESS_FAVORABLE)
                 work.run()
             }, name).apply { isDaemon = true }
-        }
-
-        /** A sentence that goes on from one subtitle to the next is spoken as one. */
-        internal fun joined(said: List<Pair<ScriptLine, Person>>): List<DubLine> {
-            val lines = ArrayList<DubLine>()
-            for ((line, person) in said) {
-                val before = lines.lastOrNull()
-                val goesOn = before != null && before.speaker == person.name && !line.isNewTurn &&
-                    !SubtitleScript.endsSentence(before.text) && line.startUs - before.endUs <= JOIN_US &&
-                    line.endUs - before.startUs <= LONGEST_JOINED_US && before.text.length + line.text.length < MOST_LETTERS
-                if (goesOn && before != null) {
-                    lines[lines.lastIndex] = before.copy(endUs = line.endUs, text = "${before.text} ${line.text}")
-                } else {
-                    lines += DubLine(line.startUs, line.endUs, person.name, person.voice, "", line.text)
-                }
-            }
-            return lines
         }
     }
 }

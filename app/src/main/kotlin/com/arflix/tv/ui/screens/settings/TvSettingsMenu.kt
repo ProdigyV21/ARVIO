@@ -41,6 +41,7 @@ internal const val HOME_SECTION = "home"
 internal const val SYSTEM_SECTION = "system"
 internal const val UPDATES_SECTION = "updates"
 internal const val PRIVACY_SECTION = "privacy"
+internal const val AI_DUBBING_SECTION = "ai_dubbing"
 // "More options" of an entry: what few people need, so the page itself stays short.
 internal const val PLAYBACK_MORE_SECTION = "playback_more"
 internal const val SUBTITLES_MORE_SECTION = "subtitles_more"
@@ -68,7 +69,8 @@ internal const val LINK_PRIVACY_ROW = 215
 internal const val LINK_PLAYBACK_MORE_ROW = 216
 internal const val LINK_SUBTITLES_MORE_ROW = 217
 internal const val LINK_INTERFACE_MORE_ROW = 218
-internal val TV_SETTINGS_LINK_ROWS = LINK_IPTV_ROW..LINK_INTERFACE_MORE_ROW
+internal const val LINK_AI_DUBBING_ROW = 219
+internal val TV_SETTINGS_LINK_ROWS = LINK_IPTV_ROW..LINK_AI_DUBBING_ROW
 
 /** The settings page a link opens; null for Telegram and Usenet, which are screens of their own. */
 internal fun tvSettingsLinkTarget(rowId: Int): String? = when (rowId) {
@@ -81,6 +83,7 @@ internal fun tvSettingsLinkTarget(rowId: Int): String? = when (rowId) {
     LINK_CATALOGS_ROW -> "catalogs"
     LINK_ASSISTANT_ROW -> "assistant"
     LINK_AI_SUBTITLES_ROW -> "ai_subtitles"
+    LINK_AI_DUBBING_ROW -> AI_DUBBING_SECTION
     LINK_NEWS_ROW -> "news"
     LINK_DEVICE_ROW -> DEVICE_SECTION
     LINK_UPDATES_ROW -> UPDATES_SECTION

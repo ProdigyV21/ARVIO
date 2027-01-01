@@ -20,6 +20,7 @@ internal object MobilePages {
     const val SUBTITLES_MORE = "Subtitle options"
     const val APPEARANCE_MORE = "Interface options"
     const val AI_SUBTITLES = "AI Subtitles"
+    const val AI_DUBBING = "AI Dubbing"
     const val SOURCE_ORDER = "Stream Integrations"
     const val NEWS = "News"
     const val MUSIC = "Music"
@@ -44,7 +45,7 @@ internal object MobilePages {
         MUSIC to SOURCES, SOURCE_ORDER to SOURCES, CHANNEL_GROUPS to LIVE_TV,
         CATALOGS to HOME,
         PLAYBACK_MORE to PLAYBACK,
-        AI_SUBTITLES to SUBTITLES, SUBTITLES_MORE to SUBTITLES,
+        AI_SUBTITLES to SUBTITLES, AI_DUBBING to SUBTITLES, SUBTITLES_MORE to SUBTITLES,
         NEWS to APPEARANCE, APPEARANCE_MORE to APPEARANCE,
         DEVICE to SYSTEM, PRIVACY to SYSTEM,
     )
@@ -75,6 +76,7 @@ internal object MobilePages {
         SUBTITLES_MORE to SUBTITLES_MORE_SECTION,
         APPEARANCE_MORE to INTERFACE_MORE_SECTION,
         AI_SUBTITLES to "ai_subtitles",
+        AI_DUBBING to AI_DUBBING_SECTION,
         SOURCE_ORDER to "stream_integrations",
         NEWS to "news",
         MUSIC to "music",

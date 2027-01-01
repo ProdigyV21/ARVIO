@@ -31,6 +31,20 @@ class DubbingMenuTest {
     }
 
     @Test
+    fun `Google's dub is offered to everybody, into any language`() {
+        assertEquals(listOf(DubEngine.GOOGLE_FREE), dubEngines("he", hasLocal = false))
+        assertEquals(listOf(DubEngine.GOOGLE_FREE), dubEngines("fr", hasLocal = true))
+    }
+
+    @Test
+    fun `the Google dub asks for its key`() {
+        fun setup(engine: DubEngine, key: String) = DubbingSetup(engine, key, "he", "Hebrew", "", "")
+        assertTrue(setup(DubEngine.GOOGLE_FREE, "").needsKey)
+        assertFalse(setup(DubEngine.GOOGLE_FREE, "free").needsKey)
+        assertFalse(setup(DubEngine.LOCAL, "").needsKey)
+    }
+
+    @Test
     fun `OK does what the row says, and nothing beside the rows`() {
         val chosen = ArrayList<String>()
         fun row(name: String, isOn: Boolean = false) = DubbingMenu.Row(name, "", isOn, isAction = false) { chosen += name }
