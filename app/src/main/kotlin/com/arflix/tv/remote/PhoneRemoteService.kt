@@ -130,7 +130,9 @@ internal class TvPlayer(private val send: (JSONObject) -> Unit) : SimpleBasePlay
         val speed = p.optDouble("speed", 1.0)
         val played = if (p.optBoolean("playing")) ((remoteNow() - positionAt) * speed).toLong() else 0L
         val commands = VOLUME.buildUpon()
-            .addAll(Player.COMMAND_PLAY_PAUSE, Player.COMMAND_GET_CURRENT_MEDIA_ITEM, Player.COMMAND_GET_TIMELINE, Player.COMMAND_GET_METADATA, Player.COMMAND_STOP)
+            .addAll(Player.COMMAND_GET_CURRENT_MEDIA_ITEM, Player.COMMAND_GET_TIMELINE, Player.COMMAND_GET_METADATA)
+            // Only what the player shows has a type. A channel of Live TV plays on.
+            .addIf(Player.COMMAND_PLAY_PAUSE, p.has("type")).addIf(Player.COMMAND_STOP, p.has("type"))
             .addIf(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, !isLive)
             // The notification uses the first of each pair, the keys of a headset the second.
             .addIf(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM, p.optBoolean("next")).addIf(Player.COMMAND_SEEK_TO_NEXT, p.optBoolean("next"))
