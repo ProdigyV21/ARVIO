@@ -6,7 +6,7 @@ It needs Home Assistant 2026.10 or newer, and an ARVIO version for Android TV, G
 
 ## Install
 
-**With [HACS](https://hacs.xyz):** open HACS, choose **Custom repositories** in the menu, add `https://github.com/ProdigyV21/ARVIO` as an **Integration** and download ARVIO. HACS lists the releases of the ARVIO app. Releases up to 2.7 do not contain the integration: until a newer one is out, choose `main` as the version.
+**With [HACS](https://hacs.xyz):** open HACS, choose **Custom repositories** in the menu, add `https://github.com/ProdigyV21/ARVIO` as an **Integration** and download ARVIO. This works from the first ARVIO release after 2.7: HACS looks at the newest release, and 2.7 does not contain the integration. Until then, copy it by hand.
 
 **By hand:** copy the folder [`custom_components/arvio`](../custom_components/arvio) to `custom_components/arvio` in your Home Assistant configuration folder.
 

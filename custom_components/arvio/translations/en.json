@@ -35,11 +35,8 @@
     },
     "abort": {
       "already_configured": "This device is already set up.",
-      "already_in_progress": "This device is already being set up.",
       "another_tv": "This is the code of another device.",
-      "not_arvio": "This is not ARVIO.",
-      "reauth_successful": "Paired again.",
-      "reconfigure_successful": "The address was changed."
+      "not_arvio": "This is not ARVIO."
     }
   },
   "entity": {
