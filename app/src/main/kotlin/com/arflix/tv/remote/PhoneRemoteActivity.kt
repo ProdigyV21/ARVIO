@@ -117,7 +117,7 @@ class PhoneRemoteActivity : ComponentActivity() {
         }
         val page = page.takeIf { current?.token?.isNotEmpty() == true }
         if (key == null || page == null) return super.dispatchKeyEvent(event)
-        if (event.action == KeyEvent.ACTION_DOWN) page.evaluateJavascript("remoteKey('$key')", null)
+        if (event.action == KeyEvent.ACTION_DOWN) page.evaluateJavascript("remoteKey('$key',${event.repeatCount > 0})", null)
         return true
     }
 

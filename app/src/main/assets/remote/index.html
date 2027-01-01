@@ -247,6 +247,8 @@ all('[data-l]').forEach(e=>{labelled(e,T[e.dataset.l]);if(e.matches('.field'))e.
 
 let toastTimer;function toast(text){$('toast').textContent=text;$('toast').className='on';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').className='',2400)}
 let online=null;function status(on){if(on===online)return;const before=online;online=on;$('dot').className=on?'on':'';if(!on)toast(T.connecting);else if(before===false){toast(T.connected);if(!home)loadHome()}}
+// Safari has this only since iOS 16, and an iPhone 7 stops at 15.
+AbortSignal.timeout||=ms=>{const stop=new AbortController;setTimeout(()=>stop.abort(),ms);return stop.signal};
 const call=(path,options={})=>web?web.call(path,options):fetch(path,{...options,headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(options.wait||15000)});
 
 // ---- Pairing
@@ -265,7 +267,9 @@ let queue=Promise.resolve();
 function send(command){const at=Date.now();
  return queue=queue.then(async()=>{if(!token||Date.now()-at>3000)return false;
   try{const r=await call('/command',{method:'POST',body:JSON.stringify(command),wait:4000});if(r.status===401){unpaired();return false}status(true);return r.ok}catch{status(false);return false}})}
-const key=k=>{tap(k==='ok'?16:8);const b=document.querySelector('#pad [data-k="'+k+'"]');if(b){b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit')}send(k==='home'?{t:'home'}:{t:'key',k})};
+// A repeat waits until the one before it has arrived: on a slow network they would pile up and go on after the button is let go.
+let repeating=false;
+const key=(k,again)=>{if(again&&repeating)return;tap(k==='ok'?16:8);const b=document.querySelector('#pad [data-k="'+k+'"]');if(b){b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit')}const sent=send(k==='home'?{t:'home'}:{t:'key',k});if(again){repeating=true;sent.then(()=>repeating=false)}};
 window.remoteKey=key;
 // A browser has its own way to close a page. In the app and on the web the TV's name leads to the other TVs.
 if(host.close){$('close').hidden=false;$('close').onclick=()=>host.close()}
@@ -275,7 +279,7 @@ if(host.guests){labelled($('guests'),T.guests).hidden=false;$('guests').onclick=
 window.remoteBack=()=>{if(sheet.open)closeSheet();else if($('type').classList.contains('on'))typing(false);else if(token&&tab!=='remote')open_('remote');else return false;return true};
 // Held buttons repeat, except those where a repeat would do something else.
 const REPEATS=['up','down','left','right','volumeup','volumedown','rewind','forward'];
-function hold(k,begun=()=>{}){let timer;if(REPEATS.includes(k)){const again=()=>{begun();key(k);timer=setTimeout(again,130)};timer=setTimeout(again,400)}return()=>clearTimeout(timer)}
+function hold(k,begun=()=>{}){let timer;if(REPEATS.includes(k)){const again=()=>{begun();key(k,true);timer=setTimeout(again,130)};timer=setTimeout(again,400)}return()=>clearTimeout(timer)}
 function press(b){let stop=()=>{},byPointer=false;const k=b.dataset.k;
  b.onpointerdown=e=>{if(e.button)return;byPointer=true;key(k);stop();stop=hold(k)};
  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>stop();b.oncontextmenu=e=>e.preventDefault();
@@ -297,7 +301,7 @@ all('[data-k]').forEach(b=>{if(!b.closest('#pad'))press(b)});
  pad.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail===0)key(b.dataset.k)})}
 // Keyboard of a laptop.
 const KEYS={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'ok',Escape:'back',Backspace:'back',' ':'playpause'};
-document.addEventListener('keydown',e=>{const its=e.key==='Enter'||e.key===' '?'input,button,[role=button]':'input';if(!token||tab!=='remote'||$('sheet').open||e.target.closest(its)||e.ctrlKey||e.metaKey||e.altKey||!KEYS[e.key])return;e.preventDefault();if(!e.repeat||REPEATS.includes(KEYS[e.key]))key(KEYS[e.key])});
+document.addEventListener('keydown',e=>{const its=e.key==='Enter'||e.key===' '?'input,button,[role=button]':'input';if(!token||tab!=='remote'||$('sheet').open||e.target.closest(its)||e.ctrlKey||e.metaKey||e.altKey||!KEYS[e.key])return;e.preventDefault();if(!e.repeat||REPEATS.includes(KEYS[e.key]))key(KEYS[e.key],e.repeat)});
 // After a click with the mouse the keys are the TV's again. Before the click is handled, so that a closing sheet does not focus it once more.
 document.addEventListener('click',e=>{const on=document.activeElement;if(e.detail&&on.matches('button,[role=button],#seek'))on.blur()},true);
 
@@ -468,7 +472,8 @@ let run=0;
 async function listen(){const mine=++run;let v='',wait=500;while(mine===run){
  try{const r=await call('/state?v='+encodeURIComponent(v),{wait:30000});if(mine!==run)return;
   if(r.status===401)return unpaired();const s=await r.json();v=s.v;wait=500;$('device').textContent=s.device;status(true);if(starting&&started(s.playback))starting=null;show(starting||s.playback);heard(!!s.typing)}
- catch{if(mine!==run)return;status(false);await new Promise(r=>setTimeout(r,wait));wait=Math.min(wait*2,8000)}}}
+ // Forget what it knew: the TV then answers at once, instead of with the next change.
+ catch{if(mine!==run)return;v='';status(false);await new Promise(r=>setTimeout(r,wait));wait=Math.min(wait*2,8000)}}}
 // A phone that wakes up asks again at once, instead of waiting for a dead request.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token){listen();loadHome()}});
 function start(){$('foot').hidden=$('padtoggle').hidden=$('dot').hidden=false;open_('remote');listen();loadHome();
