@@ -6,6 +6,17 @@ AI = "com/arflix/tv/ui/screens/player/engine/exoplayer/AiSubtitleRenderersFactor
 P = "com/arflix/tv/"
 
 PATCHES = [
+    (P + "ui/screens/player/dubbing/local/Pronouncer.kt", """    init {
+        System.loadLibrary("polyg2p")
+    }
+""", """    private val open = java.util.concurrent.ConcurrentHashMap<Long, arvio.compat.host.WordsHandle>()
+    private val last = java.util.concurrent.atomic.AtomicLong()
+"""),
+    (P + "ui/screens/player/dubbing/local/Pronouncer.kt", "    external fun open(directory: String): Long\n",
+     "    fun open(directory: String): Long = arvio.compat.host.Hosts.words?.open(directory)?.let { w -> last.incrementAndGet().also { open[it] = w } } ?: 0L\n"),
+    (P + "ui/screens/player/dubbing/local/Pronouncer.kt", "    external fun pronounce(handle: Long, text: String, language: String): String?\n",
+     "    fun pronounce(handle: Long, text: String, language: String): String? = open[handle]?.say(text, language)\n"),
+    (P + "ui/screens/player/dubbing/local/Pronouncer.kt", "    external fun close(handle: Long)\n", "    fun close(handle: Long) { open.remove(handle)?.close() }\n"),
     # An update is an IPA here; the release on GitHub holds both.
     (P + "updater/AbiSelector.kt", 'it.name.endsWith(".apk", ignoreCase = true)', 'it.name.endsWith(".ipa", ignoreCase = true)'),
     # The screen with a crash report is a screen of its own process on Android.

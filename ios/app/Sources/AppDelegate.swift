@@ -9,7 +9,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-        Shell.shared.start(host: Self.root, player: MpvPlayers(), telegram: Telegram(), onnx: Onnx(), speech: Speech(), frames: Frames(), sound: SoundTaps(), pip: Pip.shared)
+        Shell.shared.start(host: Self.root, player: MpvPlayers(), telegram: Telegram(), onnx: Onnx(), speech: Speech(), frames: Frames(), sound: SoundTaps(), words: Words(), pip: Pip.shared)
         return true
     }
 

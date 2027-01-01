@@ -16,6 +16,7 @@ if [ ! -d app/Libs/sherpa-onnx.xcframework ]; then
   ditto "$(find build/sherpa -name onnxruntime.xcframework | head -1)" app/Libs/onnxruntime.xcframework
 fi
 find app/Libs -name "*.h" | head -20
+[ -f "app/Libs/polyg2p/$SDK/libpolyg2p_ios.a" ] || bash ci/words.sh
 command -v xcodegen > /dev/null || brew install -q xcodegen
 export ARVIO_VERSION=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' ../app/build.gradle.kts | head -1)
 export ARVIO_BUILD=$(sed -nE 's/^ *versionCode = ([0-9]+).*/\1/p' ../app/build.gradle.kts | head -1)

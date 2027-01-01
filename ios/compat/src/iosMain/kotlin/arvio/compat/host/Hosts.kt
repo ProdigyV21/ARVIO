@@ -8,7 +8,7 @@ import platform.Foundation.dataWithBytes
 import platform.posix.memcpy
 
 /** Ready-made engines that the app shell brings along (they are C libraries, reached from Swift). Null: that part is off. */
-object Hosts { var telegram: TelegramHost? = null; var onnx: OnnxHost? = null; var speech: SpeechHost? = null; var frames: FrameHost? = null; var sound: SoundTapHost? = null }
+object Hosts { var telegram: TelegramHost? = null; var onnx: OnnxHost? = null; var speech: SpeechHost? = null; var frames: FrameHost? = null; var sound: SoundTapHost? = null; var words: WordsHost? = null }
 
 interface TelegramHost { fun create(): Int; fun send(client: Int, request: String); fun receive(seconds: Double): String?; fun execute(request: String): String? }
 
@@ -23,6 +23,10 @@ interface SpeechHost { fun text(encoder: String, decoder: String, joiner: String
 interface TextHandle { fun hear(samples: NSData, rate: Int): HeardText; fun close() }
 interface VoiceHandle { fun print(samples: NSData, rate: Int): NSData?; fun close() }
 interface SoundHandle { fun hear(samples: NSData, rate: Int, count: Int): List<HeardSound>; fun close() }
+
+/** Writes words in phonetic letters (polyg2p). [directory]: where the word lists are. */
+interface WordsHost { fun open(directory: String): WordsHandle? }
+interface WordsHandle { fun say(text: String, language: String): String?; fun close() }
 
 /** One picture of a film: red, green, blue and alpha of every dot, one byte each. */
 class FilmPicture(val rgba: NSData, val width: Int, val height: Int, val positionMs: Long)

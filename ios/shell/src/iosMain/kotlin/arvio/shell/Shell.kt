@@ -82,10 +82,10 @@ object Shell {
     internal fun later(f: () -> Unit) { android.os.Handler(android.os.Looper.getMainLooper()).post(f) }
 
     /** Once, when the app starts. The engines are C libraries that Swift brings along; without one its part of the app is off. */
-    fun start(host: ShellHost, player: arvio.compat.player.MpvHost?, telegram: arvio.compat.host.TelegramHost?, onnx: arvio.compat.host.OnnxHost?, speech: arvio.compat.host.SpeechHost?, frames: arvio.compat.host.FrameHost?, sound: arvio.compat.host.SoundTapHost?, pip: arvio.compat.player.PipHost?) {
+    fun start(host: ShellHost, player: arvio.compat.player.MpvHost?, telegram: arvio.compat.host.TelegramHost?, onnx: arvio.compat.host.OnnxHost?, speech: arvio.compat.host.SpeechHost?, frames: arvio.compat.host.FrameHost?, sound: arvio.compat.host.SoundTapHost?, words: arvio.compat.host.WordsHost?, pip: arvio.compat.player.PipHost?) {
         this.host = host
         Players.host = player
-        Hosts.telegram = telegram; Hosts.onnx = onnx; Hosts.speech = speech; Hosts.frames = frames; Hosts.sound = sound
+        Hosts.telegram = telegram; Hosts.onnx = onnx; Hosts.speech = speech; Hosts.frames = frames; Hosts.sound = sound; Hosts.words = words
         small = pip
         Players.pip = pip
         android.app.Pip.enter = { Players.showing()?.let { pip?.start(it) } == true }

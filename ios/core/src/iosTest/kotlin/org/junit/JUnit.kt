@@ -45,6 +45,7 @@ object Assert {
     fun assertArrayEquals(e: ByteArray?, a: ByteArray?) { if (!e.contentEquals(a)) fail("expected <${e?.toList()}> but was <${a?.toList()}>") }
     fun assertArrayEquals(m: String?, e: ByteArray?, a: ByteArray?) { if (!e.contentEquals(a)) fail("${m ?: ""} bytes differ") }
     fun assertArrayEquals(e: IntArray?, a: IntArray?) { if (!e.contentEquals(a)) fail("expected <${e?.toList()}> but was <${a?.toList()}>") }
+    fun assertArrayEquals(e: BooleanArray?, a: BooleanArray?) { if (!e.contentEquals(a)) fail("expected <${e?.toList()}> but was <${a?.toList()}>") }
     fun assertArrayEquals(e: ShortArray?, a: ShortArray?) { if (!e.contentEquals(a)) fail("expected <${e?.toList()}> but was <${a?.toList()}>") }
     fun assertArrayEquals(e: LongArray?, a: LongArray?) { if (!e.contentEquals(a)) fail("expected <${e?.toList()}> but was <${a?.toList()}>") }
     fun assertArrayEquals(e: Array<*>?, a: Array<*>?) { if (!(e contentDeepEquals a)) fail("expected <${e?.toList()}> but was <${a?.toList()}>") }

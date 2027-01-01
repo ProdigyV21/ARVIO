@@ -59,7 +59,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         FRAMEWORK_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/../shell/build/arvio/$(PLATFORM_NAME)"]
         SWIFT_OBJC_BRIDGING_HEADER: Sources/ARVIO-Bridging.h
-        OTHER_LDFLAGS: ["$(inherited)", "-framework", "ArvioApp", "-ObjC"]
+        OTHER_LDFLAGS: ["$(inherited)", "-framework", "ArvioApp", "-ObjC", "-lpolyg2p_ios"]
+        LIBRARY_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/Libs/polyg2p/$(PLATFORM_NAME)"]
   ARVIOUITests:
     type: bundle.ui-testing
     platform: iOS

@@ -47,6 +47,8 @@ def transform(rel, s):
         s = replace_code(s, r"(?<![\w.])LinkedHashMap\b", "JLinkedHashMap")
         s = s.replace("import java.util.JLinkedHashMap", "import java.util.LinkedHashMap").replace("java.util.LinkedHashMap", "kotlin.JLinkedHashMap")
         s = re.sub(r"^import kotlin\.JLinkedHashMap\n", "", s, flags=re.M)
+    # Parts in C++ that iOS doesn't have (Discord).
+    s = re.sub(r"\bexternal (fun \w+\([^()]*\))[ \t]*\n", '\\1 { throw UnsatisfiedLinkError("not on iOS") }\n', s)
     if "@Synchronized" in s:
         s = synchronized_functions(s)
     s = replace_arrays(s)
