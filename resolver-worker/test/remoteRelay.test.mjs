@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deviceName, MAX_COMMAND_CHARS, parseCommand, parseRemoteToken, parseState } from "../src/remoteRelayMessages.ts";
+import { deviceName, MAX_ANSWER_CHARS, MAX_COMMAND_CHARS, MAX_MESSAGE_CHARS, parseCommand, parseRemoteToken, parseReport } from "../src/remoteRelayMessages.ts";
 
 const account = "0123456789abcdef0123456789abcdef";
 const signature = "s".repeat(86);
@@ -24,18 +24,26 @@ test("an expired or malformed ticket is refused", () => {
   }
 });
 
-test("a command names one TV and is passed on without the envelope", () => {
-  assert.deepEqual(parseCommand('{"to":"tv-living-1","command":{"t":"key","k":"ok"},"extra":1}'), { to: "tv-living-1", command: '{"t":"key","k":"ok"}' });
+test("a command names one TV, which is told whom to answer", () => {
+  assert.deepEqual(parseCommand('{"to":"tv-living-1","command":{"t":"key","k":"ok","from":"somebody-else"},"extra":1}', "me"), { to: "tv-living-1", command: '{"t":"key","k":"ok","from":"me"}' });
   for (const text of ["", "[]", "null", '{"command":{"t":"key"}}', '{"to":"tv-living-1","command":"ok"}', '{"to":"tv-living-1","command":[]}',
     '{"to":"*","command":{}}', '{"to":"tv-living-1","command":{"t":"key","type":"remotes","count":0}}', JSON.stringify({ to: "tv-living-1", command: { v: "x".repeat(MAX_COMMAND_CHARS) } })]) {
-    assert.equal(parseCommand(text), null, text.slice(0, 60));
+    assert.equal(parseCommand(text, "me"), null, text.slice(0, 60));
   }
 });
 
-test("a TV reports a state and nothing else", () => {
-  assert.deepEqual(parseState('{"type":"state","playback":{"title":"Dune"}}'), { playback: { title: "Dune" } });
-  assert.deepEqual(parseState('{"type":"state","playback":null}'), { playback: null });
-  for (const text of ['{"type":"state"}', '{"type":"state","playback":"x"}', '{"type":"gone","playback":null}', "ping"]) assert.equal(parseState(text), null);
+test("a TV reports a state or answers a remote, and nothing else", () => {
+  assert.deepEqual(parseReport('{"type":"state","typing":true,"playback":{"title":"Dune"}}'), { type: "state", typing: true, playback: { title: "Dune" } });
+  assert.deepEqual(parseReport('{"type":"state","playback":null}'), { type: "state", typing: false, playback: null });
+  assert.deepEqual(parseReport('{"type":"answer","to":"me","r":3,"status":200,"body":{"items":[]},"extra":1}'), { type: "answer", to: "me", r: 3, status: 200, body: { items: [] } });
+  for (const text of ['{"type":"state"}', '{"type":"state","playback":"x"}', '{"type":"gone","playback":null}', '{"type":"answer","r":3}', "ping"]) assert.equal(parseReport(text), null);
+});
+
+test("only an answer may be long: a state goes to every remote", () => {
+  const long = "x".repeat(MAX_MESSAGE_CHARS);
+  assert.equal(parseReport(JSON.stringify({ type: "state", playback: { long } })), null);
+  assert.ok(parseReport(JSON.stringify({ type: "answer", to: "me", body: { long } })));
+  assert.equal(parseReport(JSON.stringify({ type: "answer", to: "me", body: { long: "x".repeat(MAX_ANSWER_CHARS) } })), null);
 });
 
 test("a TV's name is one short line", () => {

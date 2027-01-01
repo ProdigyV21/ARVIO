@@ -86,14 +86,14 @@ class RemoteControl @Inject constructor(
     suspend fun run(activity: Activity) = coroutineScope {
         launch { hub.commands.collect { perform(activity, it) } }
         launch { hub.state.map { it.sleepAtMs }.distinctUntilChanged().collectLatest { it?.let { at -> sleepAt(at, activity) } } }
-        launch { cloudEnabled.collectLatest { on -> if (on) cloud.run(deviceId, deviceName()) } }
+        launch { cloudEnabled.collectLatest { on -> if (on) cloud.run(deviceId, deviceName(), desk(atHome = false)) } }
         homeEnabled.collectLatest { on -> if (on) serve(activity) }
     }
 
     private suspend fun serve(activity: Activity): Unit = withContext(Dispatchers.IO) {
         val name = deviceName()
         val server = RemoteServer.start { port ->
-            RemoteServer(port, hub, { _token.value }, pairing::tokenFor, browser::browse, { withContext(Dispatchers.Main) { RemoteInput.canType() } }, deviceId, name, { remotePage(activity) }, { activity.resources.openRawResource(R.font.inter_variablefont_opsz_wght) })
+            RemoteServer(port, hub, { _token.value }, pairing::tokenFor, desk(atHome = true), deviceId, name, { remotePage(activity) }, { activity.resources.openRawResource(R.font.inter_variablefont_opsz_wght) })
         } ?: return@withContext
         val announcement = announce(name, server.listeningPort)
         try {
@@ -105,6 +105,9 @@ class RemoteControl @Inject constructor(
             announcement?.let { runCatching { nsd()?.unregisterService(it) } }
         }
     }
+
+    private fun desk(atHome: Boolean) =
+        RemoteDesk(hub, { what, parameter -> browser.browse(what, atHome, parameter) }, { withContext(Dispatchers.Main) { RemoteInput.canType() } })
 
     /** Lets the ARVIO app on a phone find this device by itself. The QR code works without it. */
     private fun announce(name: String, port: Int): NsdManager.RegistrationListener? {

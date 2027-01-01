@@ -1,14 +1,15 @@
 import { DurableObject } from "cloudflare:workers";
 import {
-  deviceId, deviceName, goneMessage, MAX_REMOTES, MAX_TVS, parseCommand, parseState, REMOTE_EXPIRY_HEADER, remotesMessage, stateMessage
+  answerMessage, deviceId, deviceName, goneMessage, MAX_REMOTES, MAX_TVS, parseCommand, parseReport, REMOTE_EXPIRY_HEADER, remotesMessage, stateMessage
 } from "./remoteRelayMessages";
 
 type Tv = { role: "tv"; id: string; name: string };
-type Remote = { role: "remote"; expiry: number };
+type Remote = { role: "remote"; id: string; expiry: number };
 
 /**
- * Carries the cloud remote of one ARVIO account: commands from remotes to a TV, and what each TV is
- * playing back to the remotes. Nothing is stored; a remote that joins makes the TVs report again.
+ * Carries the cloud remote of one ARVIO account: commands and questions from remotes to a TV, its
+ * answers back to the one that asked, and what each TV is playing to all of them. Nothing is stored;
+ * a remote that joins makes the TVs report again.
  *
  * Only a socket opened with a remote ticket can send commands, and only until that ticket expires.
  * Remotes therefore come back with a new one every few minutes, which is when Premium and guest
@@ -34,7 +35,7 @@ export class RemoteRelay extends DurableObject {
       // The same TV coming back replaces its old connection, which may not have noticed it is dead.
       for (const socket of this.sockets("tv")) if ((this.about(socket) as Tv).id === id) this.close(socket, 4000, "Replaced");
     } else {
-      details = { role: "remote", expiry: remoteExpiry };
+      details = { role: "remote", id: crypto.randomUUID(), expiry: remoteExpiry };
     }
     const open = this.sockets(role);
     if (open.length >= (role === "tv" ? MAX_TVS : MAX_REMOTES)) this.close(open[0], 1013, "Too many devices");
@@ -48,12 +49,13 @@ export class RemoteRelay extends DurableObject {
     if (typeof message !== "string") return;
     const from = this.about(socket);
     if (from.role === "tv") {
-      const state = parseState(message);
-      if (state) this.tellRemotes(stateMessage(from.id, from.name, state.playback));
+      const report = parseReport(message);
+      if (report?.type === "state") this.tellRemotes(stateMessage(from.id, from.name, report));
+      else if (report) this.tellRemotes(answerMessage(from.id, report), report.to);
       return;
     }
     if (this.expired(from)) return this.close(socket, 4001, "Ticket expired");
-    const command = parseCommand(message);
+    const command = parseCommand(message, from.id);
     if (!command) return;
     for (const tv of this.sockets("tv")) if ((this.about(tv) as Tv).id === command.to) this.send(tv, command.command);
   }
@@ -80,10 +82,12 @@ export class RemoteRelay extends DurableObject {
     for (const tv of this.sockets("tv")) this.send(tv, remotesMessage(count));
   }
 
-  private tellRemotes(message: string) {
+  /** All of them, or only the remote [to]. */
+  private tellRemotes(message: string, to?: string) {
     for (const socket of this.sockets("remote")) {
-      if (this.expired(this.about(socket) as Remote)) this.close(socket, 4001, "Ticket expired");
-      else this.send(socket, message);
+      const remote = this.about(socket) as Remote;
+      if (this.expired(remote)) this.close(socket, 4001, "Ticket expired");
+      else if (!to || remote.id === to) this.send(socket, message);
     }
   }
 

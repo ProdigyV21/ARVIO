@@ -22,8 +22,7 @@ class RemoteServer(
     private val token: () -> String,
     /** The token, for the code that is on the TV's screen right now; null for any other. */
     private val pair: (code: String) -> String?,
-    private val browse: suspend (what: String, parameter: (String) -> String?) -> JSONObject?,
-    private val canType: suspend () -> Boolean,
+    private val desk: RemoteDesk,
     private val deviceId: String,
     private val deviceName: String,
     private val page: () -> String,
@@ -40,19 +39,8 @@ class RemoteServer(
         if (!isPaired(session)) return refuse(Response.Status.UNAUTHORIZED, "unpaired")
         return when {
             get && session.uri == "/state" -> state(session)
-            get && session.uri.startsWith("/browse/") -> browse(session)
-            post && session.uri == "/command" -> {
-                val message = body(session)
-                val command = message?.let(RemoteCommand::parse)
-                when {
-                    command == null -> refuse(Response.Status.BAD_REQUEST, "unknown_command")
-                    // Nobody would open it, and the phone would stop its own film for nothing.
-                    (command is RemoteCommand.Open || command is RemoteCommand.Channel) && !hub.isProfileOpen -> refuse(Response.Status.CONFLICT, "no_profile")
-                    // So that the phone can keep what somebody typed, instead of it being lost.
-                    command is RemoteCommand.Text && !runBlocking { canType() } -> refuse(Response.Status.CONFLICT, "no_text_field")
-                    else -> json(Response.Status.OK, JSONObject().put("ok", hub.submit(message)))
-                }
-            }
+            get && session.uri.startsWith("/browse/") -> answer { browse(session.uri.removePrefix("/browse/")) { session.parameters[it]?.firstOrNull() } }
+            post && session.uri == "/command" -> answer { command(body(session).orEmpty()) }
             else -> refuse(Response.Status.NOT_FOUND, "not_found")
         }
     }
@@ -79,14 +67,13 @@ class RemoteServer(
     private fun state(session: IHTTPSession): Response {
         val known = session.parameters["v"]?.firstOrNull()
         return runBlocking {
-            var typing = canType()
+            var typing = desk.canType()
             fun version() = "${hub.state.value.hashCode()}${if (typing) "t" else ""}"
-            // Whether a text field is open on the TV has no event of its own, so it is looked at now and then.
             withTimeoutOrNull(pollMs) {
                 while (version() == known) {
                     val before = hub.state.value
-                    withTimeoutOrNull(TYPING_CHECK_MS) { hub.state.first { it != before } }
-                    typing = canType()
+                    withTimeoutOrNull(RemoteDesk.TYPING_CHECK_MS) { hub.state.first { it != before } }
+                    typing = desk.canType()
                 }
             }
             json(
@@ -97,14 +84,9 @@ class RemoteServer(
         }
     }
 
-    private fun browse(session: IHTTPSession): Response {
-        if (!hub.isProfileOpen) return refuse(Response.Status.CONFLICT, "no_profile")
-        val found = runCatching {
-            runBlocking {
-                withTimeoutOrNull(BROWSE_TIMEOUT_MS) { browse.invoke(session.uri.removePrefix("/browse/")) { session.parameters[it]?.firstOrNull() } }
-            }
-        }.getOrNull()
-        return if (found == null) refuse(Response.Status.NOT_FOUND, "unavailable") else json(Response.Status.OK, found)
+    private fun answer(ask: suspend RemoteDesk.() -> RemoteDesk.Answer): Response {
+        val answer = runBlocking { desk.ask() }
+        return json(Response.Status.lookup(answer.status), answer.body).apply { if (answer.status != 200) closeConnection(true) }
     }
 
     private fun body(session: IHTTPSession): String? {
@@ -130,8 +112,6 @@ class RemoteServer(
 
     companion object {
         const val FIRST_PORT = 8120
-        private const val BROWSE_TIMEOUT_MS = 12_000L
-        private const val TYPING_CHECK_MS = 500L
 
         /** Starts [create]'s server on the first free port from [FIRST_PORT]; null when none could be opened. */
         fun start(create: (port: Int) -> RemoteServer): RemoteServer? =

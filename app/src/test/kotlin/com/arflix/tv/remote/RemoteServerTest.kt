@@ -36,8 +36,7 @@ class RemoteServerTest {
         every { SystemClock.elapsedRealtime() } returns 0
         server = RemoteServer(
             0, hub, { token }, { code -> token.takeIf { code == "123456" } },
-            { what, parameter -> if (what == "search") JSONObject().put("q", parameter("q")) else null },
-            { typing }, "tv-1", "Living room", { "<html>remote</html>" }, { byteArrayOf(1).inputStream() }, pollMs = 300,
+            RemoteDesk(hub, { what, parameter -> if (what == "search") JSONObject().put("q", parameter("q")) else null }, { typing }), "tv-1", "Living room", { "<html>remote</html>" }, { byteArrayOf(1).inputStream() }, pollMs = 300,
         )
         server.start(5_000, true)
     }

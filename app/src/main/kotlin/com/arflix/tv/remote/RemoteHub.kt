@@ -30,8 +30,12 @@ internal fun List<RemoteTrack>.chosen(index: Int, label: String): Int? {
 private const val MAX_TRACKS = 500
 private const val MAX_LABEL_CHARS = 80
 
-/** Null for a picture whose address carries a key: on a home server it ends in `?X-Plex-Token=`, others have `user:password@`. */
-internal fun pictureForRemote(address: String?): String? = address?.takeIf { it.isNotBlank() && '?' !in it && '@' !in it }
+/**
+ * Null for a picture whose address carries a key: on a home server it ends in `?X-Plex-Token=`, others have
+ * `user:password@`. Not [atHome], through the cloud, only TMDB's: any other address names a home server or a provider.
+ */
+internal fun pictureForRemote(address: String?, atHome: Boolean): String? =
+    address?.takeIf { it.isNotBlank() && '?' !in it && '@' !in it && (atHome || it.startsWith("https://image.tmdb.org/")) }
 
 /** What the remote shows of the player. Titles, artwork and names of tracks: never an address. */
 data class RemotePlayback(
@@ -71,7 +75,7 @@ data class RemoteState(
      * [atHome] is for the home network: names of addons are nobody else's business.
      */
     fun playbackJson(now: Long, atHome: Boolean): Any = playback?.let { p ->
-        val artwork = pictureForRemote(p.artwork)?.takeIf { atHome || it.startsWith("https://image.tmdb.org/") }
+        val artwork = pictureForRemote(p.artwork, atHome)
         JSONObject()
             .put("title", p.title).put("subtitle", p.subtitle).put("artwork", artwork)
             .put("type", p.mediaType).put("id", p.tmdbId).put("season", p.season).put("episode", p.episode)

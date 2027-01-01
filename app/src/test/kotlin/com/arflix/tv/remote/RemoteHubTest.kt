@@ -7,10 +7,15 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.WebSocket
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,7 +68,7 @@ class RemoteHubTest {
     fun `sources stay on the home network`() {
         val state = RemoteState(RemotePlayback("Dune", sources = listOf(RemoteTrack("4K · My addon", true))))
         assertTrue("My addon" in state.playbackJson(0, atHome = true).toString())
-        assertFalse("My addon" in RemoteCloud.stateMessage(state, 0))
+        assertFalse("My addon" in RemoteCloud.stateMessage(state, false, 0))
     }
 
     @Test
@@ -81,15 +86,38 @@ class RemoteHubTest {
         val hub = RemoteHub().apply { publish(this, RemotePlayback("Dune")) }
         val cloud = RemoteCloud(mockk<AuthRepository>(), hub)
         val socket = mockk<WebSocket> { every { send(any<String>()) } returns true }
-        val reporting = launch(Dispatchers.Unconfined) { cloud.report() }
-        cloud.onText(socket, """{"type":"remotes","count":1}""")
+        val reporting = launch(Dispatchers.Unconfined) { cloud.report(flowOf(false)) }
+        cloud.isCount(socket, """{"type":"remotes","count":1}""")
         verify(exactly = 1) { socket.send(match<String> { "Dune" in it }) }
-        cloud.onText(socket, """{"type":"remotes","count":2}""")
+        cloud.isCount(socket, """{"type":"remotes","count":2}""")
         verify(exactly = 2) { socket.send(match<String> { "Dune" in it }) }
-        cloud.onText(socket, """{"type":"remotes","count":0}""")
+        cloud.isCount(socket, """{"type":"remotes","count":0}""")
         hub.publish(this, RemotePlayback("Alien"))
         verify(exactly = 2) { socket.send(any<String>()) }
         reporting.cancel()
+    }
+
+    @Test
+    fun `the cloud is answered as the home network is, without naming where a channel comes from`() = runBlocking {
+        val hub = RemoteHub()
+        val cloud = RemoteCloud(mockk<AuthRepository>(), hub)
+        val list = """{"channels":[{"id":"addon:com.example.tv:7","name":"News"}]}"""
+        val desk = RemoteDesk(hub, { what, q -> if (what == "channels" && q("q") == "new") JSONObject(list) else null }, { false })
+        suspend fun ask(text: String) = JSONObject(cloud.answer(text, desk)!!)
+        val question = """{"t":"browse","what":"channels","q":"new","r":7,"from":"me"}"""
+        assertEquals(409, ask(question).getInt("status"))
+        hub.isProfileOpen = true
+        val answer = ask(question)
+        assertEquals(listOf("answer", "me", 7, 200), listOf("type", "to", "r", "status").map(answer::get))
+        assertFalse("example" in answer.toString())
+        val id = answer.getJSONObject("body").getJSONArray("channels").getJSONObject(0).getString("id")
+        val opened = async(Dispatchers.Unconfined, CoroutineStart.UNDISPATCHED) { hub.commands.first() }
+        assertEquals(200, ask("""{"t":"channel","id":"$id","r":8}""").getInt("status"))
+        assertEquals(RemoteCommand.Channel("addon:com.example.tv:7"), opened.await())
+        assertEquals(404, ask("""{"t":"channel","id":"addon:com.example.tv:7","r":9}""").getInt("status"))
+        assertEquals(409, ask("""{"t":"text","v":"Dune","r":10}""").getInt("status"))
+        assertNull(cloud.answer("""{"t":"key","k":"ok"}""", desk))
+        assertNull(cloud.answer("nonsense", desk))
     }
 
     @Test
@@ -153,6 +181,6 @@ class RemoteHubTest {
     @Test
     fun `hundreds of subtitles still fit through the relay`() {
         val state = RemoteState(RemotePlayback("Dune", subtitles = List(2_000) { RemoteTrack("English - ".padEnd(200, 'x'), it == 0) }))
-        assertTrue(RemoteCloud.stateMessage(state, 0).length < 65_536)
+        assertTrue(RemoteCloud.stateMessage(state, false, 0).length < 65_536)
     }
 }

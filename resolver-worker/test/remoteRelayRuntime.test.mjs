@@ -59,16 +59,30 @@ test("a command reaches the one TV of the same account, and its answer comes bac
   assert.ok(tv.opened && otherTv.opened && neighbour.opened && remote.opened);
   await tv.next((message) => message.type === "remotes" && message.count === 1);
   remote.send({ to: "living-room", command: { t: "key", k: "ok" } });
-  assert.deepEqual(await tv.next((message) => message.t), { t: "key", k: "ok" });
+  const pressed = await tv.next((message) => message.t);
+  assert.deepEqual(pressed, { t: "key", k: "ok", from: pressed.from });
   tv.send({ type: "state", playback: { title: "Dune" } });
-  assert.deepEqual(await remote.next((message) => message.type === "state"), { type: "state", id: "living-room", name: "Living room", playback: { title: "Dune" } });
+  assert.deepEqual(await remote.next((message) => message.type === "state"), { type: "state", id: "living-room", name: "Living room", typing: false, playback: { title: "Dune" } });
   // A TV's ticket, which every signed-in device can get, sends nothing.
   otherTv.send({ to: "living-room", command: { t: "home" } });
   remote.send({ to: "living-room", command: { t: "key", k: "back" } });
-  assert.deepEqual(await tv.next((message) => message.t), { t: "key", k: "back" });
+  assert.equal((await tv.next((message) => message.t)).k, "back");
   assert.ok(![...otherTv.heard, ...neighbour.heard].some((message) => message.t));
   tv.close();
   assert.deepEqual(await remote.next((message) => message.type === "gone"), { type: "gone", id: "living-room" });
+});
+
+test("what one remote looked up reaches no other", { timeout: 30_000 }, async () => {
+  const tv = await connect("/remote/tv?id=kitchen-tv", await ticket("live1", ann));
+  const host = await connect("/remote/control", await ticket("remote1", ann)), other = await connect("/remote/control", await ticket("remote1", ann));
+  host.send({ to: "kitchen-tv", command: { t: "browse", what: "search", q: "dune", r: 1 } });
+  const { from, r } = await tv.next((message) => message.t === "browse");
+  tv.send({ type: "answer", to: from, r, status: 200, body: { items: [] } });
+  assert.deepEqual(await host.next((message) => message.type === "answer"), { type: "answer", id: "kitchen-tv", r: 1, status: 200, body: { items: [] } });
+  tv.send({ type: "state", playback: null });
+  await other.next((message) => message.type === "state");
+  assert.ok(!other.heard.some((message) => message.type === "answer"));
+  for (const socket of [tv, host, other]) socket.close();
 });
 
 test("only a remote ticket opens a remote, and only until it ends", { timeout: 30_000 }, async () => {
