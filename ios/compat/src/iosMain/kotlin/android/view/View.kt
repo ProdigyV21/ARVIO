@@ -117,7 +117,7 @@ class Display internal constructor() {
     val mode: Mode get() = Mode(1, s.nativeBounds.useContents { size.width.toInt() }, s.nativeBounds.useContents { size.height.toInt() }, refreshRate)
     fun getMode() = mode; val supportedModes: Array<Mode> get() = arrayOf(mode)
     val isHdr get() = s.potentialEDRHeadroom > 1.0; val isWideColorGamut get() = true
-    val hdrCapabilities: HdrCapabilities? get() = HdrCapabilities(if (platform.AVFoundation.AVPlayer.eligibleForHDRPlayback) intArrayOf(1, 2, 3) else IntArray(0), 1000f)
+    val hdrCapabilities: HdrCapabilities? get() = HdrCapabilities(if (s.potentialEDRHeadroom > 1.0) intArrayOf(1, 2, 3) else IntArray(0), 1000f)
     fun getRealSize(p: android.graphics.Point) { p.x = mode.physicalWidth; p.y = mode.physicalHeight }; fun getMetrics(m: android.util.DisplayMetrics) {}; fun getRealMetrics(m: android.util.DisplayMetrics) { val x = android.content.res.Screen.metrics(); m.density = x.density; m.densityDpi = x.densityDpi; m.widthPixels = x.widthPixels; m.heightPixels = x.heightPixels }
     companion object { const val DEFAULT_DISPLAY = 0; val main = Display() }
 }

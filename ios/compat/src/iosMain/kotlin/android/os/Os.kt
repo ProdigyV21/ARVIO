@@ -77,11 +77,11 @@ class DeadObjectException : Exception()
 object Process {
     const val THREAD_PRIORITY_DEFAULT = 0; const val THREAD_PRIORITY_LESS_FAVORABLE = 1; const val THREAD_PRIORITY_BACKGROUND = 10; const val THREAD_PRIORITY_LOWEST = 19; const val THREAD_PRIORITY_FOREGROUND = -2; const val THREAD_PRIORITY_DISPLAY = -4; const val THREAD_PRIORITY_AUDIO = -16; const val THREAD_PRIORITY_MORE_FAVORABLE = -1
     /** Android's "nice" values as the quality-of-service classes iOS has. Coroutine threads get their own class back after the work. */
-    fun setThreadPriority(p: Int) { if (!NSThread.isMainThread) pthread_set_qos_class_self_np(if (p >= 15) QOS_CLASS_BACKGROUND else if (p >= 5) QOS_CLASS_UTILITY else if (p >= 0) QOS_CLASS_DEFAULT else QOS_CLASS_USER_INITIATED, 0); prio.value = p }
+    fun setThreadPriority(p: Int) { if (!NSThread.isMainThread) NSThread.currentThread.threadPriority = if (p >= 15) 0.1 else if (p >= 5) 0.3 else if (p >= 0) 0.5 else 0.8; prio.value = p }
     fun setThreadPriority(t: Int, p: Int) { if (t == myTid()) setThreadPriority(p) }
     fun getThreadPriority(t: Int): Int = prio.value
     private object prio { var value: Int get() = Holder.p; set(v) { Holder.p = v } }
-    fun myPid(): Int = platform.posix.getpid(); fun myTid(): Int = pthread_mach_thread_np(platform.posix.pthread_self()).toInt(); fun myUid() = 0; fun myUserHandle() = UserHandle
+    fun myPid(): Int = platform.posix.getpid(); fun myTid(): Int = platform.darwin.mach_thread_self().toInt(); fun myUid() = 0; fun myUserHandle() = UserHandle
     fun killProcess(p: Int) { platform.posix.abort() }
     val is64Bit get() = true; fun is64Bit() = true; fun getStartElapsedRealtime(): Long = start; val startElapsedRealtime: Long get() = start
     private val start: Long = SystemClock.elapsedRealtime()
@@ -110,7 +110,8 @@ object BatteryManager { const val EXTRA_TEMPERATURE = "temperature"; const val E
 /** Memory of this app, as iOS counts it against the app's limit. */
 internal object Mem {
     fun footprint(): Long = memScoped { val i = alloc<task_vm_info_data_t>(); val n = alloc<mach_msg_type_number_tVar>(); n.value = (sizeOf<task_vm_info_data_t>() / sizeOf<integer_tVar>()).convert(); if (task_info(mach_task_self_, TASK_VM_INFO.convert(), i.ptr.reinterpret(), n.ptr) == 0) i.phys_footprint.toLong() else 0L }
-    fun left(): Long = platform.posix.os_proc_available_memory().toLong()
+    /** Roughly what iOS lets one app use; it does not say exactly from here. */
+    fun left(): Long = maxOf(0L, minOf(NSProcessInfo.processInfo.physicalMemory.toLong() / 2, 3L shl 30) - footprint())
 }
 object Debug { fun isDebuggerConnected() = false; fun getNativeHeapAllocatedSize(): Long = Mem.footprint(); val nativeHeapAllocatedSize get() = getNativeHeapAllocatedSize(); fun getMemoryInfo(m: MemoryInfo) { m.totalPss = (Mem.footprint() / 1024).toInt() }; class MemoryInfo { var totalPss = 0; var dalvikPss = 0; var nativePss = 0; var otherPss = 0; fun getMemoryStat(k: String): String? = null; val memoryStats: Map<String, String> get() = emptyMap() } }
 object Trace { fun beginSection(s: String) {}; fun endSection() {} }

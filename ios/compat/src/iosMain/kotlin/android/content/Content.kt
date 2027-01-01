@@ -12,6 +12,7 @@ import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import platform.Foundation.*
+import platform.UIKit.popoverPresentationController
 
 /** Where this app keeps its files: the same split as on Android (files, cache, not in the backup). */
 internal object AppDirs {
@@ -78,7 +79,7 @@ abstract class Context {
     open fun registerReceiver(r: BroadcastReceiver?, f: IntentFilter): Intent? = Broadcasts.add(r, f)
     open fun registerReceiver(r: BroadcastReceiver?, f: IntentFilter, flags: Int): Intent? = Broadcasts.add(r, f)
     open fun unregisterReceiver(r: BroadcastReceiver) = Broadcasts.remove(r)
-    fun checkSelfPermission(p: String): Int = PackageManager.PERMISSION_GRANTED
+    fun checkSelfPermission(p: String): Int = if (arvio.compat.Permissions.has(p)) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
     fun grantUriPermission(p: String, u: Uri, f: Int) {}
     companion object {
         const val MODE_PRIVATE = 0; const val ACTIVITY_SERVICE = "activity"; const val INPUT_METHOD_SERVICE = "input_method"; const val CONNECTIVITY_SERVICE = "connectivity"; const val AUDIO_SERVICE = "audio"; const val NSD_SERVICE = "servicediscovery"; const val NOTIFICATION_SERVICE = "notification"; const val WIFI_SERVICE = "wifi"
@@ -143,6 +144,7 @@ object Services {
         add("clipboard", ClipboardManager::class) { ClipboardManager() }
         add("window", android.view.WindowManager::class) { object : android.view.WindowManager {} }
         add("wifi", android.net.wifi.WifiManager::class) { android.net.wifi.WifiManager() }
+        add("phone", android.telephony.TelephonyManager::class) { android.telephony.TelephonyManager() }
         add("servicediscovery", android.net.nsd.NsdManager::class) { android.net.nsd.NsdManager() }
     }
     internal fun named(n: String): Any? = synchronized(made) { made.getOrPut(n) { makers[n]?.invoke() } }

@@ -36,7 +36,7 @@ internal fun one(c: SQLiteConnection, q: String): Long = c.prepare(q).use { it.s
 
 /** One connection that writes and a few that only read, as Android has with a write-ahead log. */
 class SQLiteDatabase internal constructor(val path: String, private val readOnly: Boolean = false) : java.io.Closeable {
-    fun interface CursorFactory
+    interface CursorFactory
     private val d = BundledSQLiteDriver(); private val lock = ReentrantLock(); private val main = d.open(path); private val spare = ArrayList<SQLiteConnection>(); private val sl = platform.Foundation.NSLock(); private var depth = 0; private var ok = true; private var nestedFail = false; private var closed = false; private var wal = false
     init { sql { main.prepare("PRAGMA busy_timeout=5000").use { it.step() } } }
     val isOpen get() = !closed; val inTransaction get() = lock.isHeldByCurrentThread && depth > 0; fun inTransaction() = inTransaction; val isReadOnly get() = readOnly; fun isDbLockedByCurrentThread() = lock.isHeldByCurrentThread; val isWriteAheadLoggingEnabled get() = wal
