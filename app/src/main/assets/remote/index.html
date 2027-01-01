@@ -246,7 +246,7 @@ all('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);
 all('[data-l]').forEach(e=>{labelled(e,T[e.dataset.l]);if(e.matches('.field'))e.placeholder=T[e.dataset.l]});
 
 let toastTimer;function toast(text){$('toast').textContent=text;$('toast').className='on';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').className='',2400)}
-let online=null;function status(on){if(on===online)return;const before=online;online=on;$('dot').className=on?'on':'';if(!on)toast(T.connecting);else if(before===false)toast(T.connected)}
+let online=null;function status(on){if(on===online)return;const before=online;online=on;$('dot').className=on?'on':'';if(!on)toast(T.connecting);else if(before===false){toast(T.connected);if(!home)loadHome()}}
 const call=(path,options={})=>web?web.call(path,options):fetch(path,{...options,headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(options.wait||15000)});
 
 // ---- Pairing
