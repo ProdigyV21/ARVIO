@@ -2,7 +2,7 @@
 package androidx.media3.common.util
 import android.net.Uri
 import androidx.media3.common.C
-@Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY, AnnotationTarget.FILE, AnnotationTarget.CONSTRUCTOR, AnnotationTarget.TYPEALIAS, AnnotationTarget.FIELD, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.PROPERTY_SETTER) @RequiresOptIn(level = RequiresOptIn.Level.WARNING) annotation class UnstableApi
+@Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY, AnnotationTarget.CONSTRUCTOR, AnnotationTarget.TYPEALIAS, AnnotationTarget.FIELD, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.PROPERTY_SETTER) @RequiresOptIn(level = RequiresOptIn.Level.WARNING) annotation class UnstableApi
 fun interface Consumer<T> { fun accept(t: T) }
 class StuckPlayerException(val stuckType: Int = 0, val timeoutMs: Int = 0) : IllegalStateException("Player stuck") { companion object { const val STUCK_BUFFERING_NOT_LOADING = 1; const val STUCK_BUFFERING_NO_PROGRESS = 2; const val STUCK_PLAYING_NO_PROGRESS = 3; const val STUCK_PLAYING_NOT_ENDING = 4 } }
 object Util {

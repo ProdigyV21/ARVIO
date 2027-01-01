@@ -38,6 +38,7 @@ kotlin {
             api("io.coil-kt.coil3:coil-compose:3.4.0")
             api("io.coil-kt.coil3:coil-svg:3.4.0")
             api("com.fleeksoft.ksoup:ksoup:0.2.6")
+            api("io.github.dokar3:quickjs-kt:1.0.5")
         }
     }
 }

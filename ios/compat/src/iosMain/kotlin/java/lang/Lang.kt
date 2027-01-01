@@ -277,7 +277,7 @@ object System {
     fun setProperty(name: String, value: String): String? = null
     fun getenv(name: String): String? = NSProcessInfo.processInfo.environment[name] as? String
     fun lineSeparator(): String = "\n"
-    fun loadLibrary(name: String) { throw UnsatisfiedLinkError(name) }
+    fun loadLibrary(name: String) { if (name != "tdjni" || arvio.compat.host.Hosts.telegram == null) throw UnsatisfiedLinkError(name) }
     fun gc() {}
     val err: java.io.PrintStream = java.io.PrintStream.Log
     val out: java.io.PrintStream = java.io.PrintStream.Log

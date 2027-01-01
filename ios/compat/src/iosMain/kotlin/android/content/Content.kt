@@ -111,7 +111,7 @@ object ContentResolver {
     fun update(u: Uri, v: ContentValues?, w: String?, a: Array<String>?): Int = 0
 }
 
-class ComponentName(val packageName: String, val className: String) { constructor(c: Context, k: Class<*>) : this(c.packageName, k.name); override fun toString() = "$packageName/$className"; fun flattenToString() = toString() }
+class ComponentName(val packageName: String, val className: String) { internal var kclass: kotlin.reflect.KClass<*>? = null; constructor(c: Context, k: Class<*>) : this(c.packageName, k.name) { kclass = k.kclass }; override fun toString() = "$packageName/$className"; fun flattenToString() = toString() }
 open class ActivityNotFoundException(m: String? = null) : RuntimeException(m)
 interface ServiceConnection { fun onServiceConnected(name: ComponentName?, service: android.os.IBinder?); fun onServiceDisconnected(name: ComponentName?) ; fun onBindingDied(name: ComponentName?) {}; fun onNullBinding(name: ComponentName?) {} }
 abstract class BroadcastReceiver { abstract fun onReceive(context: Context, intent: Intent); fun goAsync() = PendingResult(); class PendingResult { fun finish() {} } }

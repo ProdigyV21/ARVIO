@@ -14,6 +14,8 @@ import androidx.media3.common.Player
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
+import kotlinx.cinterop.useContents
+import platform.Foundation.dataWithContentsOfURL
 import platform.MediaPlayer.*
 
 /** What plays, on the lock screen and in Control Center, with the buttons that go with it. */
@@ -30,9 +32,13 @@ class MediaSession internal constructor(val player: Player, val id: String, priv
 }
 private object NowPlaying {
     var one: MediaSession? = null; private var wired = false; private var art: String? = null; private var image: MPMediaItemArtwork? = null
-    private fun MPRemoteCommand.on(f: (MPRemoteCommandEvent?) -> Unit) { addTargetWithHandler { e -> if (one == null) MPRemoteCommandHandlerStatusNoActionableNowPlayingItem else { f(e); MPRemoteCommandHandlerStatusSuccess } } }
+    private fun MPRemoteCommand.on(f: (MPRemoteCommandEvent?) -> Unit) { addTargetWithHandler { e -> val s = one
+            if (s != null) f(e)
+            if (s == null) MPRemoteCommandHandlerStatusNoActionableNowPlayingItem else MPRemoteCommandHandlerStatusSuccess } }
+    private fun go() { val p = one?.player ?: return; if (p.playbackState == Player.STATE_IDLE) p.prepare(); p.play() }
+    private fun toggle() { val p = one?.player ?: return; if (p.playWhenReady) p.pause() else go() }
     private fun wire() { if (wired) return; wired = true; val c = MPRemoteCommandCenter.sharedCommandCenter()
-        c.playCommand.on { one?.player?.let { if (it.playbackState == Player.STATE_IDLE) it.prepare(); it.play() } }; c.pauseCommand.on { one?.player?.pause() }; c.togglePlayPauseCommand.on { one?.player?.let { if (it.playWhenReady) it.pause() else { if (it.playbackState == Player.STATE_IDLE) it.prepare(); it.play() } } }; c.stopCommand.on { one?.player?.stop() }; c.nextTrackCommand.on { one?.player?.seekToNext() }; c.previousTrackCommand.on { one?.player?.seekToPrevious() }
+        c.playCommand.on { go() }; c.pauseCommand.on { one?.player?.pause() }; c.togglePlayPauseCommand.on { toggle() }; c.stopCommand.on { one?.player?.stop() }; c.nextTrackCommand.on { one?.player?.seekToNext() }; c.previousTrackCommand.on { one?.player?.seekToPrevious() }
         c.changePlaybackPositionCommand.on { e -> (e as? MPChangePlaybackPositionCommandEvent)?.let { one?.player?.seekTo((it.positionTime * 1000).toLong()) } } }
     fun show(s: MediaSession) { wire(); one = s; val p = s.player; val c = MPRemoteCommandCenter.sharedCommandCenter(); val center = MPNowPlayingInfoCenter.defaultCenter(); if (p.currentMediaItem == null) { center.nowPlayingInfo = null; return }
         fun has(x: Int) = p.isCommandAvailable(x); c.playCommand.enabled = has(Player.COMMAND_PLAY_PAUSE); c.pauseCommand.enabled = has(Player.COMMAND_PLAY_PAUSE); c.togglePlayPauseCommand.enabled = has(Player.COMMAND_PLAY_PAUSE); c.nextTrackCommand.enabled = has(Player.COMMAND_SEEK_TO_NEXT) && p.hasNextMediaItem(); c.previousTrackCommand.enabled = has(Player.COMMAND_SEEK_TO_PREVIOUS); c.changePlaybackPositionCommand.enabled = has(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) && p.isCurrentMediaItemSeekable
