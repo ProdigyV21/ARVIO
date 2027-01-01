@@ -232,6 +232,8 @@
 @media (max-width: 980px) {
   .sidebar.is-pc .nav-item { min-width: 0; min-height: 44px; }
   .sidebar.is-pc .nav-item span { display: inline; }
+  /* Beside the remote, its words would push the menu's last ones out of sight. The phone shows only the icon too. */
+  .sidebar.is-pc .trial-membership-link span { display: none; }
 }
 /* The phone has its own header and bottom menu. */
 @media (max-width: 680px) { .sidebar.is-pc { display: none; } }
