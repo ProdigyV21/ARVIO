@@ -55,7 +55,9 @@ actions:
         {% endfor %}
         {{ lamps.lit }}
   - condition: "{{ before | length > 0 }}"
+  # One lamp that does not answer must not leave the others dimmed.
   - action: light.turn_on
+    continue_on_error: true
     target:
       entity_id: "{{ before | map(attribute='id') | list }}"
     data:
@@ -73,6 +75,7 @@ actions:
         - if: "{{ is_state(repeat.item.id, 'on') }}"
           then:
             - action: light.turn_on
+              continue_on_error: true
               target:
                 entity_id: "{{ repeat.item.id }}"
               data:

@@ -82,6 +82,7 @@ This blueprint dims your lights when a film or episode plays, and puts them back
 - **Set the volume to an exact level,** or tell what it is.
 - **Show what the Music tab plays.** There, the keys `play` and `pause` both switch between playing and paused.
 - **Pause for certain before the first picture.** A film that is still starting can go on by itself, so let an automation wait or pause again.
+- **Play or pause a channel.** Home Assistant refuses it, and stops the automation, unless a film or episode is open. Check first that the player's `media_content_type` is `movie` or `tvshow`, or add `continue_on_error: true` to that step.
 - **Play or pause a film that a phone casts.** Use the phone for that.
 
 ## How it works

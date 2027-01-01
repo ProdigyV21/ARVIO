@@ -5,6 +5,7 @@ from pathlib import Path
 from homeassistant.components.automation import async_get_blueprints
 from homeassistant.components.blueprint.models import Blueprint
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from homeassistant.util import yaml as yaml_util
@@ -30,14 +31,19 @@ async def test_lights_dim_for_a_film_and_come_back(hass: HomeAssistant, monkeypa
     player("idle", None)
     hass.states.async_set("light.lamp", "on", {"brightness": 200})
     hass.states.async_set("light.bed", "on", {"brightness": 90})
+    hass.states.async_set("light.hall", "on", {"brightness": 150})
     hass.states.async_set("light.night", "on", {"brightness": 12})
     hass.states.async_set("light.dark", "off")
-    calls = async_mock_service(hass, "light", "turn_on")
+    # Every lamp fails: none may keep the others from being put back.
+    calls = async_mock_service(hass, "light", "turn_on", raise_exception=HomeAssistantError("no power"))
     blueprint = Blueprint(
         yaml_util.load_yaml_dict(FILE), expected_domain="automation", path="arvio.yaml", schema=async_get_blueprints(hass)._blueprint_schema
     )
     monkeypatch.setattr(async_get_blueprints(hass), "_load_blueprint", lambda path: blueprint)
-    use = {"path": "arvio.yaml", "input": {"player": PLAYER, "lights": ["light.lamp", "light.bed", "light.night", "light.dark"]}}
+    use = {
+        "path": "arvio.yaml",
+        "input": {"player": PLAYER, "lights": ["light.lamp", "light.bed", "light.hall", "light.night", "light.dark"]},
+    }
     assert await async_setup_component(hass, "automation", {"automation": {"alias": "Movie", "use_blueprint": use}})
     await hass.async_block_till_done()
 
@@ -47,7 +53,9 @@ async def test_lights_dim_for_a_film_and_come_back(hass: HomeAssistant, monkeypa
 
     player("playing")
     await settle()
-    assert [(call.data["entity_id"], call.data["brightness_pct"]) for call in calls] == [(["light.bed", "light.lamp"], 10)]
+    assert [(sorted(call.data["entity_id"]), call.data["brightness_pct"]) for call in calls] == [
+        (["light.bed", "light.hall", "light.lamp"], 10)
+    ]
 
     # The next episode.
     player("idle", None)
@@ -60,4 +68,4 @@ async def test_lights_dim_for_a_film_and_come_back(hass: HomeAssistant, monkeypa
     player("paused")
     await settle()
     await later(6)
-    assert [(call.data["entity_id"], call.data["brightness"]) for call in calls[1:]] == [(["light.lamp"], 200)]
+    assert sorted((call.data["entity_id"], call.data["brightness"]) for call in calls[1:]) == [(["light.hall"], 150), (["light.lamp"], 200)]
