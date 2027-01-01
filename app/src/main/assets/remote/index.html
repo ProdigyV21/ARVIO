@@ -331,12 +331,12 @@ function paint(kind,address=''){if(shown[kind]===address)return;shown[kind]=addr
 function room(){const film=p&&!p.live&&p.artwork,last=!p&&home&&home.watching[0];paint('hero',film||'');paint('wash',p?p.artwork||'':last&&(last.backdrop||last.image)||'')}
 // A live stream that the player shows has a type, and no channels around it.
 function show(next){const ended=p&&!next,channel=!!next&&next.live&&!next.type;p=next;readAt=Date.now();$('now').hidden=!p;stage.classList.toggle('playing',!!(p&&p.playing));$('remote').classList.toggle('playing',!!p);mini();resume();room();
- if(ended&&token)loadHome();if(!p){if(sheetFor==='options'||sheetFor==='choices')closeSheet();return}
+ $('last').disabled=$('zaplast').disabled=!channel||!p.previous;if(ended&&token)loadHome();if(!p){if(sheetFor==='options'||sheetFor==='choices')closeSheet();return}
  $('title').textContent=$('minititle').textContent=p.title;$('sub').textContent=$('minisub').textContent=p.subtitle;$('logo').hidden=!p.live||!p.artwork;if(p.live&&p.artwork)$('logo').src=p.artwork;
  $('miniart').style.backgroundImage=url(p.artwork);$('miniart').className=p.live?p.artwork?'logo':'noimg':'';$('miniart').textContent=p.live&&!p.artwork?initials(p.title):'';$('zap').hidden=!channel;$('miniline').hidden=p.live||!p.duration;
  all('[data-k=playpause]').forEach(b=>labelled(b,p.playing?T.pause:T.play));
  $('timeline').hidden=p.live||!p.duration;$('transport').hidden=channel;$('more').hidden=p.live||p===starting;$('seek').max=p.duration;tick();
- document.querySelector('[data-k=next]').disabled=!p.next;document.querySelector('[data-k=previous]').disabled=!p.previous;$('last').disabled=$('zaplast').disabled=p.live&&!p.previous;
+ document.querySelector('[data-k=next]').disabled=!p.next;document.querySelector('[data-k=previous]').disabled=!p.previous;
  if(sheetFor==='options')options();if(tab==='live')markChannel()}
 $('logo').onerror=()=>$('logo').hidden=true;
 setInterval(tick,500);
@@ -382,12 +382,13 @@ function choices(title,list,now,change){const languages=[...new Set(list.filter(
  const rows=make('div',{className:'list'}),fill=only=>rows.replaceChildren(...list.filter(([v,name])=>!long||v<0||language(name)===only).map(([v,name])=>{const b=make('button',{className:'item'+(v===now?' on':''),onclick:()=>{tap();all('.item',sheet).forEach(o=>{o.classList.toggle('on',o===b);o.querySelector('svg')?.remove()});b.append(icon(CHECK));change(v);setTimeout(()=>{if(sheetFor==='choices')options('pop')},240)}},make('span',{className:'grow name two',textContent:name}),v===now?icon(CHECK):null);if(v===now)b.setAttribute('aria-current','true');return b}));
  fill(here);openSheet('choices',title,head(title,()=>options('pop')),make('div',{className:'body push'},long?chips(languages.map(l=>[l,l]),here,fill):null,rows));center();
  sheet.querySelector('.on')?.scrollIntoView({block:'center'})}
-let drawn='';
-function options(motion){const left=p.sleepLeft?Math.max(1,Math.round(p.sleepLeft/60000)):0,delay=p.subtitleDelay,subs=chosen(p.subtitles),mark=list=>i=>list.forEach((t,j)=>t.selected=i===j);
+// Quick taps on the timing add up, without waiting for the TV to report each one.
+let drawn='',shift=0,shiftAt=0;
+function options(motion){const left=p.sleepLeft?Math.max(1,Math.round(p.sleepLeft/60000)):0,delay=Date.now()-shiftAt<2000?shift:p.subtitleDelay,subs=chosen(p.subtitles),mark=list=>i=>list.forEach((t,j)=>t.selected=i===j);
  const now=JSON.stringify([p.title,p.subtitle,p.subtitles,delay,p.audio,p.sources,p.speed,left]);if(!motion&&now===drawn)return;drawn=now;
  const kept=motion?null:all('.rail',sheet).map(r=>r.scrollLeft),scrolled=motion?0:sheet.querySelector('.body')?.scrollTop||0,focus=motion?-1:all('button',sheet).indexOf(document.activeElement);
  const choose=(title,list,t,first=[])=>row(title,names(list)[chosen(list)]?.[1]||(t==='subtitle'?T.off:''),()=>choices(title,[...first,...names(list)],chosen(list),i=>{mark(list)(i);send({t,i,label:list[i]?.label})}));
- const step=(sign,by)=>labelled(make('button',{textContent:sign,onclick:()=>{tap();send({t:'subtitledelay',ms:Math.max(-120000,Math.min(120000,p.subtitleDelay+by))})}}),by<0?T.earlier:T.later);
+ const step=(sign,by)=>labelled(make('button',{textContent:sign,onclick:()=>{tap();shift=Math.max(-120000,Math.min(120000,delay+by));shiftAt=Date.now();send({t:'subtitledelay',ms:shift});options()}}),by<0?T.earlier:T.later);
  const here=phone&&p.id&&!p.live&&make('button',{className:'main',onclick:async e=>{e.currentTarget.disabled=true;const {type,id,season,episode,playing}=p,title=JSON.stringify({type,id,season,episode,at:Math.round(position())}),pause=()=>send({t:'key',k:'playpause'});
   // The TV first: this page is gone as soon as the phone plays.
   tap(16);closeSheet();const paused=playing&&await pause();if(!phone.playHere(title)){if(paused)pause();toast(T.failed)}}},icon(PLAY),T.playhere);
@@ -470,14 +471,15 @@ all('nav [data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab!==tab){tap();op
 let run=0;
 // Another profile has other titles and channels.
 let profile;
-function opened(now){const before=profile;profile=now;if(before===undefined||now===before)return;home=null;for(const id of ['idle','titles','channels'])$(id).replaceChildren();resume();room();loadHome();if(tab==='browse'&&$('query').value.trim().length>1)browse();if(tab==='live')channels()}
+function opened(now){const before=profile;profile=now;if(before===undefined||now===before)return;home=null;for(const id of ['idle','titles','channels'])$(id).replaceChildren();resume();room();reload()}
+function reload(){loadHome();if(tab==='browse'&&$('query').value.trim().length>1)browse();if(tab==='live')channels()}
 async function listen(){const mine=++run;let v='',wait=500;while(mine===run){
  try{const r=await call('/state?v='+encodeURIComponent(v),{wait:30000});if(mine!==run)return;
   if(r.status===401)return unpaired();const s=await r.json();v=s.v;wait=500;$('device').textContent=s.device;status(true);opened(s.profile);if(starting&&started(s.playback))starting=null;show(starting||s.playback);heard(!!s.typing)}
  // Forget what it knew: the TV then answers at once, instead of with the next change.
  catch{if(mine!==run)return;v='';status(false);await new Promise(r=>setTimeout(r,wait));wait=Math.min(wait*2,8000)}}}
 // A phone that wakes up asks again at once, instead of waiting for a dead request.
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token){listen();loadHome()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token){listen();reload()}});
 function start(){$('foot').hidden=$('padtoggle').hidden=$('dot').hidden=false;open_('remote');listen();loadHome()}
 token?start():unpaired();
 </script></body></html>
