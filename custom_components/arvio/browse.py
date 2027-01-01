@@ -4,6 +4,8 @@ Ids: a movie or series is its TMDB number, a season `1396/2`, an episode `1396/2
 the id ARVIO gives it.
 """
 
+import asyncio
+from collections.abc import Coroutine
 from typing import Any
 
 from homeassistant.components.media_player import (
@@ -72,20 +74,32 @@ async def search(coordinator: ArvioCoordinator, query: SearchMediaQuery) -> Sear
     if len(text) < MIN_QUERY:
         return SearchMedia(result=[])
     wanted = set(query.media_filter_classes or SEARCHABLE)
-    titles: list[BrowseMedia] = []
-    channels: list[BrowseMedia] = []
+    asked = []
     if wanted & {MediaClass.MOVIE, MediaClass.TV_SHOW}:
-        titles = [item for item in _titles((await coordinator.browse("search", q=text))["items"]) if item.media_class in wanted]
+        asked.append(_search_titles(coordinator, text, wanted))
     if MediaClass.CHANNEL in wanted:
-        try:
-            channels = await _channels(coordinator, text)
-        except HomeAssistantError:
-            # Without Live TV there can still be films.
-            if not titles:
-                raise
+        asked.append(_channels(coordinator, text))
+    answers = await asyncio.gather(*(_tried(search) for search in asked))
+    found = [item for answer in answers if isinstance(answer, list) for item in answer]
+    # Films come from the internet and channels from the TV's own list: one can fail without the other.
+    for answer in answers:
+        if isinstance(answer, HomeAssistantError) and not found:
+            raise answer
     # Who says the whole name of a channel does not mean a film that contains it.
-    named = [channel for channel in channels if channel.title.casefold() == text.casefold()]
-    return SearchMedia(result=[*named, *titles, *(channel for channel in channels if channel not in named)])
+    named = [item for item in found if item.media_class == MediaClass.CHANNEL and item.title.casefold() == text.casefold()]
+    return SearchMedia(result=[*named, *(item for item in found if item not in named)])
+
+
+async def _tried(search: Coroutine[Any, Any, list[BrowseMedia]]) -> list[BrowseMedia] | HomeAssistantError:
+    try:
+        return await search
+    except HomeAssistantError as err:
+        return err
+
+
+async def _search_titles(coordinator: ArvioCoordinator, text: str, wanted: set[MediaClass]) -> list[BrowseMedia]:
+    found = await coordinator.browse("search", q=text)
+    return [item for item in _titles(found["items"]) if item.media_class in wanted]
 
 
 async def _home(coordinator: ArvioCoordinator) -> BrowseMedia:

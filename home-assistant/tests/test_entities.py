@@ -4,9 +4,12 @@ from typing import Any
 from homeassistant.components.media_player import MediaPlayerEntityFeature as Feature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+
+from custom_components.arvio.api import ArvioError
 
 from .conftest import CHANNEL, EPISODE, PLAYER, FakeTv, until
 
@@ -59,6 +62,29 @@ async def test_a_tv_that_is_off_is_no_error(
     with pytest.raises(HomeAssistantError, match="Open it on the TV first"):
         await call(hass, "media_player.play_media", media_content_type="movie", media_content_id="603")
     assert not [record for record in caplog.records if record.levelname in ("WARNING", "ERROR") and "arvio" in record.name]
+
+
+async def test_one_lost_answer_is_not_off(
+    hass: HomeAssistant, tv: FakeTv, paired: MockConfigEntry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = paired.runtime_data.client
+    answers = client.state
+    lost: list[str] = []
+
+    async def lossy(version: str) -> dict[str, Any]:
+        if not lost:
+            lost.append(version)
+            raise ArvioError("lost")
+        return await answers(version)
+
+    seen: list[str] = []
+    async_track_state_change_event(hass, PLAYER, lambda event: seen.append(event.data["new_state"].state))
+    monkeypatch.setattr(client, "state", lossy)
+    for title in ("Better Call Saul", "El Camino"):
+        tv.playback = {**EPISODE, "title": title}
+        await until(lambda title=title: hass.states.get(PLAYER).attributes["media_series_title"] == title)
+    assert lost
+    assert set(seen) == {"playing"}
 
 
 async def test_pause_twice_does_not_play_again(hass: HomeAssistant, tv: FakeTv, paired: MockConfigEntry) -> None:

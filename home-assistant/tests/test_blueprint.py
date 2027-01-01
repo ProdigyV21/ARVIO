@@ -29,36 +29,34 @@ async def test_lights_dim_for_a_film_and_come_back(hass: HomeAssistant, monkeypa
 
     player("idle", None)
     hass.states.async_set("light.lamp", "on", {"brightness": 200})
+    hass.states.async_set("light.bed", "on", {"brightness": 90})
     hass.states.async_set("light.dark", "off")
-    assert await async_setup_component(hass, "scene", {})
-    dimmed = async_mock_service(hass, "light", "turn_on")
+    calls = async_mock_service(hass, "light", "turn_on")
     blueprint = Blueprint(
         yaml_util.load_yaml_dict(FILE), expected_domain="automation", path="arvio.yaml", schema=async_get_blueprints(hass)._blueprint_schema
     )
     monkeypatch.setattr(async_get_blueprints(hass), "_load_blueprint", lambda path: blueprint)
-    use = {"path": "arvio.yaml", "input": {"player": PLAYER, "lights": ["light.lamp", "light.dark"]}}
+    use = {"path": "arvio.yaml", "input": {"player": PLAYER, "lights": ["light.lamp", "light.bed", "light.dark"]}}
     assert await async_setup_component(hass, "automation", {"automation": {"alias": "Movie", "use_blueprint": use}})
     await hass.async_block_till_done()
-    restored = async_mock_service(hass, "scene", "turn_on")
 
     player("playing", "channel")
     await settle()
-    assert not dimmed
+    assert not calls
 
     player("playing")
     await settle()
-    assert [(call.data["entity_id"], call.data["brightness_pct"]) for call in dimmed] == [(["light.lamp"], 10)]
-    assert hass.states.get("scene.arvio_movie")
+    assert [(call.data["entity_id"], call.data["brightness_pct"]) for call in calls] == [(["light.bed", "light.lamp"], 10)]
 
     # The next episode.
     player("idle", None)
     await settle()
     player("playing")
     await later(6)
-    assert not restored
-    assert len(dimmed) == 1
+    assert len(calls) == 1
 
+    hass.states.async_set("light.bed", "off")
     player("paused")
     await settle()
     await later(6)
-    assert [call.data["entity_id"] for call in restored] == [["scene.arvio_movie"]]
+    assert [(call.data["entity_id"], call.data["brightness"]) for call in calls[1:]] == [(["light.lamp"], 200)]

@@ -78,7 +78,11 @@ async def test_search(ask: Any, tv: FakeTv) -> None:
     assert await found("dune", media_filter_classes=["tv_show"]) == ["Breaking Bad"]
     assert await found("dune", media_filter_classes=["album"]) == []
     assert await found("d") == []
+    titles = tv.lists.pop("search")
+    assert await found("news 24") == ["News 24", "Dune Channel"]
     del tv.lists["channels"]
+    assert not (await ask("search_media", search_query="dune"))["success"]
+    tv.lists["search"] = titles
     assert await found("dune") == ["Dune", "Breaking Bad"]
 
 
