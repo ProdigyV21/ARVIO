@@ -1012,11 +1012,16 @@ async function startSignup(event, email, password, { tvCode = "", redirectUri = 
 
 async function loadPendingSignup(event, token) {
   const [emailHash, secret] = String(token || "").split(".");
-  const key = pendingSignupKey(emailHash, secret || "");
-  const pending = /^[a-f0-9]{64}$/.test(emailHash) && secret
-    ? await getJSONOrNull(freshAuthStores(event), key)
-    : null;
-  if (!pending || !safeTokenEqual(secret, pending.secretHash) || Date.now() > Date.parse(pending.expiresAt || "")) {
+  const valid = /^[a-f0-9]{64}$/.test(emailHash) && !!secret;
+  let key = pendingSignupKey(emailHash, secret || "");
+  let pending = valid ? await getJSONOrNull(freshAuthStores(event), key) : null;
+  if (valid && !pending) {
+    // Links emailed before January 1, 2027, 16:00 UTC are kept per address. Can go after January 2, 2027.
+    key = `signup-pending/${emailHash}.json`;
+    pending = await getJSONOrNull(freshAuthStores(event), key);
+  }
+  const known = !!pending && [pending.secretHash, ...(pending.earlierSecretHashes || [])].some((hash) => safeTokenEqual(secret, hash));
+  if (!known || Date.now() > Date.parse(pending.expiresAt || "")) {
     const error = new Error("This link is no longer valid. If you already used it, sign in. Otherwise create your account again.");
     error.statusCode = 400;
     throw error;

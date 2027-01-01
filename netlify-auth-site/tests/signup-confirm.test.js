@@ -218,6 +218,19 @@ test("sign-up emails are limited, and a refused email is reported", async () => 
   assert.match(failed.body.error, /could not send the email/);
 });
 
+test("a link emailed before sign-ups were kept per link still works", async () => {
+  const { backend, call, records, account, token } = fixture();
+  await call("handleCloudAuthEmail", { email, password });
+  const [key, pending] = [...records].find(([name]) => name.includes("/signup-pending/"));
+  records.delete(key);
+  const old = `arvio-auth/signup-pending/${backend.sha256(email)}.json`;
+  records.set(old, { ...pending, secretHash: "replaced", earlierSecretHashes: [pending.secretHash] });
+  assert.equal((await call("handleSignupConfirm", { token: `${token().split(".")[0]}.guess`, password })).status, 400);
+  assert.equal((await call("handleSignupConfirm", { token: token(), password })).status, 200);
+  assert.ok(account());
+  assert.equal(records.has(old), false);
+});
+
 test("one address gets at most five sign-up emails an hour", async () => {
   const { backend, call, sent, records } = fixture();
   const seen = [];
