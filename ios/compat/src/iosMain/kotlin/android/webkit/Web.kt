@@ -64,7 +64,7 @@ open class WebView(c: Context) : android.view.ViewGroup(c) {
     fun reload() { web.reload() }; fun stopLoading() { web.stopLoading() }; fun canGoBack() = web.canGoBack; fun goBack() { web.goBack() }; fun onPause() {}; fun onResume() {}; val url: String? get() = web.URL?.absoluteString
     private var gone = false
     fun destroy() { if (gone) return; gone = true; web.stopLoading(); web.navigationDelegate = null; web.UIDelegate = null; web.configuration.userContentController.removeAllUserScripts(); web.loadHTMLString("", null) }
-    override fun clearFocus() { super.clearFocus(); web.endEditing(true) }
+    override fun clearFocus() { super.clearFocus(); web.resignFirstResponder() }
     @OptIn(ExperimentalComposeUiApi::class)
     @Composable override fun Content(modifier: Modifier) { key(this) { UIKitView(factory = { web }, modifier = modifier, properties = UIKitInteropProperties(interactionMode = UIKitInteropInteractionMode.NonCooperative, isNativeAccessibilityEnabled = true)) } }
     companion object { fun setWebContentsDebuggingEnabled(b: Boolean) {} }

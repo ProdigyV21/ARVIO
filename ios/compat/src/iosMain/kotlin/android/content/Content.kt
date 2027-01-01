@@ -155,6 +155,8 @@ object Services {
         return ComponentName("com.arvio.tv", i.target!!.name)
     }
     private var startId = 0
+    /** The running service of a class, started if it was not. Main thread. */
+    internal fun running(k: kotlin.reflect.KClass<*>): android.app.Service? = running[k] ?: services[k]?.invoke()?.also { running[k] = it; it.attach(android.app.ActivityThread.app ?: RootContext); it.onCreate() }
     internal fun stop(i: Intent): Boolean { val s = running.remove(i.target?.kclass) ?: return false; s.onDestroy(); return true }
     internal fun stopped(s: android.app.Service) { if (running.remove(s::class) != null) android.os.Handler(android.os.Looper.getMainLooper()).post { s.onDestroy() } }
 }

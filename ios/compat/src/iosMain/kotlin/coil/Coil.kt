@@ -19,6 +19,7 @@ import java.io.File
 import okhttp3.OkHttpClient
 import okio.FileSystem
 import okio.Path.Companion.toPath
+import kotlinx.coroutines.IO
 import okio.SYSTEM
 
 interface ImageLoaderFactory { fun newImageLoader(): ImageLoader }
@@ -34,7 +35,7 @@ class ImageLoader internal constructor(val r: coil3.ImageLoader) {
         fun okHttpClient(h: OkHttpClient) = apply { http = { h } }; fun okHttpClient(h: () -> OkHttpClient) = apply { http = h }; fun memoryCache(f: () -> coil3.memory.MemoryCache?) = apply { mem = f }; fun diskCache(f: () -> coil3.disk.DiskCache?) = apply { disk = f }; fun crossfade(b: Boolean) = this; fun crossfade(i: Int) = this; fun respectCacheHeaders(b: Boolean) = this; fun allowRgb565(b: Boolean) = this; fun allowHardware(b: Boolean) = this; fun bitmapConfig(x: android.graphics.Bitmap.Config) = this; fun error(i: Int) = this; fun placeholder(i: Int) = this; fun components(f: Components.() -> Unit) = this; fun dispatcher(d: Any) = this
         fun build(): ImageLoader { val h by lazy { http() }; val b = coil3.ImageLoader.Builder(PlatformContext.INSTANCE); mem?.let { b.memoryCache(it) }; disk?.let { b.diskCache(it) }
             b.components {
-                add(coil3.map.Mapper<File, coil3.Uri> { d, _ -> coil3.Uri(scheme = "file", path = d.absolutePath) }, File::class); add(coil3.map.Mapper<android.net.Uri, coil3.Uri> { d, _ -> with(coil3.Uri.Companion) { d.toString().let { s -> coil3.Uri(scheme = d.scheme, authority = d.authority, path = if (d.scheme == null || d.scheme == "file") d.path else d.encodedPath, query = d.encodedQuery) } } }, android.net.Uri::class)
+                add(coil3.map.Mapper<File, coil3.Uri> { d, _ -> coil3.Uri(scheme = "file", path = d.absolutePath) }, File::class); add(coil3.map.Mapper<android.net.Uri, coil3.Uri> { d, _ -> coil3.Uri(scheme = d.scheme, authority = d.authority, path = if (d.scheme == null || d.scheme == "file") d.path else d.encodedPath, query = d.encodedQuery) }, android.net.Uri::class)
                 add(coil3.map.Mapper<Int, coil3.Uri> { d, _ -> coil3.Uri(scheme = "file", path = android.content.res.Resources.system.file(d).absolutePath) }, Int::class)
                 add(Fetcher.Factory<coil3.Uri> { d, o, l -> if (d.scheme == "http" || d.scheme == "https") Http(d.toString(), o, l, h) else null }, coil3.Uri::class)
                 add(SvgDecoder.Factory()); add(Pictures)
@@ -49,13 +50,14 @@ private class Http(private val url: String, private val o: Options, private val 
         if (!o.networkCachePolicy.readEnabled) throw java.io.IOException("No network for $url")
         val q = okhttp3.Request.Builder().url(url); o.extras[HEADERS]?.let { q.headers(it) }
         val a = http.newCall(q.build()).executeAsync(); try {
-            if (!a.isSuccessful) throw java.io.IOException("HTTP ${a.code}: $url"); val body = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { a.body.bytes() }; val t = a.header("Content-Type")
+            if (!a.isSuccessful) throw java.io.IOException("HTTP ${a.code}: $url"); val body = kotlinx.coroutines.withContext(io) { a.body.bytes() }; val t = a.header("Content-Type")
             if (dc != null && o.diskCachePolicy.writeEnabled) dc.openEditor(k)?.let { e -> try { dc.fileSystem.write(e.metadata) { writeUtf8(t ?: "") }; dc.fileSystem.write(e.data) { write(body) }; e.commit() } catch (x: Exception) { try { e.abort() } catch (_: Exception) {} } }
             return SourceFetchResult(ImageSource(okio.Buffer().write(body), FileSystem.SYSTEM), type(t), DataSource.NETWORK)
         } finally { a.close() }
     }
-    private fun type(t: String?) = (if (t.isNullOrEmpty() || t.startsWith("text/plain")) coil3.util.MimeTypeMap.getMimeTypeFromUrl(url) ?: t else t)?.substringBefore(';')?.ifEmpty { null }
+    private fun type(t: String?) = (if (t.isNullOrEmpty() || t.startsWith("text/plain")) (if (url.substringBefore('?').endsWith(".svg", true)) "image/svg+xml" else null) ?: t else t)?.substringBefore(';')?.ifEmpty { null }
 }
+private val io = with(kotlinx.coroutines.Dispatchers) { IO }
 private suspend fun okhttp3.Call.executeAsync(): okhttp3.Response = kotlinx.coroutines.suspendCancellableCoroutine { c -> c.invokeOnCancellation { cancel() }; enqueue(object : okhttp3.Callback { override fun onFailure(call: okhttp3.Call, e: java.io.IOException) { if (c.isActive) c.resumeWith(Result.failure(e)) }; override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) { if (c.isActive) c.resumeWith(Result.success(response)) else response.close() } }) }
 
 /** Decodes to about the size it is shown at, turns photos the right way up and remembers whether a picture has see-through parts. */
