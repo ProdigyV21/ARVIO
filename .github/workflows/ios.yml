@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   compile:
-    if: ${{ !contains(github.event.head_commit.message, '[app]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[app]') && !contains(github.event.head_commit.message, '[player]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -30,7 +30,22 @@ jobs:
           grep -vE '^(w: |> Task .*(UP-TO-DATE|NO-SOURCE|FROM-CACHE)$|Download)' /tmp/out.txt | grep -E '^e: |error|BUILD|wrong|Could not|FAILED|Exception' | sed "s#file://$GITHUB_WORKSPACE/##" | cut -c1-400 | head -3000
           tail -40 /tmp/out.txt | cut -c1-600
           exit $R
+  # mpv and FFmpeg; kept, and only built again when its script changes.
+  player:
+    if: ${{ contains(github.event.head_commit.message, '[app]') || contains(github.event.head_commit.message, '[player]') }}
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: made
+        with:
+          path: ios/app/Libs/MPVKit
+          key: player-${{ hashFiles('ios/ci/player.sh') }}
+      - if: steps.made.outputs.cache-hit != 'true'
+        run: bash ios/ci/player.sh
   app:
+    needs: player
     if: ${{ contains(github.event.head_commit.message, '[app]') }}
     strategy:
       fail-fast: false
@@ -80,6 +95,11 @@ jobs:
             ios/shell/build/bin
             ios/core/build/prepared
           key: ${{ steps.made.outputs.cache-primary-key }}
+      - uses: actions/cache/restore@v4
+        with:
+          path: ios/app/Libs/MPVKit
+          key: player-${{ hashFiles('ios/ci/player.sh') }}
+          fail-on-cache-miss: true
       - name: app
         working-directory: ios
         run: bash ci/app.sh ${{ matrix.sdk }} ${{ matrix.bin }} ${{ matrix.config }}

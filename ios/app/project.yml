@@ -5,7 +5,7 @@ options:
   deploymentTarget: { iOS: "16.0" }
   createIntermediateGroups: true
 packages:
-  MPVKit: { url: https://github.com/mpvkit/MPVKit.git, from: "0.40.0" }
+  MPVKit: { path: Libs/MPVKit }
   TDLibFramework: { url: https://github.com/Swiftgram/TDLibFramework.git, from: "1.8.31" }
 settings:
   base:
