@@ -431,7 +431,7 @@ all('[type=search]').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')i.blur()});
 // Shown until the TV reports it. What the TV still plays meanwhile is on its way out.
 let starting=null;
 const started=on=>on&&on.type===starting.type&&on.id===starting.id&&(starting.episode==null||on.season===starting.season&&on.episode===starting.episode);
-const openTitle=(item,play,more={})=>send({t:'open',type:item.type,id:item.id,play,...more}).then(ok=>{toast(!ok?T.failed:play?T.playing:T.opened);if(!ok)return closeSheet();if(web){web.wanted=null;web.opened()}if(play){
+const openTitle=(item,play,more={})=>send({t:'open',type:item.type,id:item.id,play,...more}).then(ok=>{toast(!ok?T.failed:play?T.playing:T.opened);if(!ok){if(!profile)wanted={...item,...more};return closeSheet()}if(web){web.wanted=null;web.opened()}if(play){
  const mine=starting={type:item.type,id:item.id,...more,title:item.title,subtitle:which(more),artwork:item.backdrop||item.image,live:false,playing:true,position:0,duration:0,speed:1,audio:[],subtitles:[],sources:[],subtitleDelay:0};
  setTimeout(()=>{if(starting!==mine)return;starting=null;if(token)listen()},10000);show(mine);open_('remote')}closeSheet()});
 const at=item=>item.type==='tv'&&item.season!=null&&item.episode!=null?{season:item.season,episode:item.episode}:{};
@@ -476,7 +476,7 @@ all('nav [data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab!==tab){tap();op
 let run=0;
 // Another profile has other titles and channels.
 let profile;
-function opened(now){const before=profile;profile=now;if(before===undefined||now===before)return;home=null;for(const id of ['idle','titles','channels'])$(id).replaceChildren();resume();room();reload()}
+function opened(now){const before=profile;profile=now;if(before===undefined||now===before)return;home=null;for(const id of ['idle','titles','channels'])$(id).replaceChildren();resume();room();reload();if(now)offer()}
 function reload(){loadHome();if(tab==='browse'&&$('query').value.trim().length>1)browse();if(tab==='live')channels()}
 async function listen(){const mine=++run;let v='',wait=500;while(mine===run){
  try{const r=await call('/state?v='+encodeURIComponent(v),{wait:30000});if(mine!==run)return;
@@ -485,8 +485,8 @@ async function listen(){const mine=++run;let v='',wait=500;while(mine===run){
  catch{if(mine!==run)return;v='';status(false);await new Promise(r=>setTimeout(r,wait));wait=Math.min(wait*2,8000)}}}
 // A phone that wakes up asks again at once, instead of waiting for a dead request.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token){listen();reload()}});
-function start(){$('foot').hidden=$('padtoggle').hidden=$('dot').hidden=false;open_('remote');listen();loadHome();
- // Another page may only suggest a title: nothing plays until it is tapped here.
- if(wanted&&['movie','tv'].includes(wanted.type)&&Number.isInteger(wanted.id)){const {type,id,season,episode}=wanted;details({type,id,title:String(wanted.title||'').slice(0,200),season:season??null,episode:episode??null});wanted=null}}
+function start(){$('foot').hidden=$('padtoggle').hidden=$('dot').hidden=false;open_('remote');listen();loadHome();offer()}
+// Another page may only suggest a title: nothing plays until it is tapped here. Refused while no profile was open, it comes back with the profile.
+function offer(){if(wanted&&['movie','tv'].includes(wanted.type)&&Number.isInteger(wanted.id)){const {type,id,season,episode}=wanted;details({type,id,title:String(wanted.title||'').slice(0,200),season:season??null,episode:episode??null});wanted=null}}
 token?start():unpaired();
 </script></body></html>
