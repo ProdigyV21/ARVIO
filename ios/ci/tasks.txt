@@ -1,1 +1,1 @@
-:compat:compileKotlinIosArm64
+:core:compileKotlinIosArm64
