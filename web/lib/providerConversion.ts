@@ -3,10 +3,16 @@
 //
 // On a computer the browser goes first: measured on TorBox it starts sooner (2-8 s against
 // 5-14 s), and it keeps HDR and the original picture, where TorBox makes H.264 without HDR.
-// On an iPhone or iPad it is the other way round. WebKit opens no MKV, its memory for a page
+// That ends with very heavy films. TorBox hands one reader 25-45 Mbit/s in the first half
+// minute, also on a fast line: films of 29 and 64 Mbit/s stuttered and took 6-25 s to jump
+// in, those of 20 Mbit/s played on. Converted, the same films were half a minute ahead and
+// jumped in 0.5-5 s.
+// On an iPhone or iPad the service always goes first. WebKit opens no MKV, its memory for a page
 // is small and its own HLS player is the one thing that always works, so TorBox goes first
 // and the browser is what is left when TorBox does not deliver.
 import { parseDebridStream } from "./debrid";
+import { exceedsConnection, fileMbps, rankingRuntimeMinutes } from "./connectionBudget";
+import { streamSizeBytes } from "./sourceRank";
 import { canTryRemux, playbackPlan } from "./streamCompatibility";
 import type { StreamSource } from "./types";
 
@@ -28,8 +34,15 @@ export function rememberProviderRefusal(stream: StreamSource, reason: string) {
   if (info && /pro plan|PLAN_RESTRICTED/i.test(reason)) refused.add(info.apiKey);
 }
 
+/** From this average bit rate a computer leaves the conversion to the service too. */
+export const HEAVY_MBPS = 25;
+export function tooHeavyForBrowser(stream: StreamSource, minutes = rankingRuntimeMinutes() ?? 110) {
+  const bytes = streamSizeBytes(stream);
+  return (fileMbps(bytes, minutes * 60) ?? 0) >= HEAVY_MBPS || exceedsConnection(bytes, minutes);
+}
+
 export function providerConvertsFirst(stream: StreamSource, appleTouch = isAppleTouch()) {
-  if (!appleTouch || stream.transcoded || stream.homeServer || stream.providerFailed) return false;
+  if (!(appleTouch || tooHeavyForBrowser(stream)) || stream.transcoded || stream.homeServer || stream.providerFailed) return false;
   const info = parseDebridStream(stream.originalUrl ?? stream.url);
   return info?.provider === "torbox" && !refused.has(info.apiKey) && playbackPlan(stream).method === "remux";
 }

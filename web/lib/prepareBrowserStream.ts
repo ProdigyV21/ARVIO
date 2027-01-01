@@ -57,7 +57,8 @@ export async function prepareBrowserStream(stream: StreamSource, settings: AppSe
     }
     return converted(stream, result);
   }
-  if (debrid && !options.forceRemux && !options.forceDirect && providerConvertsFirst(stream)) {
+  // `convertAudio` says what the file needs, not that the browser must be the one doing it.
+  if (debrid && (!options.forceRemux || stream.convertAudio) && !options.forceDirect && providerConvertsFirst(stream)) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), PROVIDER_FIRST_MS); });
     const result = await Promise.race([resolveTranscodeStream(debrid, providerAudio), late]).finally(() => clearTimeout(timer));
