@@ -105,6 +105,7 @@ class FloatBuffer(private val b: ByteBuffer) : Buffer(b.capacity() / 4) {
 class IntBuffer(private val b: ByteBuffer) : Buffer(b.capacity() / 4) { fun get(): Int = b.getInt(4 * pos++); fun put(v: Int): IntBuffer { b.putInt(4 * pos++, v); return this } }
 class LongBuffer(private val b: ByteBuffer) : Buffer(b.capacity() / 8) {
     fun get(): Long = b.getLong(8 * pos++)
+    fun get(d: LongArray): LongBuffer { for (i in d.indices) d[i] = get(); return this }
     companion object { fun wrap(d: LongArray) = LongBuffer(ByteBuffer.allocate(d.size * 8).also { x -> d.forEach { x.putLong(it) }; x.rewind() }) }
 }
 class CharBuffer(private val s: String) : CharSequence by s { override fun toString() = s; companion object { fun wrap(s: CharSequence) = CharBuffer(s.toString()) } }

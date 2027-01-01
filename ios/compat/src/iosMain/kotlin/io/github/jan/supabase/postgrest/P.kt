@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
 
-class Postgrest internal constructor(private val c: SupabaseClient) { companion object; fun from(table: String) = Table(c, table); operator fun get(table: String) = from(table) }
+class Postgrest internal constructor(private val c: SupabaseClient) { companion object Plugin; fun from(table: String) = Table(c, table); operator fun get(table: String) = from(table) }
 val SupabaseClient.postgrest: Postgrest get() = postgrestOf
 class Filter internal constructor() { internal val q = ArrayList<String>(); private fun add(k: String, op: String, v: Any?) { q.add(java.net.URLEncoder.encode(k, "UTF-8") + "=" + op + "." + java.net.URLEncoder.encode(v.toString(), "UTF-8")) }; fun eq(k: String, v: Any) = add(k, "eq", v); fun neq(k: String, v: Any) = add(k, "neq", v); fun gt(k: String, v: Any) = add(k, "gt", v); fun gte(k: String, v: Any) = add(k, "gte", v); fun lt(k: String, v: Any) = add(k, "lt", v); fun lte(k: String, v: Any) = add(k, "lte", v) }
 class Ask internal constructor() { internal val f = Filter(); fun filter(b: Filter.() -> Unit) { f.b() }; private var n = ""; fun limit(count: Long) { f.q.add("limit=$count") }; fun single() {} }

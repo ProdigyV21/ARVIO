@@ -23,7 +23,7 @@ interface SessionManager { suspend fun saveSession(session: UserSession); suspen
 class MemoryCodeVerifierCache
 class Auth internal constructor(private val c: SupabaseClient, private val g: Config) {
     class Config { var sessionManager: SessionManager? = null; var codeVerifierCache: MemoryCodeVerifierCache? = null; var autoLoadFromStorage = true; var autoSaveToStorage = true; var alwaysAutoRefresh = true }
-    companion object
+    companion object Plugin
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default); private var job: Job? = null; @Volatile private var now: UserSession? = null
     init { if (g.autoLoadFromStorage) scope.launch { try { loadFromStorage(g.alwaysAutoRefresh) } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Auth", "load: ${e.message}") } } }
     fun currentSessionOrNull(): UserSession? = now; fun currentUserOrNull(): UserInfo? = now?.user; fun currentAccessTokenOrNull(): String? = now?.accessToken

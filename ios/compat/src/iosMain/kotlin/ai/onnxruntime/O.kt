@@ -9,7 +9,7 @@ class OrtException(m: String) : Exception(m)
 class TensorInfo(val shape: LongArray)
 abstract class OnnxValue : AutoCloseable { override fun close() {} }
 class OnnxTensor internal constructor(val info: TensorInfo, internal val f: FloatArray?, internal val l: LongArray?) : OnnxValue() { val floatBuffer: FloatBuffer get() = FloatBuffer.wrap(f ?: FloatArray(0)); val longBuffer: LongBuffer get() = LongBuffer.wrap(l ?: LongArray(0))
-    companion object { fun createTensor(e: OrtEnvironment, b: FloatBuffer, shape: LongArray): OnnxTensor { val a = FloatArray(b.remaining()); b.duplicate().get(a); return OnnxTensor(TensorInfo(shape), a, null) }; fun createTensor(e: OrtEnvironment, b: LongBuffer, shape: LongArray): OnnxTensor { val a = LongArray(b.remaining()); b.duplicate().get(a); return OnnxTensor(TensorInfo(shape), null, a) } } }
+    companion object { fun createTensor(e: OrtEnvironment, b: FloatBuffer, shape: LongArray): OnnxTensor { val a = FloatArray(b.remaining()); b.get(a); return OnnxTensor(TensorInfo(shape), a, null) }; fun createTensor(e: OrtEnvironment, b: LongBuffer, shape: LongArray): OnnxTensor { val a = LongArray(b.remaining()); b.get(a); return OnnxTensor(TensorInfo(shape), null, a) } } }
 class OnnxModelMetadata(val customMetadata: Map<String, String>)
 class OrtEnvironment private constructor() { fun createSession(path: String, o: OrtSession.SessionOptions) = OrtSession((Hosts.onnx ?: throw UnsatisfiedLinkError("No model library")).open(path, o.threads) ?: throw OrtException("Could not open $path")); companion object { private val one = OrtEnvironment(); fun getEnvironment() = one } }
 class OrtSession internal constructor(private val h: OnnxModelHandle) : AutoCloseable {

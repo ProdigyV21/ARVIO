@@ -1,7 +1,15 @@
 @file:Suppress("unused", "UNUSED_PARAMETER")
 package androidx.media3.exoplayer
 import android.content.Context
-interface RenderersFactory
+interface RenderersFactory {
+    /** What the app does with subtitles before they show. */
+    fun textOutput(output: androidx.media3.exoplayer.text.TextOutput): androidx.media3.exoplayer.text.TextOutput = output
+    /** How much later subtitles and sound come, asked time and again. */
+    val textOffsetUs: Long get() = 0
+    val audioOffsetUs: Long get() = 0
+    /** Called on every step of the player; [next]: the lines still to come. */
+    fun onPosition(positionUs: Long, next: () -> List<androidx.media3.exoplayer.text.TimedCues>) {}
+}
 /** mpv does the decoding, so these choices have nothing left to change. */
 open class DefaultRenderersFactory(c: Context) : RenderersFactory { fun setExtensionRendererMode(m: Int) = this; fun setEnableDecoderFallback(b: Boolean) = this; fun setEnableAudioTrackPlaybackParams(b: Boolean) = this; fun setEnableAudioFloatOutput(b: Boolean) = this; fun setMediaCodecSelector(s: Any) = this; fun setAllowedVideoJoiningTimeMs(t: Long) = this; fun forceEnableMediaCodecAsynchronousQueueing() = this; companion object { const val EXTENSION_RENDERER_MODE_OFF = 0; const val EXTENSION_RENDERER_MODE_ON = 1; const val EXTENSION_RENDERER_MODE_PREFER = 2 } }
 interface LoadControl { /** Most seconds and bytes to read ahead, and bytes to keep behind. */ val aheadMs: Int get() = 50_000; val bytes: Int get() = 0; val backMs: Int get() = 0; val startMs: Int get() = 1000; val againMs: Int get() = 2000 }
