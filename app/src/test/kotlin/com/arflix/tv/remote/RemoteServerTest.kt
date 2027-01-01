@@ -111,7 +111,10 @@ class RemoteServerTest {
         val open = """{"t":"open","type":"movie","id":603,"play":true}"""
         assertEquals(409, call("/browse/search?q=dune").first)
         assertEquals(409, call("/command", body = open).first)
+        val before = JSONObject(call("/state").second)
+        assertFalse(before.getBoolean("profile"))
         hub.isProfileOpen = true
+        assertTrue(JSONObject(call("/state?v=${before.getString("v")}").second).getBoolean("profile"))
         assertEquals(200, call("/command", body = open).first)
         assertEquals("dune 2", JSONObject(call("/browse/search?q=dune%202").second).getString("q"))
         assertEquals(404, call("/browse/settings").first)

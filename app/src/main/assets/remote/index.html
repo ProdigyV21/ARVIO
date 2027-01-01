@@ -385,7 +385,7 @@ let drawn='';
 function options(motion){const left=p.sleepLeft?Math.max(1,Math.round(p.sleepLeft/60000)):0,delay=p.subtitleDelay,subs=chosen(p.subtitles),mark=list=>i=>list.forEach((t,j)=>t.selected=i===j);
  const now=JSON.stringify([p.title,p.subtitle,p.subtitles,delay,p.audio,p.sources,p.speed,left]);if(!motion&&now===drawn)return;drawn=now;
  const kept=motion?null:all('.rail',sheet).map(r=>r.scrollLeft),scrolled=motion?0:sheet.querySelector('.body')?.scrollTop||0,focus=motion?-1:all('button',sheet).indexOf(document.activeElement);
- const choose=(title,list,t,first=[])=>row(title,names(list)[chosen(list)]?.[1]||T.off,()=>choices(title,[...first,...names(list)],chosen(list),i=>{mark(list)(i);send({t,i,label:list[i]?.label})}));
+ const choose=(title,list,t,first=[])=>row(title,names(list)[chosen(list)]?.[1]||(t==='subtitle'?T.off:''),()=>choices(title,[...first,...names(list)],chosen(list),i=>{mark(list)(i);send({t,i,label:list[i]?.label})}));
  const step=(sign,by)=>labelled(make('button',{textContent:sign,onclick:()=>{tap();send({t:'subtitledelay',ms:Math.max(-120000,Math.min(120000,p.subtitleDelay+by))})}}),by<0?T.earlier:T.later);
  const here=phone&&p.id&&!p.live&&make('button',{className:'main',onclick:async e=>{e.currentTarget.disabled=true;const {type,id,season,episode,playing}=p,title=JSON.stringify({type,id,season,episode,at:Math.round(position())}),pause=()=>send({t:'key',k:'playpause'});
   // The TV first: this page is gone as soon as the phone plays.
@@ -467,9 +467,12 @@ function open_(name){const to=TABS.indexOf(name),by=to-TABS.indexOf(tab),page=$(
 all('nav [data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab!==tab){tap();open_(b.dataset.tab)}else $(tab).scrollTo({top:0,behavior:'smooth'})});
 
 let run=0;
+// Another profile has other titles and channels.
+let profile;
+function opened(now){const before=profile;profile=now;if(before===undefined||now===before)return;home=null;for(const id of ['idle','titles','channels'])$(id).replaceChildren();resume();room();tab==='browse'?browse():loadHome();if(tab==='live')channels()}
 async function listen(){const mine=++run;let v='',wait=500;while(mine===run){
  try{const r=await call('/state?v='+encodeURIComponent(v),{wait:30000});if(mine!==run)return;
-  if(r.status===401)return unpaired();const s=await r.json();v=s.v;wait=500;$('device').textContent=s.device;status(true);if(starting&&started(s.playback))starting=null;show(starting||s.playback);heard(!!s.typing)}
+  if(r.status===401)return unpaired();const s=await r.json();v=s.v;wait=500;$('device').textContent=s.device;status(true);opened(s.profile);if(starting&&started(s.playback))starting=null;show(starting||s.playback);heard(!!s.typing)}
  // Forget what it knew: the TV then answers at once, instead of with the next change.
  catch{if(mine!==run)return;v='';status(false);await new Promise(r=>setTimeout(r,wait));wait=Math.min(wait*2,8000)}}}
 // A phone that wakes up asks again at once, instead of waiting for a dead request.

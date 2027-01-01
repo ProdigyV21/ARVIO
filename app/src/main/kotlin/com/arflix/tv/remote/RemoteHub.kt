@@ -111,12 +111,12 @@ class RemoteHub @Inject constructor() {
         return _commands.tryEmit(command)
     }
 
-    /** A position that only moved on by itself is no news: remotes count along. */
+    /** A position that only moved on by itself is no news: remotes count along. Live TV has none. */
     @Synchronized
     fun publish(owner: Any, playback: RemotePlayback, now: Long = remoteNow()) {
         val known = _state.value
         if (publisher === owner && known.playback?.copy(positionMs = playback.positionMs) == playback &&
-            abs(known.positionMs(now) - playback.positionMs) < DRIFT_MS) return
+            (playback.isLive || abs(known.positionMs(now) - playback.positionMs) < DRIFT_MS)) return
         publisher = owner
         _state.update { it.copy(playback = playback, positionAtMs = now) }
     }

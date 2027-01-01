@@ -68,7 +68,7 @@ class RemoteServer(
         val known = session.parameters["v"]?.firstOrNull()
         return runBlocking {
             var typing = desk.canType()
-            fun version() = "${hub.state.value.hashCode()}${if (typing) "t" else ""}"
+            fun version() = "${hub.state.value.hashCode()}${if (typing) "t" else ""}${if (hub.isProfileOpen) "p" else ""}"
             withTimeoutOrNull(pollMs) {
                 while (version() == known) {
                     val before = hub.state.value
@@ -78,7 +78,7 @@ class RemoteServer(
             }
             json(
                 Response.Status.OK,
-                JSONObject().put("v", version()).put("device", deviceName).put("typing", typing)
+                JSONObject().put("v", version()).put("device", deviceName).put("typing", typing).put("profile", hub.isProfileOpen)
                     .put("playback", hub.state.value.playbackJson(remoteNow())),
             )
         }

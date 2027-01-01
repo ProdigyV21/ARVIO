@@ -50,6 +50,11 @@ class RemoteHubTest {
         assertEquals(40_000, hub.state.value.positionMs(now = 7_000))
         hub.publish(this, film.copy(positionMs = 40_000, isPlaying = false), now = 7_100)
         assertEquals(40_000, hub.state.value.positionMs(now = 90_000))
+        val channel = RemotePlayback("News", isLive = true, isPlaying = true)
+        hub.publish(this, channel, now = 100_000)
+        val live = hub.state.value
+        hub.publish(this, channel, now = 160_000)
+        assertSame(live, hub.state.value)
     }
 
     @Test
@@ -93,6 +98,8 @@ class RemoteHubTest {
         val paired = listOf(RemoteTv("Chromecast", "192.168.1.5:8120", "t1", "a"), RemoteTv("Chromecast", "192.168.1.9:8120", "t2", "b"))
         val found = listOf(RemoteTv("Chromecast (2)", "192.168.1.7:8121", id = "a"), RemoteTv("Chromecast", "192.168.1.8:8120", id = "c"))
         assertEquals(listOf(RemoteTv("Chromecast (2)", "192.168.1.7:8121", "t1", "a"), paired[1], found[1]), mergeTvs(paired, found))
+        // Another device that announces the same id gets no token while the TV is where it was.
+        assertEquals(paired, mergeTvs(paired, found.take(1) + paired[0].copy(token = "")))
     }
 
     @Test

@@ -64,6 +64,7 @@ class RemoteControl @Inject constructor(
     /** Every phone paired so far is refused from its next request on. */
     fun unpairAll() {
         _token.value = newToken()
+        hub.setSleepAt(null)
         // The digits on the screen would let them in again.
         if (pairing.code.value != null) pairing.open()
     }

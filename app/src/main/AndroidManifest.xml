@@ -249,11 +249,7 @@
         <service
             android:name=".remote.PhoneRemoteService"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaSessionService" />
-            </intent-filter>
-        </service>
+            android:foregroundServiceType="mediaPlayback" />
 
         <service
             android:name=".music.MusicPlaybackService"
