@@ -55,7 +55,7 @@ class Resources internal constructor(private val c: Configuration) {
     val assets get() = AssetManager
     open class NotFoundException(m: String? = null) : RuntimeException(m)
     object Theme
-    fun getString(id: Int): String { val k = (id and 0xffff).toString(); for (t in tables) t[k]?.let { return it }; throw NotFoundException("String resource ID #0x${id.toString(16)}") }
+    fun getString(id: Int): String { if (id ushr 24 == 1) return SystemText.of(id); val k = (id and 0xffff).toString(); for (t in tables) t[k]?.let { return it }; throw NotFoundException("String resource ID #0x${id.toString(16)}") }
     fun getText(id: Int): CharSequence = getString(id)
     fun getString(id: Int, vararg a: Any?): String = getString(id).let { s -> java.util.Formatter.format(c.locale, s, a) }
     fun getQuantityString(id: Int, n: Int): String { val k = "p" + (id and 0xffff); val q = Plurals.of(c.locale.language, n); for (t in tables) (t["$k\t$q"] ?: t["$k\tother"])?.let { return it }; throw NotFoundException("Plural resource ID #0x${id.toString(16)}") }
@@ -64,8 +64,10 @@ class Resources internal constructor(private val c: Configuration) {
     fun getResourceEntryName(id: Int): String = AppFiles.ids[id]?.name ?: throw NotFoundException("Resource ID #0x${id.toString(16)}")
     fun openRawResource(id: Int): InputStream = java.io.FileInputStream(file(id))
     internal fun file(id: Int) = File(AppFiles.root, "res/" + (AppFiles.ids[id]?.file ?: throw NotFoundException("Resource ID #0x${id.toString(16)}")))
-    fun getColor(id: Int, t: Theme?): Int = android.graphics.Color.parseColor(AppFiles.ids[id]?.file ?: throw NotFoundException("Color #$id"))
+    fun getColor(id: Int, t: Theme?): Int = if (id ushr 24 == 1) 0 else android.graphics.Color.parseColor(AppFiles.ids[id]?.file ?: throw NotFoundException("Color #$id"))
     fun getColor(id: Int) = getColor(id, null)
+    private val fonts = HashMap<Int, android.graphics.Typeface>()
+    fun getFont(id: Int): android.graphics.Typeface = synchronized(fonts) { fonts.getOrPut(id) { android.graphics.Typeface.createFromFile(file(id)) } }
     fun getDimensionPixelSize(id: Int): Int = 0
     fun updateConfiguration(c: Configuration, m: Any?) {}
     companion object { val system: Resources by lazy { Resources(Configuration()) }; fun getSystem() = system }
@@ -99,3 +101,5 @@ object Screen {
     fun metrics(): android.util.DisplayMetrics { val c = configuration(); val d = UIScreen.mainScreen.scale.toFloat(); return android.util.DisplayMetrics().also { it.density = d; it.scaledDensity = d * c.fontScale; it.densityDpi = c.densityDpi; it.widthPixels = (c.screenWidthDp * d).toInt(); it.heightPixels = (c.screenHeightDp * d).toInt() } }
 }
 object AssetManager { fun open(n: String): InputStream = java.io.FileInputStream(File(AppFiles.root, "assets/$n")); fun list(p: String): Array<String>? = File(AppFiles.root, "assets/$p").list(); class Fd }
+/** Words that iOS already has in every language, for Android's own texts. */
+internal object SystemText { fun of(id: Int): String = platform.Foundation.NSBundle.bundleForClass(platform.UIKit.UIApplication.`class`()!!).localizedStringForKey(when (id) { android.R.string.cancel -> "Cancel"; android.R.string.ok -> "OK"; else -> "Done" }, null, null) }

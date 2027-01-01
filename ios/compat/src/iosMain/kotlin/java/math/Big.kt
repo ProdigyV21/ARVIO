@@ -39,7 +39,7 @@ class BigDecimal(private val text: String) : Number(), Comparable<BigDecimal> {
 }
 
 /** Unsigned big number with the operations key derivation needs. */
-class BigInteger private constructor(private val mag: IntArray, private val sign: Int) : Comparable<BigInteger> {
+class BigInteger private constructor(private val mag: IntArray, private val sign: Int) : Number(), Comparable<BigInteger> {
     constructor(s: String, radix: Int = 10) : this(parse(s.removePrefix("-"), radix), if (s.startsWith("-")) -1 else 1)
     constructor(signum: Int, bytes: ByteArray) : this(fromBytes(bytes), 1)
     private val isZero get() = mag.isEmpty()
@@ -52,8 +52,8 @@ class BigInteger private constructor(private val mag: IntArray, private val sign
         return out.reverse().toString()
     }
     override fun toString() = toString(10)
-    fun toLong(): Long { var r = 0L; for (i in minOf(1, mag.size - 1) downTo 0) r = r shl 32 or (mag[i].toLong() and 0xffffffffL); return r * sign }
-    fun toInt() = toLong().toInt()
+    override fun toLong(): Long { var r = 0L; for (i in minOf(1, mag.size - 1) downTo 0) r = r shl 32 or (mag[i].toLong() and 0xffffffffL); return r * sign }
+    override fun toInt() = toLong().toInt(); override fun toDouble() = toString().toDouble(); override fun toFloat() = toDouble().toFloat(); override fun toShort() = toInt().toShort(); override fun toByte() = toInt().toByte()
     fun toByteArray(): ByteArray { if (isZero) return ByteArray(1); val b = ByteArray(mag.size * 4) { (mag[mag.size - 1 - it / 4] ushr (24 - 8 * (it % 4))).toByte() }; val z = b.indexOfFirst { it != 0.toByte() }; return if (b[z] < 0) byteArrayOf(0) + b.copyOfRange(z, b.size) else b.copyOfRange(z, b.size) }
     fun multiply(o: BigInteger): BigInteger { val r = IntArray(mag.size + o.mag.size); for (i in mag.indices) { var c = 0L; for (j in o.mag.indices) { val t = (mag[i].toLong() and M) * (o.mag[j].toLong() and M) + (r[i + j].toLong() and M) + c; r[i + j] = t.toInt(); c = t ushr 32 }; r[i + o.mag.size] = c.toInt() }; return BigInteger(trim(r), sign * o.sign) }
     fun add(o: BigInteger): BigInteger { val n = maxOf(mag.size, o.mag.size); val r = IntArray(n + 1); var c = 0L; for (i in 0..n) { val t = (mag.getOrElse(i) { 0 }.toLong() and M) + (o.mag.getOrElse(i) { 0 }.toLong() and M) + c; r[i] = t.toInt(); c = t ushr 32 }; return BigInteger(trim(r), 1) }

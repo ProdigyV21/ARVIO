@@ -59,6 +59,7 @@ private class Quantizer(px: IntArray, max: Int, private val filters: List<Palett
         private fun point(): Int { val rl = r1 - r0; val gl = g1 - g0; val bl = b1 - b0; val key: (Int) -> Int = if (rl >= gl && rl >= bl) { c -> c } else if (gl >= rl && gl >= bl) { c -> (g(c) shl 10) or (r(c) shl 5) or b(c) } else { c -> (b(c) shl 10) or (g(c) shl 5) or r(c) }
             val s = colors.copyOfRange(lo, hi + 1).sortedBy(key); for (i in s.indices) colors[lo + i] = s[i]
             val mid = n / 2; var c = 0; for (i in lo..hi) { c += hist[colors[i]]; if (c >= mid) return minOf(hi - 1, i) }; return lo }
-        fun average(): Palette.Swatch { var r = 0; var g = 0; var b = 0; var t = 0; for (i in lo..hi) { val c = colors[i]; val p = hist[c]; t += p; r += p * r(c); g += p * g(c); b += p * b(c) }; fun m(v: Int) = (v / t.toFloat() + .5f).toInt(); return Palette.Swatch(rgb(m(r), m(g), m(b)), t) }
+        fun average(): Palette.Swatch { var r = 0; var g = 0; var b = 0; var t = 0; for (i in lo..hi) { val c = colors[i]; val p = hist[c]; t += p; r += p * r(c); g += p * g(c); b += p * b(c) }; fun m(v: Int) = (v / t.toFloat() + .5f).toInt()
+            return Palette.Swatch(rgb(m(r), m(g), m(b)), t) }
     }
 }

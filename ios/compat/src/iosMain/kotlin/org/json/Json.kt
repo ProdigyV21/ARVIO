@@ -9,7 +9,7 @@ internal object J {
     fun dbl(v: Any?): Double? = when (v) { is Double -> v; is Number -> v.toDouble(); is String -> v.trim().toDoubleOrNull(); else -> null }
     fun int(v: Any?): Int? = when (v) { is Int -> v; is Double -> v.toInt(); is Number -> v.toInt(); is String -> dbl(v)?.toInt(); else -> null }
     fun long(v: Any?): Long? = when (v) { is Long -> v; is Number -> v.toLong(); is String -> v.trim().toLongOrNull() ?: dbl(v)?.toLong(); else -> null }
-    fun str(v: Any?): String? = when (v) { null -> null; is String -> v; is Double -> java.lang.Double.toString(v); is Float -> java.lang.Float.toString(v); else -> v.toString() }
+    fun str(v: Any?): String? = when (v) { null -> null; is String -> v; is Double -> v.toString(); is Float -> v.toString(); else -> v.toString() }
     fun check(v: Any?): Any? { if (v is Double && (v.isNaN() || v.isInfinite()) || v is Float && (v.isNaN() || v.isInfinite())) throw JSONException("Forbidden numeric value: $v"); return v }
     fun bad(v: Any?, k: Any, t: String): JSONException = if (v == null) JSONException("Value at $k is null.") else JSONException("Value $v at $k of type ${v::class.simpleName} cannot be converted to $t")
     fun wrap(o: Any?): Any? = when (o) { null -> JSONObject.NULL; is JSONArray, is JSONObject, is Boolean, is Byte, is Char, is Double, is Float, is Int, is Long, is Short, is String -> o; JSONObject.NULL -> o; is Collection<*> -> JSONArray(o); is Map<*, *> -> JSONObject(o); is Array<*> -> JSONArray(o.toList()); is IntArray -> JSONArray(o.toList()); is LongArray -> JSONArray(o.toList()); is Enum<*> -> o.toString(); else -> o.toString() }

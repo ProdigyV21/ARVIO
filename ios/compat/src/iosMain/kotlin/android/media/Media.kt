@@ -117,7 +117,8 @@ class ExifInterface(s: java.io.InputStream) {
         if (u(0) != 0xFF || u(1) != 0xD8) return 0; var p = 2
         while (p + 4 < b.size && u(p) == 0xFF) { val n = u(p + 2) * 256 + u(p + 3)
             if (u(p + 1) == 0xE1 && u(p + 4) == 'E'.code && u(p + 5) == 'x'.code) { val t = p + 10; val le = u(t) == 'I'.code
-                fun s2(i: Int) = if (le) u(i) or (u(i + 1) shl 8) else (u(i) shl 8) or u(i + 1); fun s4(i: Int) = if (le) s2(i) or (s2(i + 2) shl 16) else (s2(i) shl 16) or s2(i + 2)
+                fun s2(i: Int) = if (le) u(i) or (u(i + 1) shl 8) else (u(i) shl 8) or u(i + 1)
+                fun s4(i: Int) = if (le) s2(i) or (s2(i + 2) shl 16) else (s2(i) shl 16) or s2(i + 2)
                 val d = t + s4(t + 4); for (k in 0 until s2(d)) { val e = d + 2 + k * 12; if (s2(e) == 0x112) return s2(e + 8) }; return 0 }
             if (u(p + 1) == 0xDA) return 0; p += 2 + n }
         return 0
