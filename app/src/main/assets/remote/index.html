@@ -283,6 +283,7 @@ function hold(k,begun=()=>{}){let timer;if(REPEATS.includes(k)){const again=()=>
 function press(b){let stop=()=>{},byPointer=false;const k=b.dataset.k;
  b.onpointerdown=e=>{if(e.button)return;byPointer=true;key(k);stop();stop=hold(k)};
  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>stop();b.oncontextmenu=e=>e.preventDefault();
+ b.onkeydown=()=>{byPointer=false};
  b.onclick=()=>{if(!byPointer)key(k);byPointer=false}}
 all('[data-k]').forEach(b=>{if(!b.closest('#pad'))press(b)});
 // The pad is buttons and a swipe surface at once: a finger that moves steers, one that does not presses, a flick runs on.
@@ -290,12 +291,14 @@ all('[data-k]').forEach(b=>{if(!b.closest('#pad'))press(b)});
  const lean=e=>{const r=pad.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,tilt=n=>Math.max(-.5,Math.min(.5,n-.5))*15;
   $('light').style.setProperty('--x',x*100+'%');$('light').style.setProperty('--y',y*100+'%');pad.style.transition='transform .12s ease-out';if(!still.matches)pad.style.transform='perspective(700px) rotateX('+-tilt(y)+'deg) rotateY('+tilt(x)+'deg) scale(.985)'};
  const end=()=>{if(!from)return;stop();button&&button.classList.remove('down');from=null;pad.classList.remove('touch');pad.style.transition='transform .55s cubic-bezier(.3,1.6,.5,1)';pad.style.transform=''};
- pad.onpointerdown=e=>{if(e.button||from)return;coast.forEach(clearTimeout);coast=[];pad.setPointerCapture(e.pointerId);from={...point(e),id:e.pointerId,moved:null};trail=[point(e)];button=e.target.closest('button');repeated=false;pad.classList.add('touch');lean(e);
+ pad.onpointerdown=e=>{if(e.button||from)return;pad.setPointerCapture(e.pointerId);from={...point(e),id:e.pointerId,moved:null};trail=[point(e)];button=e.target.closest('button');repeated=false;pad.classList.add('touch');lean(e);
   if(button){button.classList.add('down');stop=hold(button.dataset.k,()=>repeated=true)}else stop=()=>{}};
  pad.onpointermove=e=>{if(!from||e.pointerId!==from.id||repeated)return;lean(e);follow(trail,e);const dx=e.clientX-from.x,dy=e.clientY-from.y;if(Math.max(Math.abs(dx),Math.abs(dy))<STEP)return;
   stop();button&&button.classList.remove('down');from.x=e.clientX;from.y=e.clientY;from.moved=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');key(from.moved)};
  pad.onpointerup=e=>{if(!from||e.pointerId!==from.id)return;follow(trail,e);const moved=from.moved,pressed=!moved&&!repeated&&button;end();if(pressed)return key(pressed.dataset.k);if(!moved||repeated)return;
   const v=speed(trail),along={right:v.x,left:-v.x,down:v.y,up:-v.y}[moved],more=Math.min(6,Math.floor(rest(along,.995)/150));let at=0;for(let i=0;i<more;i++)coast.push(setTimeout(key,at+=60+i*i*14,moved))};
+ // Whatever is pressed next ends the run of a flick, so that nothing of it follows a Back.
+ for(const press of ['pointerdown','keydown'])document.addEventListener(press,()=>{coast.forEach(clearTimeout);coast=[]},true);
  pad.onpointercancel=end;pad.oncontextmenu=e=>e.preventDefault();
  // From a keyboard or a screen reader a click has no pointer behind it.
  pad.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail===0)key(b.dataset.k)})}
