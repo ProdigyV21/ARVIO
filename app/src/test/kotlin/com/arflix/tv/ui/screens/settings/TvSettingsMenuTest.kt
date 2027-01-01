@@ -39,7 +39,7 @@ class TvSettingsMenuTest {
             49, HOME_BILLBOARD_ROW, 50, 59, 17, CUSTOM_POSTER_ROW, 24, TITLE_COLORS_ROW, 20, 21, 36, LIGHT_MODE_ROW,
             23, 22, 41, 46, 56, 57, 58, 18, 47, // interface
             NEWS_TAB_ROW, 62, 63, MUSIC_TAB_ROW, MUSIC_PHONE_TAB_ROW, MUSIC_SOURCES_ROW, MUSIC_CACHE_ROW,
-            25, 26, 35 // network
+            REMOTE_ROW, 25, 26, 35 // network
         ) + LIVE_AI_SUBS_ROWS + DEVICE_ROWS
         assertEquals(emptyList<Int>(), before - rows.toSet())
         assertTrue(LINK_TELEGRAM_ROW in rows)

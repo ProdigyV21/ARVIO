@@ -156,6 +156,11 @@ private fun SettingRow(
             if (open) PlaybackCompatibilityDialog { open = false }
             Opens("", about) { open = true }
         }
+        REMOTE_ROW -> {
+            var open by remember { mutableStateOf(false) }
+            if (open) RemoteDialog { open = false }
+            Opens("", about) { open = true }
+        }
         STORAGE_ROW -> {
             var open by remember { mutableStateOf(false) }
             if (open) {

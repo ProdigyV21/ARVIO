@@ -139,6 +139,8 @@ fun SettingsScreen(
     if (showPlaybackCompatibility) {
         PlaybackCompatibilityDialog { showPlaybackCompatibility = false }
     }
+    var showRemote by remember { mutableStateOf(false) }
+    if (showRemote) RemoteDialog { showRemote = false }
     var showStorage by remember { mutableStateOf(false) }
     if (showStorage) {
         LaunchedEffect(Unit) { viewModel.refreshStorageUsage() }
@@ -608,7 +610,7 @@ fun SettingsScreen(
         showQualityFiltersModal ||
         newsDialog != null ||
         showMusicSources ||
-        showCredits || showPlaybackCompatibility || showStorage ||
+        showCredits || showPlaybackCompatibility || showStorage || showRemote ||
         addonConfigureTarget != null ||
         showAiModelDialog ||
         showAiApiKeyDialog ||
@@ -1168,6 +1170,7 @@ fun SettingsScreen(
                                                 54 -> viewModel.clearPlaybackCache()
                                                 60 -> showPlaybackCompatibility = true
                                                 STORAGE_ROW -> showStorage = true
+                                                REMOTE_ROW -> showRemote = true
                                                 in DEVICE_ROWS -> onDeviceRowClick(
                                                     tvGeneralRowsForSection(currentSection)[contentFocusIndex],
                                                     openDetails = { showDeviceDetails = true },
@@ -1697,6 +1700,7 @@ fun SettingsScreen(
                             onClearPlaybackCacheClick = { viewModel.clearPlaybackCache() },
                             onPlaybackCompatibilityClick = { showPlaybackCompatibility = true },
                             onStorageClick = { showStorage = true },
+                            onRemoteClick = { showRemote = true },
                             onDeviceRow = { rowId ->
                                 onDeviceRowClick(
                                     rowId,
