@@ -7,9 +7,14 @@ interface RenderersFactory {
     /** How much later subtitles and sound come, asked time and again. */
     val textOffsetUs: Long get() = 0
     val audioOffsetUs: Long get() = 0
+    /** A voice-over that is mixed into the sound, and who wants to hear what plays (16-bit, one channel, 16,000 a second; milliseconds). */
+    val voiceOver: VoiceOver? get() = null
+    val hears: ((ByteArray, Long) -> Unit)? get() = null
     /** Called on every step of the player; [next]: the lines still to come. */
     fun onPosition(positionUs: Long, next: () -> List<androidx.media3.exoplayer.text.TimedCues>) {}
 }
+/** A dub of the film, one channel at [rate] samples a second. */
+interface VoiceOver { val enabled: Boolean; val rate: Int; fun read(positionUs: Long, count: Int): FloatArray; /** The original makes room. */ fun holds(timeUs: Long): Boolean; /** The film stands still until the dub is there. */ val stops: Boolean; fun onJump() }
 /** mpv does the decoding, so these choices have nothing left to change. */
 open class DefaultRenderersFactory(c: Context) : RenderersFactory { fun setExtensionRendererMode(m: Int) = this; fun setEnableDecoderFallback(b: Boolean) = this; fun setEnableAudioTrackPlaybackParams(b: Boolean) = this; fun setEnableAudioFloatOutput(b: Boolean) = this; fun setMediaCodecSelector(s: Any) = this; fun setAllowedVideoJoiningTimeMs(t: Long) = this; fun forceEnableMediaCodecAsynchronousQueueing() = this; fun experimentalSetEnableMediaCodecVideoRendererPrewarming(b: Boolean) = this; fun forceDisableMediaCodecAsynchronousQueueing() = this; companion object { const val EXTENSION_RENDERER_MODE_OFF = 0; const val EXTENSION_RENDERER_MODE_ON = 1; const val EXTENSION_RENDERER_MODE_PREFER = 2 } }
 interface LoadControl { /** True while the player has to wait, with what it has in hand. */ fun holds(positionUs: Long, bufferedUs: Long): Boolean = false; /** Most seconds and bytes to read ahead, and bytes to keep behind. */ val aheadMs: Int get() = 50_000; val bytes: Int get() = 0; val backMs: Int get() = 0; val startMs: Int get() = 1000; val againMs: Int get() = 2000 }

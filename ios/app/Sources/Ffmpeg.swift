@@ -17,12 +17,17 @@ private class MediaReader {
     fileprivate var index: Int32 = -1
     fileprivate let packet = av_packet_alloc()
     fileprivate let frame = av_frame_alloc()
+    /// Text subtitles that are read along with it, by stream.
+    fileprivate var texts: [Int32: UnsafeMutablePointer<AVCodecContext>] = [:]
+    fileprivate var lines: [CompatFilmLine] = []
+    /// The start of the clock when it is known from elsewhere.
+    private var given: Int64?
     /// Not zero: whatever is being read ends at once.
     private let halt = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
 
     init() { halt.pointee = 0 }
 
-    func open(_ url: String, type: AVMediaType, headers: [String: String] = [:], agent: String? = nil, skipToKeys: Bool = false, pick: (UnsafeMutablePointer<AVFormatContext>) -> Int32? = { _ in nil }) -> Bool {
+    func open(_ url: String, type: AVMediaType, headers: [String: String] = [:], agent: String? = nil, skipToKeys: Bool = false, withTexts: Bool = false, startUs: Int64? = nil, pick: (UnsafeMutablePointer<AVFormatContext>) -> Int32? = { _ in nil }) -> Bool {
         guard let f = avformat_alloc_context() else { return false }
         f.pointee.interrupt_callback = AVIOInterruptCB(callback: { p in p!.assumingMemoryBound(to: Int32.self).pointee }, opaque: halt)
         var o: OpaquePointer?
@@ -42,13 +47,25 @@ private class MediaReader {
         avcodec_parameters_to_context(c, s.pointee.codecpar)
         c.pointee.pkt_timebase = s.pointee.time_base
         c.pointee.thread_count = 2
-        for i in 0..<Int(p.pointee.nb_streams) where Int32(i) != index { p.pointee.streams[i]!.pointee.discard = AVDISCARD_ALL }
+        given = startUs
+        for i in 0..<Int(p.pointee.nb_streams) where Int32(i) != index {
+            let t = p.pointee.streams[i]!
+            if withTexts, t.pointee.codecpar.pointee.codec_type == AVMEDIA_TYPE_SUBTITLE, let e = avcodec_descriptor_get(t.pointee.codecpar.pointee.codec_id), e.pointee.props & Int32(AV_CODEC_PROP_TEXT_SUB) != 0,
+               let k = avcodec_find_decoder(t.pointee.codecpar.pointee.codec_id), let x = avcodec_alloc_context3(k) {
+                avcodec_parameters_to_context(x, t.pointee.codecpar)
+                x.pointee.pkt_timebase = t.pointee.time_base
+                if avcodec_open2(x, k, nil) >= 0 { texts[Int32(i)] = x; continue }
+                var gone: UnsafeMutablePointer<AVCodecContext>? = x
+                avcodec_free_context(&gone)
+            }
+            t.pointee.discard = AVDISCARD_ALL
+        }
         if skipToKeys { c.pointee.skip_frame = AVDISCARD_NONKEY; s.pointee.discard = AVDISCARD_NONKEY }
         return avcodec_open2(c, d, nil) >= 0
     }
 
     private var base: AVRational { format!.pointee.streams[Int(index)]!.pointee.time_base }
-    private var start: Int64 { let s = format!.pointee.start_time; return s == noTime ? 0 : s }
+    private var start: Int64 { if let given { return given }; let s = format!.pointee.start_time; return s == noTime ? 0 : s }
 
     func jump(toUs us: Int64) -> Bool {
         guard let format, let codec else { return false }
@@ -69,12 +86,49 @@ private class MediaReader {
                 let k = av_read_frame(format, packet)
                 if k < 0 { avcodec_send_packet(codec, nil); break }
                 let mine = packet.pointee.stream_index == index
-                if mine { avcodec_send_packet(codec, packet) }
+                if mine { avcodec_send_packet(codec, packet) } else if let x = texts[packet.pointee.stream_index] { line(x, packet) }
                 av_packet_unref(packet)
                 if mine { break }
             }
         }
         return false
+    }
+
+    private func line(_ x: UnsafeMutablePointer<AVCodecContext>, _ p: UnsafeMutablePointer<AVPacket>) {
+        var sub = AVSubtitle()
+        var got: Int32 = 0
+        guard p.pointee.pts != noTime, avcodec_decode_subtitle2(x, &sub, &got, p) >= 0, got != 0 else { return }
+        defer { avsubtitle_free(&sub) }
+        let tb = format!.pointee.streams[Int(p.pointee.stream_index)]!.pointee.time_base
+        let from = av_rescale_q(p.pointee.pts, tb, micro) - start
+        let long = p.pointee.duration > 0 ? av_rescale_q(p.pointee.duration, tb, micro) : 4_000_000
+        var said: [String] = []
+        for i in 0..<Int(sub.num_rects) {
+            guard let r = sub.rects[i] else { continue }
+            if let a = r.pointee.ass {
+                // ReadOrder, Layer, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+                let parts = String(cString: a).split(separator: ",", maxSplits: 8, omittingEmptySubsequences: false)
+                guard parts.count == 9 else { continue }
+                said.append(parts[8].replacingOccurrences(of: "\\{[^}]*\\}", with: "", options: .regularExpression).replacingOccurrences(of: "\\N", with: "\n").replacingOccurrences(of: "\\n", with: "\n").replacingOccurrences(of: "\\h", with: " "))
+            } else if let t = r.pointee.text { said.append(String(cString: t)) }
+        }
+        let text = said.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !text.isEmpty { lines.append(CompatFilmLine(stream: p.pointee.stream_index, startUs: from, endUs: from + long, text: text)) }
+    }
+
+    func tracks() -> [CompatLineTrack] {
+        texts.keys.sorted().map { i in
+            let s = format!.pointee.streams[Int(i)]!
+            func tag(_ k: String) -> String? { av_dict_get(s.pointee.metadata, k, nil, 0).map { String(cString: $0.pointee.value) } }
+            let mime: String
+            switch s.pointee.codecpar.pointee.codec_id {
+            case AV_CODEC_ID_ASS, AV_CODEC_ID_SSA: mime = "text/x-ssa"
+            case AV_CODEC_ID_WEBVTT: mime = "text/vtt"
+            case AV_CODEC_ID_MOV_TEXT: mime = "application/x-quicktime-tx3g"
+            default: mime = "application/x-subrip"
+            }
+            return CompatLineTrack(stream: i, language: tag("language").flatMap { $0 == "und" ? nil : $0 }, title: tag("title"), codec: mime, forced: s.pointee.disposition & AV_DISPOSITION_FORCED != 0)
+        }
     }
 
     var timeUs: Int64 {
@@ -86,6 +140,7 @@ private class MediaReader {
 
     deinit {
         avcodec_free_context(&codec)
+        for x in texts.values { var k: UnsafeMutablePointer<AVCodecContext>? = x; avcodec_free_context(&k) }
         avformat_close_input(&format)
         var p = packet, f = frame
         av_packet_free(&p)
@@ -137,13 +192,11 @@ private final class FilmPictures: CompatFrameReader {
 
 /// The sound of a film or channel, read ahead of the player: one channel at 16,000 a second.
 final class SoundTaps: CompatSoundTapHost {
-    func open(url: String, headers: [String: String], agent: String?, language: String?, track: Int32) -> CompatSoundReader? {
+    func open(url: String, headers: [String: String], agent: String?, stream: Int32, startUs: Int64) -> CompatSoundReader? {
         let r = MediaReader()
-        let ok = r.open(url, type: AVMEDIA_TYPE_AUDIO, headers: headers, agent: agent) { f in
-            let all = (0..<Int(f.pointee.nb_streams)).filter { f.pointee.streams[$0]!.pointee.codecpar.pointee.codec_type == AVMEDIA_TYPE_AUDIO }
-            if track >= 0, Int(track) < all.count { return Int32(all[Int(track)]) }
-            guard let language else { return nil }
-            return all.first { i in av_dict_get(f.pointee.streams[i]!.pointee.metadata, "language", nil, 0).map { String(cString: $0.pointee.value) == language } ?? false }.map { Int32($0) }
+        let ok = r.open(url, type: AVMEDIA_TYPE_AUDIO, headers: headers, agent: agent, withTexts: true, startUs: startUs >= 0 ? startUs : nil) { f in
+            guard stream >= 0, stream < Int32(f.pointee.nb_streams), f.pointee.streams[Int(stream)]!.pointee.codecpar.pointee.codec_type == AVMEDIA_TYPE_AUDIO else { return nil }
+            return stream
         }
         return ok ? Sound(r) : nil
     }
@@ -154,11 +207,13 @@ private final class Sound: CompatSoundReader {
     private var swr: OpaquePointer?
     private(set) var failure: String?
     private var shape = (Int32(0), Int32(0), Int32(0))
-    init(_ r: MediaReader) { self.r = r }
+    init(_ r: MediaReader) { self.r = r; tracks = r.tracks() }
+    let tracks: [CompatLineTrack]
 
     func seek(positionMs: Int64) {
         r?.halt(false)
         _ = r?.jump(toUs: positionMs * 1000)
+        r?.lines = []
         swr_free(&swr)
     }
 
@@ -191,7 +246,9 @@ private final class Sound: CompatSoundReader {
             }
             if n > 0 { piece.withUnsafeBytes { out.append($0.baseAddress!, length: Int(n) * 4) } }
         }
-        return out.length == 0 ? nil : CompatSoundPiece(samples: out as Data, positionUs: max(at, 0))
+        let heard = r.lines
+        r.lines = []
+        return out.length == 0 ? nil : CompatSoundPiece(samples: out as Data, positionUs: max(at, 0), lines: heard)
     }
 
     func stop() { r?.halt(true) }

@@ -30,7 +30,7 @@ internal class AudioSpotSampler(
         onSpot: (Int, Long) -> Unit,
     ): Result {
         val address = directAddress(dataSourceFactory, uri)
-        val reader = Hosts.sound?.open(address.url, address.headers, address.agent, null, -1) ?: return Result(0, 0, "no reader", 0)
+        val reader = Hosts.sound?.open(address.url, address.headers, address.agent, -1, -1) ?: return Result(0, 0, "no reader", 0)
         val taps = newWorker().soundTaps
         val format = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_RAW).setSampleRate(16_000).setChannelCount(1).build()
         var done = 0

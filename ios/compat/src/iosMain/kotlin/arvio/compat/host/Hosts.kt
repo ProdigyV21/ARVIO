@@ -31,10 +31,14 @@ interface FrameHost { fun open(url: String): FrameReader? }
 interface FrameReader { fun picture(positionMs: Long, maxWidth: Int, maxHeight: Int): FilmPicture?; fun stop(); fun close() }
 
 /** Reads the sound (and lines) of a film or channel by itself, ahead of the player. */
-interface SoundTapHost { fun open(url: String, headers: Map<String, String>, agent: String?, language: String?, track: Int): SoundReader? }
+interface SoundTapHost { /** [stream]: which stream of the file, or -1 for its best sound. [startUs]: where its clock starts, or -1 to find out. */
+    fun open(url: String, headers: Map<String, String>, agent: String?, stream: Int, startUs: Long): SoundReader? }
 /** [read]: the next piece, one channel at 16,000 a second; null at the end. */
-interface SoundReader { fun seek(positionMs: Long); fun read(): SoundPiece?; val failure: String?; fun stop(); fun close() }
-class SoundPiece(val samples: NSData, val positionUs: Long)
+interface SoundReader { /** Its text subtitles. */ val tracks: List<LineTrack>; fun seek(positionMs: Long); fun read(): SoundPiece?; val failure: String?; fun stop(); fun close() }
+/** [lines]: the subtitle lines that came by while this was read. */
+class SoundPiece(val samples: NSData, val positionUs: Long, val lines: List<FilmLine>)
+class LineTrack(val stream: Int, val language: String?, val title: String?, val codec: String, val forced: Boolean)
+class FilmLine(val stream: Int, val startUs: Long, val endUs: Long, val text: String)
 
 internal fun FloatArray.bytes(): NSData = if (isEmpty()) NSData() else usePinned { NSData.dataWithBytes(it.addressOf(0), (size * 4).toULong()) }
 internal fun LongArray.bytes(): NSData = if (isEmpty()) NSData() else usePinned { NSData.dataWithBytes(it.addressOf(0), (size * 8).toULong()) }

@@ -1,15 +1,17 @@
 package com.arflix.tv.ui.screens.player.dubbing
 
+import androidx.media3.exoplayer.VoiceOver
+
 /** Puts the dub into the sound of the film. The player asks it what to play, and where the original has to make room. */
-internal class DubMixer(private val timeline: DubTimeline) {
-    @Volatile var enabled = false
+internal class DubMixer(private val timeline: DubTimeline) : VoiceOver {
+    @Volatile override var enabled = false
     @Volatile var originalSpeaks: (fromUs: Long, toUs: Long) -> Boolean = { _, _ -> false }
     @Volatile var onFlush: () -> Unit = {}
     @Volatile var waits: () -> Boolean = { false }
     @Volatile var stopsFilm: () -> Boolean = { false }
 
     /** The dub from [positionUs] on, one channel at [DubTimeline.RATE]. */
-    fun read(positionUs: Long, count: Int): FloatArray {
+    override fun read(positionUs: Long, count: Int): FloatArray {
         val out = FloatArray(count)
         timeline.read(positionUs * DubTimeline.RATE / 1_000_000.0, 1.0, count, out)
         return out
@@ -23,6 +25,11 @@ internal class DubMixer(private val timeline: DubTimeline) {
             (originalSpeaks(timeUs - SPEECH_MARGIN_US, timeUs + SPEECH_MARGIN_US) &&
                 timeline.speaks(timeUs - LINE_REACH_US, timeUs + LINE_REACH_US))
     }
+
+    override val rate get() = DubTimeline.RATE
+    override fun holds(timeUs: Long) = dubHolds(timeUs)
+    override val stops get() = stopsFilm()
+    override fun onJump() = onFlush()
 
     companion object {
         private const val DUB_AHEAD_US = 500_000L

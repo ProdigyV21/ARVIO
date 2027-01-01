@@ -80,6 +80,9 @@ CUTS = [
 """),
     (AI, "    override fun buildAudioRenderers(", "        val translatingOutput = TranslatingTextOutput(", """    override val textOffsetUs: Long get() = syncOffsetUs.get() + (autoSync.get()?.offsetUs ?: 0L)
     override val audioOffsetUs: Long get() = audioDelayUs.get()
+    override val voiceOver: androidx.media3.exoplayer.VoiceOver? get() = dubMixer
+    init { audioCaptureProcessor = AudioCaptureProcessor() }
+    override val hears: ((ByteArray, Long) -> Unit)? get() = audioCaptureProcessor?.onChunk
 
     override fun onPosition(positionUs: Long, next: () -> List<androidx.media3.exoplayer.text.TimedCues>) {
         offsetRenderers.forEach { it.baseRenderer.next = next; it.render(positionUs) }
