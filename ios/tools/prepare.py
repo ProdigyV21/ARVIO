@@ -220,7 +220,7 @@ def gson_models(pr, report):
         n = local_name(c, g.group(1))
         if g.group(2):
             a = g.group(2)
-            args = ", ".join(type_expr(c, a[x:y]) for x, y in kt.split_top(a))
+            args = ", ".join(("jn(" + type_expr(c, a[x:y]) + ")" if a[x:y].strip().endswith("?") else type_expr(c, a[x:y])) for x, y in kt.split_top(a))
             if n == "Array":
                 return "jt(Any::class)"
             return f"jp({n}::class, {args})"

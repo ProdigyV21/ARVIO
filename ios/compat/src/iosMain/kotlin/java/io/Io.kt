@@ -165,6 +165,7 @@ abstract class Reader : Closeable {
 }
 class StringReader(private val s: String) : Reader() {
     private var p = 0; private var m = 0
+    internal fun rest(): String { val r = s.substring(p); p = s.length; return r }
     override fun read(b: CharArray, off: Int, len: Int): Int { if (len == 0) return 0; if (p >= s.length) return -1; val n = minOf(len, s.length - p); s.toCharArray(b, off, p, p + n); p += n; return n }
     override fun read(): Int = if (p < s.length) s[p++].code else -1
     override fun mark(limit: Int) { m = p }

@@ -101,14 +101,15 @@ object Monitors {
     }
 }
 
-class Class<T : Any> private constructor(val kclass: KClass<T>) : java.lang.reflect.Type {
+class Class<T : Any> private constructor(val kclass: KClass<T>, val component: Class<*>? = null) : java.lang.reflect.Type {
     val simpleName: String get() = kclass.simpleName ?: ""
     val name: String get() = kclass.qualifiedName ?: simpleName
     val canonicalName: String? get() = kclass.qualifiedName
     override val typeName: String get() = name
     val classLoader: ClassLoader? get() = ClassLoader
     val isInterface: kotlin.Boolean get() = false
-    val isArray: kotlin.Boolean get() = false
+    val isArray: kotlin.Boolean get() = component != null
+    val componentType: Class<*>? get() = component
     val isEnum: kotlin.Boolean get() = false
     fun isInstance(o: Any?): kotlin.Boolean = o != null && kclass.isInstance(o)
     fun cast(o: Any?): T = o as T
@@ -119,17 +120,18 @@ class Class<T : Any> private constructor(val kclass: KClass<T>) : java.lang.refl
     fun getDeclaredField(name: String): java.lang.reflect.Field = throw NoSuchFieldException(name)
     fun getField(name: String): java.lang.reflect.Field = throw NoSuchFieldException(name)
     fun getDeclaredConstructor(vararg types: Any?): java.lang.reflect.Constructor<T> = throw NoSuchMethodException(name)
-    val declaredFields: Array<java.lang.reflect.Field> get() = emptyArray()
+    val declaredFields: Array<java.lang.reflect.Field> get() = arvio.compat.gson.ModelRegistry.fieldNames(kclass).map { java.lang.reflect.Field(it) }.toTypedArray()
     val declaredMethods: Array<java.lang.reflect.Method> get() = emptyArray()
     val methods: Array<java.lang.reflect.Method> get() = emptyArray()
     val superclass: Class<*>? get() = null
     val interfaces: Array<Class<*>> get() = emptyArray()
     val enumConstants: Array<T>? get() = null
-    override fun equals(other: Any?) = other is Class<*> && other.kclass == kclass
+    override fun equals(other: Any?) = other is Class<*> && other.kclass == kclass && other.component == component
     override fun hashCode() = kclass.hashCode()
     override fun toString() = "class $name"
     companion object {
         fun <T : Any> of(k: KClass<T>): Class<T> = Class(k)
+        fun <T : Any> arrayOf(k: KClass<T>): Class<Array<T>> = Class(Array::class as KClass<Array<T>>, Class(k))
         fun forName(name: String): Class<*> = throw ClassNotFoundException(name)
         fun forName(name: String, init: kotlin.Boolean, loader: ClassLoader?): Class<*> = throw ClassNotFoundException(name)
     }

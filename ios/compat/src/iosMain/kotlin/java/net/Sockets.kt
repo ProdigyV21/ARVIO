@@ -8,8 +8,9 @@ import kotlinx.cinterop.*
 import platform.darwin.*
 import platform.posix.*
 
+private fun bytesOf(p: COpaquePointer, n: Int) = ByteArray(n).also { b -> b.usePinned { memcpy(it.addressOf(0), p, n.convert()) } }
+
 open class InetAddress internal constructor(val address: ByteArray, private val host: String?) {
-    fun getAddress() = address
     val hostAddress: String? get() = text(address)
     val hostName: String get() = host ?: text(address)
     val canonicalHostName: String get() = hostName
@@ -42,8 +43,8 @@ open class InetAddress internal constructor(val address: ByteArray, private val 
             var p = res.value
             while (p != null) {
                 val a = p.pointed
-                if (a.ai_family == AF_INET) out.add(of(a.ai_addr!!.reinterpret<sockaddr_in>().pointed.sin_addr.ptr.reinterpret<ByteVar>().readBytes(4), if (numeric) null else name))
-                else if (a.ai_family == AF_INET6) out.add(of(a.ai_addr!!.reinterpret<sockaddr_in6>().pointed.sin6_addr.ptr.reinterpret<ByteVar>().readBytes(16), if (numeric) null else name))
+                if (a.ai_family == AF_INET) out.add(of(bytesOf(a.ai_addr!!.reinterpret<sockaddr_in>().pointed.sin_addr.ptr, 4), if (numeric) null else name))
+                else if (a.ai_family == AF_INET6) out.add(of(bytesOf(a.ai_addr!!.reinterpret<sockaddr_in6>().pointed.sin6_addr.ptr, 16), if (numeric) null else name))
                 p = a.ai_next
             }
             freeaddrinfo(res.value)
@@ -74,8 +75,8 @@ class NetworkInterface private constructor(val name: String, private val addrs: 
             while (p != null) {
                 val a = p.pointed; val n = a.ifa_name!!.toKString(); val e = m.getOrPut(n) { ArrayList<InetAddress>() to a.ifa_flags.toInt() }
                 val sa = a.ifa_addr
-                if (sa != null && sa.pointed.sa_family.toInt() == AF_INET) e.first.add(InetAddress.getByAddress(sa.reinterpret<sockaddr_in>().pointed.sin_addr.ptr.reinterpret<ByteVar>().readBytes(4)))
-                if (sa != null && sa.pointed.sa_family.toInt() == AF_INET6) e.first.add(InetAddress.getByAddress(sa.reinterpret<sockaddr_in6>().pointed.sin6_addr.ptr.reinterpret<ByteVar>().readBytes(16)))
+                if (sa != null && sa.pointed.sa_family.toInt() == AF_INET) e.first.add(InetAddress.getByAddress(bytesOf(sa.reinterpret<sockaddr_in>().pointed.sin_addr.ptr, 4)))
+                if (sa != null && sa.pointed.sa_family.toInt() == AF_INET6) e.first.add(InetAddress.getByAddress(bytesOf(sa.reinterpret<sockaddr_in6>().pointed.sin6_addr.ptr, 16)))
                 p = a.ifa_next
             }
             freeifaddrs(v.value)
@@ -87,8 +88,8 @@ class NetworkInterface private constructor(val name: String, private val addrs: 
 
 private fun htons(p: Int): UShort = (((p and 0xff) shl 8) or ((p shr 8) and 0xff)).toUShort()
 private fun MemScope.sockaddrFor(a: InetAddress, port: Int): Pair<CPointer<sockaddr>, UInt> =
-    if (a is Inet4Address) { val s = alloc<sockaddr_in>(); memset(s.ptr, 0, sizeOf<sockaddr_in>().convert()); s.sin_len = sizeOf<sockaddr_in>().toUByte(); s.sin_family = AF_INET.toUByte(); s.sin_port = htons(port); a.address.forEachIndexed { i, b -> s.sin_addr.ptr.reinterpret<ByteVar>()[i] = b }; s.ptr.reinterpret<sockaddr>() to sizeOf<sockaddr_in>().toUInt() }
-    else { val s = alloc<sockaddr_in6>(); memset(s.ptr, 0, sizeOf<sockaddr_in6>().convert()); s.sin6_len = sizeOf<sockaddr_in6>().toUByte(); s.sin6_family = AF_INET6.toUByte(); s.sin6_port = htons(port); a.address.forEachIndexed { i, b -> s.sin6_addr.ptr.reinterpret<ByteVar>()[i] = b }; s.ptr.reinterpret<sockaddr>() to sizeOf<sockaddr_in6>().toUInt() }
+    if (a is Inet4Address) { val s = alloc<sockaddr_in>(); memset(s.ptr, 0, sizeOf<sockaddr_in>().convert()); s.sin_len = sizeOf<sockaddr_in>().toUByte(); s.sin_family = AF_INET.toUByte(); s.sin_port = htons(port); a.address.usePinned { memcpy(s.sin_addr.ptr, it.addressOf(0), a.address.size.convert()) }; s.ptr.reinterpret<sockaddr>() to sizeOf<sockaddr_in>().toUInt() }
+    else { val s = alloc<sockaddr_in6>(); memset(s.ptr, 0, sizeOf<sockaddr_in6>().convert()); s.sin6_len = sizeOf<sockaddr_in6>().toUByte(); s.sin6_family = AF_INET6.toUByte(); s.sin6_port = htons(port); a.address.usePinned { memcpy(s.sin6_addr.ptr, it.addressOf(0), a.address.size.convert()) }; s.ptr.reinterpret<sockaddr>() to sizeOf<sockaddr_in6>().toUInt() }
 private fun portOf(h: Int): Int = memScoped { val s = alloc<sockaddr_storage>(); val n = alloc<socklen_tVar>(); n.value = sizeOf<sockaddr_storage>().convert(); getsockname(h, s.ptr.reinterpret(), n.ptr); htons(s.ptr.reinterpret<sockaddr_in>().pointed.sin_port.toInt()).toInt() }
 internal fun setTimeout(h: Int, opt: Int, ms: Int) = memScoped { val t = alloc<timeval>(); t.tv_sec = (ms / 1000).toLong(); t.tv_usec = (ms % 1000) * 1000; setsockopt(h, SOL_SOCKET, opt, t.ptr, sizeOf<timeval>().convert()) }
 private fun flag(h: Int, level: Int, opt: Int, v: Int) = memScoped { val x = alloc<IntVar>(); x.value = v; setsockopt(h, level, opt, x.ptr, sizeOf<IntVar>().convert()) }
@@ -174,7 +175,7 @@ class ServerSocket(port: Int = 0, backlog: Int = 50, bind: InetAddress? = null) 
         val c = accept(h, s.ptr.reinterpret(), n.ptr)
         if (c < 0) throw SocketException("accept failed")
         flag(c, SOL_SOCKET, SO_NOSIGPIPE, 1)
-        Socket(c, InetAddress.getByAddress(s.sin_addr.ptr.reinterpret<ByteVar>().readBytes(4)), htons(s.sin_port.toInt()).toInt())
+        Socket(c, InetAddress.getByAddress(bytesOf(s.sin_addr.ptr, 4)), htons(s.sin_port.toInt()).toInt())
     }
     override fun close() { if (h >= 0) { val x = h; h = -1; shutdown(x, SHUT_RDWR); close(x) } }
 }
@@ -195,7 +196,7 @@ open class DatagramSocket(port: Int = 0) : java.io.Closeable {
         val s = alloc<sockaddr_in>(); val n = alloc<socklen_tVar>(); n.value = sizeOf<sockaddr_in>().convert()
         val r = d.data.usePinned { recvfrom(h, it.addressOf(0), d.data.size.toULong(), 0, s.ptr.reinterpret(), n.ptr) }
         if (r < 0) { if (errno == EAGAIN) throw SocketTimeoutException("Receive timed out"); throw SocketException("recvfrom failed") }
-        d.length = r.toInt(); d.address = InetAddress.getByAddress(s.sin_addr.ptr.reinterpret<ByteVar>().readBytes(4)); d.port = htons(s.sin_port.toInt()).toInt()
+        d.length = r.toInt(); d.address = InetAddress.getByAddress(bytesOf(s.sin_addr.ptr, 4)); d.port = htons(s.sin_port.toInt()).toInt()
     }
     override fun close() { if (h >= 0) { close(h); h = -1 } }
 }

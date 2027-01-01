@@ -176,7 +176,7 @@ open class ThreadPoolExecutor(
                         if (down && (next == null)) { idle--; return }
                         val until = if (next != null) next.at else if (threads > corePoolSize || corePoolSize == 0) end else Long.MAX_VALUE
                         if (until <= now) { idle--; return }
-                        if (until == Long.MAX_VALUE) c.wait() else c.waitUntilDate(platform.Foundation.NSDate.dateWithTimeIntervalSinceNow((until - now) / 1e9))
+                        if (until == Long.MAX_VALUE) c.wait() else c.waitUntilDate(platform.Foundation.NSDate(timeIntervalSinceReferenceDate = platform.Foundation.NSDate().timeIntervalSinceReferenceDate + (until - now) / 1e9))
                     }
                     idle--
                     if (delayed.isNotEmpty() || jobs.isNotEmpty()) grow()

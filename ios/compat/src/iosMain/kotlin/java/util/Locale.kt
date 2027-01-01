@@ -91,9 +91,3 @@ class Locale private constructor(private val lang: String, private val reg: Stri
     }
     enum class Category { DISPLAY, FORMAT }
 }
-
-class Currency(val currencyCode: String) {
-    val symbol: String get() = getSymbol(Locale.getDefault())
-    fun getSymbol(l: Locale): String = l.ns.displayNameForKey(NSLocaleCurrencySymbol, currencyCode) ?: currencyCode
-    companion object { fun getInstance(c: String): Currency { require(c.length == 3); return Currency(c) } }
-}

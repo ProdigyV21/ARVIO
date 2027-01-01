@@ -13,8 +13,8 @@ class Method : AccessibleObject() {
     val parameterCount: Int get() = 0
     fun invoke(target: Any?, vararg args: Any?): Any? = throw UnsupportedOperationException("no reflection on iOS")
 }
-class Field : AccessibleObject() {
-    val name: String get() = ""
+class Field(val name: String = "") : AccessibleObject() {
+    val modifiers: Int get() = 0
     val type: Class<*> get() = Any::class.java
     fun get(target: Any?): Any? = throw UnsupportedOperationException("no reflection on iOS")
     fun set(target: Any?, value: Any?) { throw UnsupportedOperationException("no reflection on iOS") }

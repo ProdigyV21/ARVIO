@@ -12,7 +12,7 @@ kotlin {
     compilerOptions {
         // Names that are always in scope on Android (java.lang.*, kotlin.jvm.*) live in package `kotlin` here.
         freeCompilerArgs.addAll("-Xallow-kotlin-package", "-Xexpect-actual-classes", "-Xcontext-parameters", "-Xsuppress-version-warnings")
-        optIn.addAll("kotlin.ExperimentalUnsignedTypes", "kotlinx.cinterop.ExperimentalForeignApi", "kotlinx.cinterop.BetaInteropApi",
+        optIn.addAll("kotlin.ExperimentalUnsignedTypes", "kotlin.contracts.ExperimentalContracts", "kotlinx.coroutines.DelicateCoroutinesApi", "kotlinx.coroutines.ExperimentalCoroutinesApi", "kotlinx.cinterop.ExperimentalForeignApi", "kotlinx.cinterop.BetaInteropApi",
             "kotlin.experimental.ExperimentalNativeApi", "kotlin.native.runtime.NativeRuntimeApi", "kotlin.concurrent.atomics.ExperimentalAtomicApi", "kotlin.time.ExperimentalTime",
             "androidx.compose.ui.ExperimentalComposeUiApi", "androidx.compose.ui.InternalComposeUiApi", "kotlin.io.encoding.ExperimentalEncodingApi")
     }

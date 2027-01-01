@@ -2,6 +2,7 @@
 // What is always in scope on the JVM (java.lang.*, kotlin.jvm.*), for iOS.
 package kotlin
 
+import java.lang.Class as JClass
 import kotlin.reflect.KClass
 
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.PROPERTY_SETTER)
@@ -44,11 +45,11 @@ typealias StackTraceElement = java.lang.StackTraceElement
 typealias StringBuffer = java.lang.StringBuffer
 typealias Process = java.lang.Process
 
-val <T : Any> KClass<T>.java: Class<T> get() = java.lang.Class.of(this)
-val <T : Any> KClass<T>.javaObjectType: Class<T> get() = java.lang.Class.of(this)
-val <T : Any> KClass<T>.javaPrimitiveType: Class<T>? get() = java.lang.Class.of(this)
+val <T : Any> KClass<T>.java: Class<T> get() = JClass.of(this)
+val <T : Any> KClass<T>.javaObjectType: Class<T> get() = JClass.of(this)
+val <T : Any> KClass<T>.javaPrimitiveType: Class<T>? get() = JClass.of(this)
 val <T : Any> Class<T>.kotlin: KClass<T> get() = kclass
-val <T : Any> T.javaClass: Class<T> get() = java.lang.Class.of(this::class as KClass<T>)
+val <T : Any> T.javaClass: Class<T> get() = JClass.of(this::class as KClass<T>)
 
 /** One lock per object, as the JVM has. */
 inline fun <R> synchronized(lock: Any, block: () -> R): R {

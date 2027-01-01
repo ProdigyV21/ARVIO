@@ -78,7 +78,7 @@ class LocalDate private constructor(val year: Int, val monthValue: Int, val dayO
     fun atTime(t: LocalTime) = LocalDateTime.of(this, t)
     fun until(o: LocalDate, u: ChronoUnit): Long = u.between(this, o)
     fun until(o: LocalDate): Period { var m = (o.year * 12 + o.monthValue) - (year * 12 + monthValue); if (m > 0 && plusMonths(m.toLong()) > o) m-- else if (m < 0 && plusMonths(m.toLong()) < o) m++; return Period(m / 12, m % 12, (o.toEpochDay() - plusMonths(m.toLong()).toEpochDay()).toInt()) }
-    fun datesUntil(o: LocalDate) = java.util.stream.Stream((toEpochDay() until o.toEpochDay()).map { ofEpochDay(it) })
+    fun datesUntil(o: LocalDate) = (toEpochDay() until o.toEpochDay()).map { ofEpochDay(it) }
     fun format(f: DateTimeFormatter) = f.format(this)
     override fun fill(f: Fields) { f.year = year; f.month = monthValue; f.day = dayOfMonth }
     override fun compareTo(other: LocalDate): Int { val a = year.compareTo(other.year); if (a != 0) return a; val b = monthValue.compareTo(other.monthValue); return if (b != 0) b else dayOfMonth.compareTo(other.dayOfMonth) }
