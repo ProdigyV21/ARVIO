@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: December 31, 2026**
+**Last updated: January 1, 2027**
 
 ## 1. Scope And Controller
 

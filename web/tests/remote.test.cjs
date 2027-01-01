@@ -52,6 +52,13 @@ test('the page hears what the TV does as soon as it changes, and that the TV is 
   await assert.rejects(calls.call('/command', { body: '{"t":"text","v":"Dune"}' }));
 });
 
+test('the sleep timer counts down while the TV has no news', async () => {
+  const calls = remote.remoteCalls(() => {});
+  calls.update(tv({ title: 'Dune', playing: true, position: 0, duration: 9e6, speed: 1, sleepLeft: 900_000 }, { at: Date.now() - 240_000 }), false);
+  const { playback } = await (await calls.call('/state?v=')).json();
+  assert.ok(Math.abs(playback.sleepLeft - 660_000) < 1_000, String(playback.sleepLeft));
+});
+
 test('the TV on screen changes only when somebody picks another one', () => {
   const [attic, cellar] = ['attic', 'cellar'].map((id) => tv(null, { id }));
   const show = (devices, chosen, shown) => remote.tvOnScreen(devices, chosen, shown)?.id;

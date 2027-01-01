@@ -389,7 +389,7 @@ function choices(title,list,now,change){const languages=[...new Set(list.filter(
  sheet.querySelector('.on')?.scrollIntoView({block:'center'})}
 // Quick taps on the timing add up, without waiting for the TV to report each one.
 let drawn='',shift=0,shiftAt=0;
-function options(motion){const left=p.sleepLeft?Math.max(1,Math.round(p.sleepLeft/60000)):0,delay=Date.now()-shiftAt<2000?shift:p.subtitleDelay,subs=chosen(p.subtitles),mark=list=>i=>list.forEach((t,j)=>t.selected=i===j);
+function options(motion){const left=p.sleepLeft?Math.max(1,Math.round((p.sleepLeft-Date.now()+readAt)/60000)):0,delay=Date.now()-shiftAt<2000?shift:p.subtitleDelay,subs=chosen(p.subtitles),mark=list=>i=>list.forEach((t,j)=>t.selected=i===j);
  const now=JSON.stringify([p.title,p.subtitle,p.subtitles,delay,p.audio,p.sources,p.speed,left]);if(!motion&&now===drawn)return;drawn=now;
  const kept=motion?null:all('.rail',sheet).map(r=>r.scrollLeft),scrolled=motion?0:sheet.querySelector('.body')?.scrollTop||0,focus=motion?-1:all('button',sheet).indexOf(document.activeElement);
  const choose=(title,list,t,first=[])=>row(title,names(list)[chosen(list)]?.[1]||(t==='subtitle'?T.off:''),()=>choices(title,[...first,...names(list)],chosen(list),i=>{mark(list)(i);send({t,i,label:list[i]?.label})}));
@@ -431,7 +431,7 @@ all('[type=search]').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')i.blur()});
 // Shown until the TV reports it. What the TV still plays meanwhile is on its way out.
 let starting=null;
 const started=on=>on&&on.type===starting.type&&on.id===starting.id&&(starting.episode==null||on.season===starting.season&&on.episode===starting.episode);
-const openTitle=(item,play,more={})=>send({t:'open',type:item.type,id:item.id,play,...more}).then(ok=>{toast(!ok?T.failed:play?T.playing:T.opened);if(!ok)return;if(web){web.wanted=null;web.opened()}if(play){
+const openTitle=(item,play,more={})=>send({t:'open',type:item.type,id:item.id,play,...more}).then(ok=>{toast(!ok?T.failed:play?T.playing:T.opened);if(!ok)return closeSheet();if(web){web.wanted=null;web.opened()}if(play){
  const mine=starting={type:item.type,id:item.id,...more,title:item.title,subtitle:which(more),artwork:item.backdrop||item.image,live:false,playing:true,position:0,duration:0,speed:1,audio:[],subtitles:[],sources:[],subtitleDelay:0};
  setTimeout(()=>{if(starting!==mine)return;starting=null;if(token)listen()},10000);show(mine);open_('remote')}closeSheet()});
 const at=item=>item.type==='tv'&&item.season!=null&&item.episode!=null?{season:item.season,episode:item.episode}:{};

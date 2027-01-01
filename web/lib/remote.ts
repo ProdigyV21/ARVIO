@@ -11,7 +11,7 @@ import { loadStored, saveStored } from "./storage";
 import type { MediaType } from "./types";
 
 /** What this file reads of it; the TV's page reads the rest. */
-export interface RemotePlayback { title: string; playing: boolean; position: number; duration: number; speed: number }
+export interface RemotePlayback { title: string; playing: boolean; position: number; duration: number; speed: number; sleepLeft?: number | null }
 /** `at`: when its position was true, on this device's clock. */
 export interface RemoteDevice { id: string; name: string; typing: boolean; profile: boolean; playback: RemotePlayback | null; at: number }
 export interface RemoteTitle { type: MediaType; id: number; title: string; season?: number; episode?: number }
@@ -83,7 +83,9 @@ export function remoteCalls(send: (command: Record<string, unknown>) => void) {
   let count = 0;
   let waiting: Array<{ resolve: (answer: PageAnswer) => void; reject: () => void }> = [];
   const asked = new Map<number, { command: Record<string, unknown>; resolve: (answer: PageAnswer) => void }>();
-  const state = (tv: RemoteDevice) => pageAnswer(200, { v: String(version), device: tv.name, typing: tv.typing, profile: tv.profile, playback: tv.playback && { ...tv.playback, position: positionNow(tv) } });
+  const state = (tv: RemoteDevice) => pageAnswer(200, { v: String(version), device: tv.name, typing: tv.typing, profile: tv.profile, playback: tv.playback && {
+    ...tv.playback, position: positionNow(tv), sleepLeft: tv.playback.sleepLeft && Math.max(1, tv.playback.sleepLeft - (Date.now() - tv.at))
+  } });
   const ask = (command: Record<string, unknown>, wait = ANSWER_MS) => new Promise<PageAnswer>((resolve, reject) => {
     const r = ++count;
     const timer = setTimeout(() => { asked.delete(r); if (lost) reject(new Error("lost")); else resolve(pageAnswer(504, null)); }, wait);
