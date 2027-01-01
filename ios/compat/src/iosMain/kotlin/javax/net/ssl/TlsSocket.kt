@@ -42,9 +42,9 @@ internal class TlsSocket(private var raw: Socket?, private var host: String?, pr
         val me = StableRef.create(this); self = me; ctx = c
         SSLSetIOFuncs(c, staticCFunction { p, d, n -> p!!.asStableRef<TlsSocket>().get().pull(d!!.reinterpret(), n!!) }, staticCFunction { p, d, n -> p!!.asStableRef<TlsSocket>().get().push(d!!.reinterpret(), n!!) })
         SSLSetConnection(c, me.asCPointer())
-        SSLSetProtocolVersionMin(c, SSLProtocol.kTLSProtocol12)
+        SSLSetProtocolVersionMin(c, kTLSProtocol12)
         host?.let { SSLSetPeerDomainName(c, it, it.encodeToByteArray().size.convert()) }
-        if (trustAll) SSLSetSessionOption(c, SSLSessionOption.kSSLSessionOptionBreakOnServerAuth, true)
+        if (trustAll) SSLSetSessionOption(c, kSSLSessionOptionBreakOnServerAuth, true)
         while (true) { val e = SSLHandshake(c); if (e == 0) break; if (e == -9841 && trustAll) continue; val x = error; error = null; close(); throw x ?: SSLHandshakeException("TLS handshake with $host failed ($e)") }
     }
     private val ins by lazy { raw!!.getInputStream() }
@@ -74,8 +74,8 @@ internal class TlsSocket(private var raw: Socket?, private var host: String?, pr
                     if (e == -9805 || e == -9816) return -1
                     if (e != 0) { val x = error; error = null; throw x ?: SSLException("TLS read failed ($e)") }
                 }
-                @Suppress("UNREACHABLE_CODE") -1
             } } finally { reading.unlock() }
+            @Suppress("UNREACHABLE_CODE") return -1
         }
         override fun available(): Int = memScoped { val n = alloc<size_tVar>(); ctx?.let { SSLGetBufferedReadSize(it, n.ptr) }; n.value.toInt() }
         override fun close() = this@TlsSocket.close()

@@ -53,18 +53,18 @@ internal class Exchange(private val call: RealCall, private val q: Request, priv
     fun start(): Response {
         val u = NSURL.URLWithString(ascii(q.url.toString())) ?: throw IOException("Invalid URL ${q.url.redact()}")
         val r = NSMutableURLRequest(uRL = u)
-        r.HTTPMethod = q.method
-        r.timeoutInterval = 86400.0
-        r.HTTPShouldHandleCookies = false
+        r.setHTTPMethod(q.method)
+        r.setTimeoutInterval(86400.0)
+        r.setHTTPShouldHandleCookies(false)
         for ((n, v) in q.headers) { if (n.equals("Accept-Encoding", true) || n.equals("Connection", true) || n.equals("Content-Length", true)) continue; if (r.valueForHTTPHeaderField(n) == null) r.setValue(v, forHTTPHeaderField = n) else r.addValue(v, forHTTPHeaderField = n) }
         // iOS unpacks gzip by itself. "identity" still has to reach servers that are asked for a part of a file.
         q.header("Accept-Encoding")?.let { if (!it.contains("gzip", true)) r.setValue(it, forHTTPHeaderField = "Accept-Encoding") }
         if (q.header("Accept") == null) r.setValue("*/*", forHTTPHeaderField = "Accept")
         if (q.header("Accept-Language") == null) r.setValue("", forHTTPHeaderField = "Accept-Language")
         val cc = q.cacheControl
-        r.cachePolicy = when { call.client.cache == null || q.method != "GET" || cc.noStore || cc.noCache -> NSURLRequestReloadIgnoringLocalCacheData; cc.onlyIfCached -> NSURLRequestReturnCacheDataDontLoad; else -> NSURLRequestUseProtocolCachePolicy }
+        r.setCachePolicy(when { call.client.cache == null || q.method != "GET" || cc.noStore || cc.noCache -> NSURLRequestReloadIgnoringLocalCacheData; cc.onlyIfCached -> NSURLRequestReturnCacheDataDontLoad; else -> NSURLRequestUseProtocolCachePolicy })
         q.body?.let { b ->
-            if (b is FileBody) r.HTTPBodyStream = NSInputStream(fileAtPath = b.f.absolutePath) else { val k = Buffer(); b.writeTo(k); r.HTTPBody = k.readByteArray().toNSData() }
+            if (b is FileBody) r.setHTTPBodyStream(NSInputStream.inputStreamWithFileAtPath(b.f.absolutePath)) else { val k = Buffer(); b.writeTo(k); r.setHTTPBody(k.readByteArray().toNSData()) }
             if (b is FileBody) r.setValue(b.contentLength().toString(), forHTTPHeaderField = "Content-Length")
         }
         val sent = System.currentTimeMillis()

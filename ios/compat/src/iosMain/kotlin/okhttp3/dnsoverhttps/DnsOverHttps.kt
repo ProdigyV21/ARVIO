@@ -20,7 +20,10 @@ class DnsOverHttps private constructor(private val c: OkHttpClient, private val 
         q.writeByte(0).writeShort(t).writeShort(1)
         val req = Request.Builder().url(url.newBuilder().addQueryParameter("dns", q.readByteString().base64Url().trimEnd('=')).build()).header("Accept", "application/dns-message").build()
         val b = c.newCall(req).execute().use { if (!it.isSuccessful) throw java.io.IOException("response: ${it.code}"); it.body.bytes() }
-        var p = 0; fun u8() = b[p++].toInt() and 255; fun u16() = u8() * 256 + u8()
+        var p = 0; 
+        fun u8() = b[p++].toInt() and 255
+        fun u16() = u8() * 256 + u8()
+       
         fun name() { while (true) { val n = u8(); if (n == 0) return; if (n and 0xC0 == 0xC0) { p++; return }; p += n } }
         u16(); val f = u16(); if (f and 15 == 3) throw UnknownHostException("$h: NXDOMAIN"); if (f and 15 == 2) throw UnknownHostException("$h: SERVFAIL")
         val qs = u16(); val n = u16(); u16(); u16(); repeat(qs) { name(); p += 4 }

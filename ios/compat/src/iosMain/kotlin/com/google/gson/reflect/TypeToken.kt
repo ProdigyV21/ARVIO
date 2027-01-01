@@ -14,7 +14,7 @@ open class TypeToken<T> protected constructor(val type: Type) {
     companion object {
         fun get(t: Type): TypeToken<Any> = TypeToken(t)
         fun getParameterized(raw: Type, vararg args: Type): TypeToken<Any> = TypeToken(Parameterized(raw, args.toList()))
-        fun getArray(c: Type): TypeToken<Any> = TypeToken(Parameterized(Array<Any>::class.java, listOf(c)))
+        fun getArray(c: Type): TypeToken<Any> = TypeToken(Parameterized(Array::class.java, listOf(c)))
     }
 }
 /** `object : TypeToken<X>() {}.type` of the Android sources; tools/prepare.py writes this instead. */
