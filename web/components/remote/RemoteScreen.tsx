@@ -121,6 +121,8 @@ function Remote() {
   const device = devices.find(({ id }) => id === chosen) ?? devices[0];
   useEffect(() => { if (device && !guestLink) markRemoteUsed(); }, [device, guestLink]);
   const send = (to: string, command: Record<string, unknown>) => {
+    // The TV in use stays the one in use when it drops out for a moment or another one turns up.
+    if (command.t !== "browse") setChosen(to);
     const text = JSON.stringify({ to, command });
     // Looking something up is asked again by itself (remoteCalls.reconnected).
     if (!channel.current?.send(text) && command.t !== "browse") waiting.current = [...waiting.current.slice(-4), { text, at: Date.now() }];
@@ -305,7 +307,7 @@ function Guests({ auth }: { auth: AuthClient }) {
       <form className="rc-row" onSubmit={invite}>
         <input value={name} maxLength={40} autoComplete="off" placeholder={t("Name")} aria-label={t("Name of your guest")} onChange={(event) => setName(event.target.value)} />
         <select value={hours} aria-label={t("How long the link works")} onChange={(event) => setHours(Number(event.target.value))}>
-          {[[1, "1 hour"], [4, "4 hours"], [24, "1 day"], [168, "1 week"]].map(([value, label]) => <option key={value} value={value}>{t(String(label))}</option>)}
+          {([[1, 1, "hour"], [4, 4, "hour"], [24, 1, "day"], [168, 1, "week"]] as const).map(([value, count, unit]) => <option key={value} value={value}>{count.toLocaleString(uiLocales(), { style: "unit", unit, unitDisplay: "long" })}</option>)}
         </select>
         <button type="submit" disabled={busy}>{t("Invite")}</button>
       </form>

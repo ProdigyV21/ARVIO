@@ -297,9 +297,9 @@ all('[data-k]').forEach(b=>{if(!b.closest('#pad'))press(b)});
  pad.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail===0)key(b.dataset.k)})}
 // Keyboard of a laptop.
 const KEYS={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'ok',Escape:'back',Backspace:'back',' ':'playpause'};
-document.addEventListener('keydown',e=>{const its=e.key==='Enter'||e.key===' '?'input,button,[role=button]':'input';if(!token||tab!=='remote'||$('sheet').open||e.target.closest(its)||e.ctrlKey||e.metaKey||e.altKey||!KEYS[e.key])return;e.preventDefault();key(KEYS[e.key])});
-// After a click with the mouse, Enter and Space are the TV's again.
-document.addEventListener('click',e=>{const on=document.activeElement;if(e.detail&&on.matches('button,[role=button]'))on.blur()});
+document.addEventListener('keydown',e=>{const its=e.key==='Enter'||e.key===' '?'input,button,[role=button]':'input';if(!token||tab!=='remote'||$('sheet').open||e.target.closest(its)||e.ctrlKey||e.metaKey||e.altKey||!KEYS[e.key])return;e.preventDefault();if(!e.repeat||REPEATS.includes(KEYS[e.key]))key(KEYS[e.key])});
+// After a click with the mouse the keys are the TV's again. Before the click is handled, so that a closing sheet does not focus it once more.
+document.addEventListener('click',e=>{const on=document.activeElement;if(e.detail&&on.matches('button,[role=button],#seek'))on.blur()},true);
 
 {const names=[['↑ ↓ ← →'],['Enter','OK'],['Esc',T.back],['Space',T.play+' / '+T.pause]];$('keyhint').append(...names.map(([k,name])=>make('span',{},make('kbd',{textContent:k}),name||'')))}
 
