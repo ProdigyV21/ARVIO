@@ -36,12 +36,12 @@ class Gson internal constructor(private val nulls: Boolean, private val html: Bo
     }
     private fun whole(r: JsonReader, t: Type): Any? { val o = read(r, t); try { if (o != null && r.peek() != JsonToken.END_DOCUMENT) throw JsonSyntaxException("JSON document was not fully consumed.") } catch (e: java.io.IOException) { throw JsonSyntaxException(e) }; return o }
     // The results can be null although their type does not say so, as with Java's own Gson.
-    fun <T : Any> fromJson(s: String?, c: Class<T>): T = (if (s == null) null else whole(JsonReader(s), c)) as T
+    fun <T> fromJson(s: String?, c: Class<T>): T = (if (s == null) null else whole(JsonReader(s), c)) as T
     fun <T> fromJson(s: String?, t: Type): T = (if (s == null) null else whole(JsonReader(s), t)) as T
-    fun <T : Any> fromJson(r: java.io.Reader, c: Class<T>): T = whole(JsonReader(r), c) as T
+    fun <T> fromJson(r: java.io.Reader, c: Class<T>): T = whole(JsonReader(r), c) as T
     fun <T> fromJson(r: java.io.Reader, t: Type): T = whole(JsonReader(r), t) as T
     fun <T> fromJson(r: JsonReader, t: Type): T = read(r, t) as T
-    fun <T : Any> fromJson(e: JsonElement?, c: Class<T>): T = fromTree(e, c) as T
+    fun <T> fromJson(e: JsonElement?, c: Class<T>): T = fromTree(e, c) as T
     fun <T> fromJson(e: JsonElement?, t: Type): T = fromTree(e, t) as T
     private fun fromTree(e: JsonElement?, t: Type): Any? = if (e == null || e is JsonNull) null else if (t is Class<*> && t.isInstance(e)) e else read(JsonReader(e.toString()), t)
     fun newBuilder() = GsonBuilder()

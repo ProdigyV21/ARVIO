@@ -9,6 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   compile:
+    if: ${{ !contains(github.event.head_commit.message, '[app]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -29,3 +30,47 @@ jobs:
           grep -vE '^(w: |> Task .*(UP-TO-DATE|NO-SOURCE|FROM-CACHE)$|Download)' /tmp/out.txt | grep -E '^e: |error|BUILD|wrong|Could not|FAILED|Exception' | sed "s#file://$GITHUB_WORKSPACE/##" | cut -c1-400 | head -3000
           tail -40 /tmp/out.txt | cut -c1-600
           exit $R
+  app:
+    if: ${{ contains(github.event.head_commit.message, '[app]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: simulator, runner: macos-26, task: ":shell:linkDebugFrameworkIosSimulatorArm64", bin: iosSimulatorArm64/debugFramework, sdk: iphonesimulator, config: Debug }
+          - { kind: device, runner: macos-26, task: ":shell:linkReleaseFrameworkIosArm64", bin: iosArm64/releaseFramework, sdk: iphoneos, config: Release }
+    name: app-${{ matrix.kind }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    env:
+      APP_ANON_KEY: ${{ secrets.WEB_PUBLIC_APP_ANON_KEY }}
+      TRAKT_CLIENT_ID: ${{ secrets.WEB_PUBLIC_TRAKT_CLIENT_ID }}
+      MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3", cache-read-only: false }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-2.4.21-1
+      - name: framework
+        working-directory: ios
+        run: |
+          sysctl -n hw.memsize hw.ncpu; xcodebuild -version
+          set +e
+          gradle ${{ matrix.task }} --console=plain > /tmp/out.txt 2>&1; R=$?
+          grep -E '^e: |error|BUILD|wrong|Could not|FAILED|Exception|OutOfMemory' /tmp/out.txt | cut -c1-400 | head -300
+          tail -40 /tmp/out.txt | cut -c1-600
+          exit $R
+      - name: app
+        working-directory: ios
+        run: bash ci/app.sh ${{ matrix.sdk }} ${{ matrix.bin }} ${{ matrix.config }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arvio-${{ matrix.kind }}
+          path: ios/build/out
+          retention-days: 7
+          if-no-files-found: ignore

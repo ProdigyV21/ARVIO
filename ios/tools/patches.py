@@ -51,6 +51,8 @@ PATCHES = [
     (P + "data/repository/IptvXmlTvParser.kt", "textBuffer.append(ch, start, length)", "textBuffer.appendRange(ch, start, start + length)"),
     (P + "network/IptvProviderRequestGuard.kt", "now - provider.starts.first >=", "now - provider.starts.first() >="),
     (P + "data/repository/simkl/SimklSyncService.kt", "cachedLibraryItems.getOrPut(normalized) { linkedMapOf() }", "cachedLibraryItems.getOrPut(normalized) { JLinkedHashMap() }"),
+    (P + "data/news/NewsArticleExtractor.kt", "doc.location().ifBlank", "doc.location().orEmpty().ifBlank"),
+    (P + "ui/screens/player/PlayerScreen.kt", "android.media.AudioManager::class.java.getDeclaredConstructor().newInstance()", "android.media.AudioManager()"),
     # What listens to the sound gets it from the reader, not from the player's output.
     (P + "ui/screens/player/audiosync/AudioSubtitleSyncController.kt", "    /** Wraps the player's audio output so its decoded audio can be used when demux-time capture can't. */\n    fun wrapAudioSink(sink: AudioSink): AudioSink = PlaybackAudioTap(sink, this)\n", ""),
     (P + "ui/screens/player/dubbing/DubbingController.kt", """        override fun createExtractors(): Array<Extractor> =

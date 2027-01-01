@@ -503,6 +503,7 @@ object Integer {
     fun numberOfLeadingZeros(i: Int) = i.countLeadingZeroBits()
     fun numberOfTrailingZeros(i: Int) = i.countTrailingZeroBits()
     fun toBinaryString(i: Int) = i.toUInt().toString(2)
+    fun reverse(i: Int): Int { var x = i; var r = 0; repeat(32) { r = (r shl 1) or (x and 1); x = x ushr 1 }; return r }
     fun highestOneBit(i: Int) = i.takeHighestOneBit()
     fun rotateLeft(i: Int, d: Int) = i.rotateLeft(d)
 }

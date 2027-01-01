@@ -1,0 +1,54 @@
+# The Xcode project, made by `xcodegen` (the .xcodeproj itself is not kept in git).
+name: ARVIO
+options:
+  bundleIdPrefix: com.arvio
+  deploymentTarget: { iOS: "16.0" }
+  createIntermediateGroups: true
+packages:
+  MPVKit: { url: https://github.com/mpvkit/MPVKit.git, from: "0.40.0" }
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "${ARVIO_VERSION}"
+    CURRENT_PROJECT_VERSION: "${ARVIO_BUILD}"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+    ENABLE_BITCODE: "NO"
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+    DEAD_CODE_STRIPPING: "YES"
+targets:
+  ARVIO:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - path: Resources
+        excludes: ["*.md"]
+      # Texts, pictures and other files of the Android app, prepared by tools/prepare.py.
+      - path: ../core/build/prepared/resources/android
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: MPVKit
+        product: MPVKit
+      - sdk: libsqlite3.tbd
+      - sdk: libc++.tbd
+      - sdk: libz.tbd
+      - sdk: AVFoundation.framework
+      - sdk: AVKit.framework
+      - sdk: MediaPlayer.framework
+      - sdk: Speech.framework
+      - sdk: Network.framework
+      - sdk: NetworkExtension.framework
+        weak: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.arvio.app
+        PRODUCT_NAME: ARVIO
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        FRAMEWORK_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/../shell/build/arvio/$(PLATFORM_NAME)"]
+        OTHER_LDFLAGS: ["$(inherited)", "-framework", "ArvioApp", "-ObjC"]
