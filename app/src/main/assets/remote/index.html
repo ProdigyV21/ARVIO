@@ -454,7 +454,7 @@ async function season(item,number,box){box.dataset.n=number;
 let channelAsked=0;
 async function channels(){const mine=++channelAsked,q=$('channelquery').value.trim(),box=$('channels');if(!box.childNodes.length)box.append(waiting());
  try{const found=(await load('channels?q='+encodeURIComponent(q))).channels;if(mine!==channelAsked)return;const now=Date.now();
-  box.replaceChildren(found.length?make('div',{className:'list'},...found.map(c=>{const noimg=()=>make('span',{className:'noimg',textContent:initials(c.name)}),b=make('button',{className:'item',onclick:()=>{tap(16);starting=null;send({t:'channel',id:c.id}).then(ok=>toast(ok?c.name:T.failed))}},
+  box.replaceChildren(found.length?make('div',{className:'list'},...found.map(c=>{const noimg=()=>make('span',{className:'noimg',textContent:initials(c.name)}),b=make('button',{className:'item',onclick:()=>{tap(16);starting=wanted=null;send({t:'channel',id:c.id}).then(ok=>toast(ok?c.name:T.failed))}},
    c.logo?make('img',{src:c.logo,className:'logo',alt:'',loading:'lazy',onerror(){this.replaceWith(noimg())}}):noimg(),
    make('div',{className:'grow'},make('div',{className:'name clip',textContent:(c.favorite?'★ ':'')+c.name}),make('div',{className:'dim clip',textContent:c.now||c.group}),c.until>now&&c.from<now?bar((now-c.from)/(c.until-c.from)*100):null));b.dataset.name=c.name;return b})):make('p',{className:'empty',textContent:q?T.nothing:T.nochannels}));markChannel()}
  catch(e){if(mine===channelAsked)box.replaceChildren(problem(e))}}
