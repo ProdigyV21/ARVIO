@@ -13,6 +13,7 @@ class RemoteCommandTest {
     fun `keys the remote has are accepted and others are not`() {
         assertEquals(RemoteCommand.Key(KeyEvent.KEYCODE_DPAD_CENTER), parse("""{"t":"key","k":"ok"}"""))
         assertEquals(RemoteCommand.Key(KeyEvent.KEYCODE_7), parse("""{"t":"key","k":"7"}"""))
+        assertEquals(RemoteCommand.Key(KeyEvent.KEYCODE_MEDIA_PAUSE), parse("""{"t":"key","k":"pause"}"""))
         assertNull(parse("""{"t":"key","k":"power"}"""))
         assertNull(parse("""{"t":"key","k":26}"""))
         assertNull(parse("""{"t":"key"}"""))

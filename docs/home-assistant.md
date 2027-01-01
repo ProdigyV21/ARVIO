@@ -68,7 +68,7 @@ data:
   command: [down, down, ok]
 ```
 
-Keys: `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `playpause`, `rewind`, `forward`, `next`, `previous`, `channelup`, `channeldown`, `lastchannel`, `volumeup`, `volumedown`, `mute` and `0` to `9`. `text:Dune` types in the text field that is open on the TV.
+Keys: `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `play`, `pause`, `playpause`, `rewind`, `forward`, `next`, `previous`, `channelup`, `channeldown`, `lastchannel`, `volumeup`, `volumedown`, `mute` and `0` to `9`. `text:Dune` types in the text field that is open on the TV.
 
 ### Movie lights
 

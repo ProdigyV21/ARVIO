@@ -62,7 +62,8 @@ class ArvioPlayer(ArvioEntity, MediaPlayerEntity):
             return MediaPlayerState.OFF
         if not self._playback:
             return MediaPlayerState.IDLE
-        return MediaPlayerState.PLAYING if self._playback["playing"] else MediaPlayerState.PAUSED
+        # A film that loads is no pause, which would switch the lights on.
+        return MediaPlayerState.PLAYING if self._playback["playing"] or self._playback["loading"] else MediaPlayerState.PAUSED
 
     @property
     def supported_features(self) -> MediaPlayerEntityFeature:
@@ -144,18 +145,11 @@ class ArvioPlayer(ArvioEntity, MediaPlayerEntity):
 
     async def async_media_play(self) -> None:
         """Go on."""
-        await self._set_playing(True)
+        await self.coordinator.command("key", k="play")
 
     async def async_media_pause(self) -> None:
         """Pause."""
-        await self._set_playing(False)
-
-    async def _set_playing(self, playing: bool) -> None:
-        # The TV only has a key that switches between the two.
-        if self._playback and self._playback["playing"] != playing:
-            # First, so that a second call that comes at once does not switch it back.
-            self.coordinator.assume(playing=playing)
-            await self.coordinator.command("key", k="playpause")
+        await self.coordinator.command("key", k="pause")
 
     async def async_media_stop(self) -> None:
         """Leave the player."""
@@ -177,9 +171,7 @@ class ArvioPlayer(ArvioEntity, MediaPlayerEntity):
 
     async def async_media_seek(self, position: float) -> None:
         """Jump to a position in seconds."""
-        position_ms = round(position * 1000)
-        await self.coordinator.command("seek", ms=position_ms)
-        self.coordinator.assume(position=position_ms)
+        await self.coordinator.command("seek", ms=round(position * 1000))
 
     async def async_volume_up(self) -> None:
         """Turn the TV up one step."""

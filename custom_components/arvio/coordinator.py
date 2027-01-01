@@ -42,22 +42,11 @@ class ArvioCoordinator(DataUpdateCoordinator[dict[str, Any] | None]):
             entry.data[CONF_TOKEN],
         )
         self.received = dt_util.utcnow()
-        self._assumed = False
 
     @property
     def playback(self) -> dict[str, Any] | None:
         """What plays, or None."""
         return self.data and self.data.get("playback")
-
-    @property
-    def position_ms(self) -> float:
-        """Where the film is now: the TV only reports it when it jumped."""
-        if not (playback := self.playback):
-            return 0
-        position = playback["position"]
-        if playback["playing"]:
-            position += self.since_received / timedelta(milliseconds=1) * playback["speed"]
-        return min(position, playback["duration"] or position)
 
     @property
     def since_received(self) -> timedelta:
@@ -85,24 +74,13 @@ class ArvioCoordinator(DataUpdateCoordinator[dict[str, Any] | None]):
                 failures += 1
                 continue
             failures = 0
-            # The same state again still corrects a guess that did not come true.
-            if state.get("v") != version or self._assumed:
+            if state.get("v") != version:
                 version = str(state.get("v"))
                 self._heard(state)
 
     def _heard(self, state: dict[str, Any] | None) -> None:
-        self._assumed = False
         self.received = dt_util.utcnow()
         self.async_set_updated_data(state)
-
-    def assume(self, **changes: Any) -> None:
-        """Show what a command will do before the TV reports it."""
-        if self.data and self.playback:
-            playback = {**self.playback, "position": self.position_ms, **changes}
-            if (left := playback.get("sleepLeft")) is not None:
-                playback["sleepLeft"] = max(0, left - self.since_received / timedelta(milliseconds=1))
-            self._heard({**self.data, "playback": playback})
-            self._assumed = True
 
     async def command(self, kind: str, **fields: Any) -> None:
         """Send a command, or tell the user why it did not arrive."""

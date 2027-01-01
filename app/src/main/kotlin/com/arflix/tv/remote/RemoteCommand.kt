@@ -50,6 +50,8 @@ sealed interface RemoteCommand {
             "ok" to KeyEvent.KEYCODE_DPAD_CENTER,
             "back" to KeyEvent.KEYCODE_BACK,
             "playpause" to KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            "play" to KeyEvent.KEYCODE_MEDIA_PLAY,
+            "pause" to KeyEvent.KEYCODE_MEDIA_PAUSE,
             "rewind" to KeyEvent.KEYCODE_MEDIA_REWIND,
             "forward" to KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
             "next" to KeyEvent.KEYCODE_MEDIA_NEXT,

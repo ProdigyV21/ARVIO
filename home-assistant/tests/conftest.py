@@ -14,14 +14,14 @@ from custom_components.arvio import coordinator
 
 EPISODE = {
     **{"title": "Breaking Bad", "subtitle": "S2 E5 · Breakage", "artwork": "https://image.tmdb.org/a.jpg"},
-    **{"type": "tv", "id": 1396, "season": 2, "episode": 5, "live": False, "playing": True},
+    **{"type": "tv", "id": 1396, "season": 2, "episode": 5, "live": False, "playing": True, "loading": False},
     **{"position": 60_000, "duration": 2_820_000, "speed": 1.0, "subtitleDelay": 0, "next": True, "previous": False},
     "audio": [{"label": "English", "selected": True}, {"label": "English", "selected": False}],
     "subtitles": [{"label": "Dutch", "selected": False}],
     "sources": [{"label": "1080p · Server", "selected": True}],
 }
 CHANNEL = {
-    **{"title": "News 24", "subtitle": "Evening news", "live": True, "playing": True, "position": 0, "duration": 0},
+    **{"title": "News 24", "subtitle": "Evening news", "live": True, "playing": True, "loading": False, "position": 0, "duration": 0},
     **{"speed": 1.0, "audio": [], "subtitles": [], "subtitleDelay": 0, "sources": [], "next": False, "previous": True},
 }
 

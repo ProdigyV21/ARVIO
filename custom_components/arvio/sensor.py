@@ -35,7 +35,7 @@ class ArvioEndsAt(ArvioEntity, SensorEntity):
 
     def _end(self) -> datetime | None:
         playback = self.coordinator.playback
-        if not playback or not playback["playing"] or not playback["duration"]:
+        if not playback or not (playback["playing"] or playback["loading"]) or not playback["duration"]:
             return None
         left = (playback["duration"] - playback["position"]) / playback["speed"]
         return self.coordinator.received + timedelta(milliseconds=left)

@@ -149,6 +149,8 @@ class RemoteServerTest {
         val same = JSONObject(call("/state?v=${first.getString("v")}").second)
         assertTrue((System.nanoTime() - startedAt) / 1_000_000 >= 250)
         assertEquals(first.getString("v"), same.getString("v"))
+        hub.publish(this, RemotePlayback("Dune", isLoading = true))
+        assertTrue(JSONObject(call("/state?v=${first.getString("v")}").second).getJSONObject("playback").getBoolean("loading"))
         hub.clear(this)
         assertTrue(JSONObject(call("/state?v=${first.getString("v")}").second).isNull("playback"))
     }

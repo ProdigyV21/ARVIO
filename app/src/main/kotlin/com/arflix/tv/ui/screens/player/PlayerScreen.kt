@@ -3778,6 +3778,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         remotePlayback(
             args, uiState, audioTracks, selectedAudioIndex,
             isLive = args.isLiveStream || (currentSourceIsLive && !matchedIptvVodPlayback()), isPlaying = isPlaying,
+            // While casting, this is left over from before.
+            isLoading = isBuffering && !isCasting,
             positionMs = currentPosition, durationMs = playbackTrackingDurationMs(duration, currentSourceIsLive, matchedIptvVodPlayback()), speed = currentPlaybackSpeed, subtitleDelayMs = subtitleSyncOffsetMs,
             hasNext = nextEpisodeIdentity != null, hasPrevious = previousEpisodeIdentity != null,
         )
@@ -7938,6 +7940,7 @@ private fun remotePlayback(
     selectedAudioIndex: Int,
     isLive: Boolean,
     isPlaying: Boolean,
+    isLoading: Boolean,
     positionMs: Long,
     durationMs: Long,
     speed: Float,
@@ -7959,6 +7962,7 @@ private fun remotePlayback(
         episode = args.tmdbEpisodeNumber ?: args.episodeNumber,
         isLive = isLive,
         isPlaying = isPlaying,
+        isLoading = isLoading,
         positionMs = positionMs,
         durationMs = if (isLive) 0L else durationMs,
         speed = speed,

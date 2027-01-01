@@ -21,7 +21,7 @@ COMMANDS: dict[str, dict[str, Any]] = {
         key: {"kind": "key", "k": key}
         for key in (
             *("up", "down", "left", "right", "ok", "back"),
-            *("playpause", "rewind", "forward", "next", "previous"),
+            *("play", "pause", "playpause", "rewind", "forward", "next", "previous"),
             *("channelup", "channeldown", "volumeup", "volumedown", "mute"),
             *"0123456789",
         )

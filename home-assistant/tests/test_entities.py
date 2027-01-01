@@ -87,31 +87,22 @@ async def test_one_lost_answer_is_not_off(
     assert set(seen) == {"playing"}
 
 
-async def test_pause_twice_does_not_play_again(hass: HomeAssistant, tv: FakeTv, paired: MockConfigEntry) -> None:
-    await call(hass, "media_player.media_pause")
-    await call(hass, "media_player.media_pause")
-    assert tv.commands == [{"t": "key", "k": "playpause"}]
-    assert state(hass) == "paused"
-
-
-async def test_a_pause_that_did_not_happen_is_corrected(hass: HomeAssistant, tv: FakeTv, paired: MockConfigEntry) -> None:
-    tv.poll_seconds = 0.1
-    tv.playback = {**EPISODE, "title": "Better Call Saul"}
+async def test_a_film_that_loads_is_not_paused_and_can_be(hass: HomeAssistant, tv: FakeTv, paired: MockConfigEntry) -> None:
+    tv.playback = {**EPISODE, "title": "Better Call Saul", "playing": False, "loading": True}
     await until(lambda: hass.states.get(PLAYER).attributes["media_series_title"] == "Better Call Saul")
+    assert state(hass) == "playing"
+    assert state(hass, "sensor.living_room_ends_at") != "unknown"
     await call(hass, "media_player.media_pause")
-    assert state(hass) == "paused"
-    await until(lambda: state(hass) == "playing")
+    await call(hass, "media_player.media_play")
+    assert [command["k"] for command in tv.commands] == ["pause", "play"]
 
 
-async def test_the_position_stays_right_when_paused(hass: HomeAssistant, tv: FakeTv, paired: MockConfigEntry) -> None:
-    paired.runtime_data.received -= timedelta(seconds=30)
-    await call(hass, "media_player.media_pause")
-    assert hass.states.get(PLAYER).attributes["media_position"] == pytest.approx(90, abs=1)
+async def test_the_other_buttons(hass: HomeAssistant, tv: FakeTv, paired: MockConfigEntry) -> None:
     await call(hass, "media_player.media_seek", seek_position=1200.5)
-    assert hass.states.get(PLAYER).attributes["media_position"] == 1200.5
     await call(hass, "media_player.volume_up")
+    await call(hass, "media_player.media_next_track")
     await call(hass, "media_player.media_stop")
-    assert tv.commands[1:] == [{"t": "seek", "ms": 1_200_500}, {"t": "key", "k": "volumeup"}, {"t": "home"}]
+    assert tv.commands == [{"t": "seek", "ms": 1_200_500}, {"t": "key", "k": "volumeup"}, {"t": "key", "k": "next"}, {"t": "home"}]
 
 
 @pytest.mark.parametrize(
