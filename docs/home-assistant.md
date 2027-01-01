@@ -32,7 +32,7 @@ Repeat this for every TV. **Unpair all phones** on the TV also unpairs Home Assi
 | Ends at | The time at which the film or episode ends. Unknown while it is paused. |
 | Remote | Presses keys and types. |
 
-The media player is **off** while ARVIO is not on the TV's screen, and **idle** while you browse in ARVIO.
+The media player is **off** while ARVIO is not on the TV's screen, **on** while ARVIO asks who is watching, and **idle** while you browse in ARVIO.
 
 ### Browse, search and voice
 
@@ -78,10 +78,10 @@ This blueprint dims your lights when a film or episode plays, and puts them back
 
 ## What it cannot do
 
-- **Switch the TV on, or open ARVIO.** ARVIO answers only while it is on the screen. Home Assistant's [Android TV Remote](https://www.home-assistant.io/integrations/androidtv_remote/) integration can do both, so use that first in an automation and wait until the ARVIO player is no longer `off`.
+- **Switch the TV on, or open ARVIO.** ARVIO answers only while it is on the screen. Home Assistant's [Android TV Remote](https://www.home-assistant.io/integrations/androidtv_remote/) integration can do both, so use that first in an automation and wait until the ARVIO player is `idle`. For that, switch on **Skip Profile Selection** in ARVIO's settings; a profile with a PIN is always asked for.
 - **Set the volume to an exact level,** or tell what it is.
 - **Show what the Music tab plays.** There, the keys `play` and `pause` both switch between playing and paused.
-- **Pause for certain before the first picture.** A film that is still starting can go on by itself, so let an automation wait or pause again.
+- **Pause for certain before the first picture.** A film that is still starting can go on by itself, so let an automation wait or pause again. A pause does not stop the countdown to the next episode either; `media_player.media_stop` does.
 - **Play or pause a channel.** Home Assistant refuses it, and stops the automation, unless a film or episode is open. Check first that the player's `media_content_type` is `movie` or `tvshow`, or add `continue_on_error: true` to that step.
 - **Play or pause a film that a phone casts.** Use the phone for that.
 

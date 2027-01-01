@@ -145,9 +145,12 @@ async def test_what_arvio_cannot_play(hass: HomeAssistant, tv: FakeTv, paired: M
 
 
 async def test_nothing_opens_before_a_profile_is_chosen(hass: HomeAssistant, tv: FakeTv, paired: MockConfigEntry) -> None:
-    tv.profile = False
+    tv.playback, tv.profile = None, False
+    await until(lambda: state(hass) == "on")
     with pytest.raises(HomeAssistantError, match="Choose a profile"):
         await call(hass, "media_player.play_media", media_content_type="movie", media_content_id="603")
+    tv.profile = True
+    await until(lambda: state(hass) == "idle")
 
 
 async def test_tracks(hass: HomeAssistant, tv: FakeTv, paired: MockConfigEntry) -> None:

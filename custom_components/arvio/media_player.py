@@ -61,7 +61,8 @@ class ArvioPlayer(ArvioEntity, MediaPlayerEntity):
         if self.coordinator.data is None:
             return MediaPlayerState.OFF
         if not self._playback:
-            return MediaPlayerState.IDLE
+            # Nothing can be opened before a profile is chosen.
+            return MediaPlayerState.IDLE if self.coordinator.data["profile"] else MediaPlayerState.ON
         # A film that loads is no pause, which would switch the lights on.
         return MediaPlayerState.PLAYING if self._playback["playing"] or self._playback["loading"] else MediaPlayerState.PAUSED
 
