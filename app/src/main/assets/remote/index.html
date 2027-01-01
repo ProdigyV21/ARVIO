@@ -431,11 +431,11 @@ all('[type=search]').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')i.blur()});
 // Shown until the TV reports it. What the TV still plays meanwhile is on its way out.
 let starting=null;
 const started=on=>on&&on.type===starting.type&&on.id===starting.id&&(starting.episode==null||on.season===starting.season&&on.episode===starting.episode);
-const openTitle=(item,play,more={})=>send({t:'open',type:item.type,id:item.id,play,...more}).then(ok=>{toast(!ok?T.failed:play?T.playing:T.opened);if(!ok){if(!online||!profile)wanted={...item,...more};return closeSheet()}if(web){web.wanted=null;web.opened()}if(play){
+const openTitle=(item,play,more={})=>send({t:'open',type:item.type,id:item.id,play,...more}).then(ok=>{toast(!ok?T.failed:play?T.playing:T.opened);wanted=!ok&&(!online||!profile)?{...item,...more}:null;if(!ok)return closeSheet();if(web){web.wanted=null;web.opened()}if(play){
  const mine=starting={type:item.type,id:item.id,...more,title:item.title,subtitle:which(more),artwork:item.backdrop||item.image,live:false,playing:true,position:0,duration:0,speed:1,audio:[],subtitles:[],sources:[],subtitleDelay:0};
  setTimeout(()=>{if(starting!==mine)return;starting=null;if(token)listen()},10000);show(mine);open_('remote')}closeSheet()});
 const at=item=>item.type==='tv'&&item.season!=null&&item.episode!=null?{season:item.season,episode:item.episode}:{};
-function details(item){const episodes=make('div',{className:'set'}),art=item.backdrop||item.image,cover=art?make('div',{className:'grab cover'},make('h2',{className:'two',textContent:item.title}),closer()):head(item.title);
+function details(item){wanted=null;const episodes=make('div',{className:'set'}),art=item.backdrop||item.image,cover=art?make('div',{className:'grab cover'},make('h2',{className:'two',textContent:item.title}),closer()):head(item.title);
  if(art)cover.style.backgroundImage=url(art);
  openSheet('title',item.title,cover,make('div',{className:'body'},item.year?make('div',{className:'dim',textContent:item.year}):null,
   make('div',{className:'acts'},make('button',{className:'main',onclick:()=>{tap(16);openTitle(item,true,at(item))}},icon(PLAY),T.playontv),make('button',{className:'second',textContent:T.showontv,onclick:()=>openTitle(item,false)})),
@@ -487,6 +487,6 @@ async function listen(){const mine=++run;let v='',wait=500;while(mine===run){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token){listen();reload()}});
 function start(){$('foot').hidden=$('padtoggle').hidden=$('dot').hidden=false;open_('remote');listen();loadHome();offer()}
 // Another page may only suggest a title: nothing plays until it is tapped here. Refused without a profile or a connection, it comes back with them.
-function offer(){if(wanted&&['movie','tv'].includes(wanted.type)&&Number.isInteger(wanted.id)){const {type,id,season,episode}=wanted;details({type,id,title:String(wanted.title||'').slice(0,200),season:season??null,episode:episode??null});wanted=null}}
+function offer(){if(wanted&&['movie','tv'].includes(wanted.type)&&Number.isInteger(wanted.id)){const {type,id,season,episode}=wanted;details({type,id,title:String(wanted.title||'').slice(0,200),season:season??null,episode:episode??null})}}
 token?start():unpaired();
 </script></body></html>

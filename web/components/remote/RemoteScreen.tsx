@@ -20,7 +20,8 @@ const GUEST_LINK = "arvio.web.remote.guest";
 const LAST_TV = "arvio.web.remote.tv";
 /** A ticket opens the relay for five minutes. */
 const RENEW_MS = 4 * 60_000;
-const PRESS_KEEPS_MS = 5_000;
+/** As long as the TV's page waits for an answer: what it calls failed must not happen later. */
+const PRESS_KEEPS_MS = 4_000;
 const TVS_REPORT_MS = 3_000;
 const LOST_AFTER_MS = 3_000;
 type Calls = ReturnType<typeof remoteCalls>;

@@ -141,17 +141,17 @@ test('a held button sends its repeats one by one, and counts as pressed only onc
 test('a title refused without a profile or a connection comes back with them, any other does not', async () => {
   const page = fs.readFileSync(path.join(__dirname, '../../app/src/main/assets/remote/index.html'), 'utf8');
   const part = (from, to) => page.slice(page.indexOf(from), page.indexOf(to));
-  const refused = async (online, profile) => {
+  const refused = async (online, profile, ...later) => {
     const shown = [];
-    const { openTitle, offer } = new Function('online', 'profile', 'details', 'let wanted=null;const web=null,T={},toast=()=>{},closeSheet=()=>{},send=async()=>false;'
-      + part('const openTitle=', 'const at=item') + part('function offer()', 'token?start()') + 'return {openTitle,offer}')(online, profile, (item) => shown.push(item));
-    await openTitle({ type: 'tv', id: 1399, title: 'Dune' }, true, { season: 1, episode: 2 });
+    const { openTitle, offer } = new Function('online', 'profile', 'shown', 'answers', 'let wanted=null,starting;const web=null,token=null,T={},toast=()=>{},closeSheet=()=>{},show=()=>{},open_=()=>{},which=()=>{},setTimeout=()=>{},send=async()=>answers.shift(),details=item=>{wanted=null;shown.push(item)};'
+      + part('const openTitle=', 'const at=item') + part('function offer()', 'token?start()') + 'return {openTitle,offer}')(online, profile, shown, [false, ...later]);
+    for (const _ of [false, ...later]) await openTitle({ type: 'tv', id: 1399, title: 'Dune' }, true, { season: 1, episode: 2 });
     offer();
     offer();
     return shown;
   };
   const title = { type: 'tv', id: 1399, title: 'Dune', season: 1, episode: 2 };
-  assert.deepEqual([await refused(true, false), await refused(false, true), await refused(true, true)], [[title], [title], []]);
+  assert.deepEqual([await refused(true, false), await refused(false, true), await refused(true, true), await refused(false, true, true)], [[title], [title], [], []]);
 });
 
 test('ARVIO Web shows the page the TV serves', () => {
