@@ -16,7 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { createHeroController } from "@/lib/homeHero";
 import { HOME_WATCHLIST_ROW_ID, homeItemKey, trimRepeatedTitles, withHomeWatchlistRow } from "@/lib/homeRows";
 import { activeTab, isCollectionRail, pcHomeRows } from "@/lib/pcHomeRows";
-import { usePcLayout } from "@/lib/pcLayout";
+import { usePcLayout, usePhoneLayout } from "@/lib/pcLayout";
 import { openAndPlay } from "@/lib/playIntent";
 import { useAppPick } from "@/lib/store";
 import { useKidsFilter } from "@/lib/useKids";
@@ -51,6 +51,7 @@ export function HomeScreen({ onCollectionOpenChange }: { onCollectionOpenChange?
   );
   const posterMode = settings.cardLayoutMode === "poster";
   const pc = usePcLayout();
+  const phone = usePhoneLayout();
   const kids = useKidsFilter();
   const kidsAllows = useRef(kids.allows);
   kidsAllows.current = kids.allows;
@@ -141,7 +142,7 @@ export function HomeScreen({ onCollectionOpenChange }: { onCollectionOpenChange?
   }, []);
   const playFromHero = useCallback((item: MediaItem) => openAndPlay(item, openDetails), [openDetails]);
   const pcHome = usePcCards(openDetails);
-  // With a mouse the billboard stays put; its own thumbnails pick a title.
+  // The billboard stays put; its own thumbnails pick a title.
   const onRowFocus = pc ? undefined : onCardFocus;
 
   const fallbackHero = continueWatching[0] ?? categories[0]?.items[0] ?? null;
@@ -254,9 +255,9 @@ export function HomeScreen({ onCollectionOpenChange }: { onCollectionOpenChange?
     <PcHomeProvider value={pcHome}>
     {/* has-hero mirrors the CSS :has(.hero) padding rule for TV browsers whose
         engines predate :has() support (Tizen/webOS). */}
-    <div className={`screen ${heroRendered ? "has-hero " : ""}home-screen ${pc ? "pc-home pc-rows" : ""}`} data-home-ready={heroLoading ? undefined : ""}>
+    <div className={`screen ${heroRendered ? "has-hero " : ""}home-screen ${pc ? "pc-home pc-rows" : ""} ${pc && !phone ? "pc-stage" : ""}`} data-home-ready={heroLoading ? undefined : ""}>
       <HomeHero controller={hero} fallback={hasHeroFallback ? fallbackHero : null}
-        loading={heroLoading} onOpen={openDetails} onPlay={playFromHero} pc={pc} />
+        loading={heroLoading} onOpen={openDetails} onPlay={playFromHero} pc={pc && !phone} />
       {dedupedCategories.map((category) => {
         // Presentation rows (Continue Watching, Watchlist) are complete lists;
         // they show the first HOME_ROW_LIMIT titles and open the rest in the grid.

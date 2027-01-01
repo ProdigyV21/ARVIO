@@ -4,7 +4,7 @@ import { Check, ChevronDown, History, LoaderCircle, RotateCw, Search, User, X } 
 import { useTranslation } from '@/lib/i18n';
 import { useAppPick } from '@/lib/store';
 import { useKidsFilter } from '@/lib/useKids';
-import { usePcLayout } from '@/lib/pcLayout';
+import { useBarSearch, usePcLayout } from '@/lib/pcLayout';
 import { loadStored, saveStored } from '@/lib/storage';
 import { discoverTitlesPage, getPersonDetails, searchTitlesPage, tmdb, mapTmdbItem, type SearchPerson } from '@/lib/tmdb';
 import {
@@ -77,8 +77,9 @@ export function SearchScreen() {
   const { query, setQuery, openDetails, settings, activeProfile } = useAppPick("query", "setQuery", "openDetails", "settings", "activeProfile");
   const kids = useKidsFilter();
   const phone = usePhone();
-  // On a computer the field is in the menu bar (NavSearch).
   const pc = usePcLayout();
+  // In a wide window the field is in the menu bar (NavSearch).
+  const barSearch = useBarSearch();
   const assistantOffered = useAssistantOffered();
   const assistant = useSearchAssistant();
   const posterMode = pc || settings.cardLayoutMode === 'poster' || phone;
@@ -124,7 +125,7 @@ export function SearchScreen() {
 
   // "/" focuses the search field (desktop keyboards), unless typing elsewhere.
   useEffect(() => {
-    if (pc) return undefined; // the menu bar's field listens on every page
+    if (barSearch) return undefined; // the menu bar's field listens on every page
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
@@ -134,7 +135,7 @@ export function SearchScreen() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pc]);
+  }, [barSearch]);
   // What this page does with its own field, for the one in the menu bar.
   const closeAssistant = useRef(assistant.close);
   closeAssistant.current = assistant.close;
@@ -143,14 +144,14 @@ export function SearchScreen() {
   const rememberResults = useRef(() => undefined as void);
   rememberResults.current = () => { if (results.items.length) remember(query); };
   useEffect(() => {
-    if (!pc) return undefined;
+    if (!barSearch) return undefined;
     const fromBar = (event: Event) => event.target instanceof HTMLElement && event.target.hasAttribute('data-nav-search');
     const onInput = (event: Event) => { if (fromBar(event) && assistantOpen.current) closeAssistant.current(); };
     const onEnter = (event: KeyboardEvent) => { if (event.key === 'Enter' && fromBar(event)) rememberResults.current(); };
     window.addEventListener('input', onInput);
     window.addEventListener('keydown', onEnter);
     return () => { window.removeEventListener('input', onInput); window.removeEventListener('keydown', onEnter); };
-  }, [pc]);
+  }, [barSearch]);
 
   useEffect(() => {
     if (!showRows || discoverRows) return;
@@ -247,8 +248,8 @@ export function SearchScreen() {
       {value ? <><span className="search-chip-label">{label}:</span> {value}</> : label}<ChevronDown size={16} aria-hidden />
     </button>;
 
-  return <PcHomeProvider value={pcCards}><div className={`screen ${pc ? 'is-pc' : 'has-search-hero'} search-screen ${posterMode ? 'poster-results' : ''}`}>
-    {!pc && <section className="search-hero">
+  return <PcHomeProvider value={pcCards}><div className={`screen ${pc ? 'is-pc' : ''} ${barSearch ? '' : 'has-search-hero'} search-screen ${posterMode ? 'poster-results' : ''}`}>
+    {!barSearch && <section className="search-hero">
       <span className="search-icon-shell"><Search size={28} aria-hidden /></span>
       <div className="search-field">
         <input ref={input} type="search" value={query} enterKeyHint="search"

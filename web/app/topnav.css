@@ -84,7 +84,7 @@
   .mobile-header { transition: none; }
 }
 
-/* Computer layout (lib/pcLayout.ts): the logo, the pages as plain words, a
+/* The layout of lib/pcLayout.ts: the logo, the pages as plain words, a
    search field that is always there, then settings and the profile. The bar
    itself stays transparent. */
 .sidebar.is-pc {
@@ -228,5 +228,14 @@
   .sidebar.is-pc .nav-logo .nav-wordmark { display: none; }
   .sidebar.is-pc .nav-item { padding: 0 9px; font-size: 14.5px; }
 }
+/* No room for the field: Search is one of the words (useBarSearch in lib/pcLayout.ts). */
+@media (max-width: 980px) {
+  .sidebar.is-pc .nav-item { min-width: 0; min-height: 44px; }
+  .sidebar.is-pc .nav-item span { display: inline; }
+}
+/* The phone has its own header and bottom menu. */
+@media (max-width: 680px) { .sidebar.is-pc { display: none; } }
+/* The "/" hint is for a keyboard. */
+@media (hover: none) { .sidebar.is-pc .nav-search kbd { display: none; } }
 /* The field around it shows the focus. */
 .sidebar.is-pc .nav-search input:focus { outline: 0 !important; box-shadow: none !important; }

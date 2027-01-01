@@ -400,15 +400,13 @@
 .media-card.is-ranked .card-services.top-left { left: 46px; }
 [dir="rtl"] .media-card.is-ranked .card-services.top-left { left: auto; right: 46px; }
 
-/* Phones: ~2.4 landscape cards (or ~3.3 posters) across, snapping per card. */
+/* Phones: snapping per card. How many fit across: --pc-posters and --pc-wide below. */
 @media (max-width: 680px) {
   .home-screen .rail-strip,
   .view-all-page .rail-strip {
-    grid-auto-columns: 40vw !important;
     scroll-snap-type: x proximity;
     scroll-padding-inline: 6px;
   }
-  .home-screen .rail.is-poster .rail-strip { grid-auto-columns: 29vw !important; }
   .home-screen .rail-strip > * { scroll-snap-align: start; }
   .home-screen .media-card strong { font-size: 13.5px; }
   .home-screen .rail-head .rail-view-all-link { margin-inline-end: var(--phone-gutter, 14px); font-size: 13px; }
@@ -476,10 +474,10 @@
   margin-top: 6px;
 }
 
-/* ---- Computer layout (lib/pcLayout.ts) ----------------------------------
+/* ---- Layout for computers, tablets and phones (lib/pcLayout.ts) ----------
    A lower billboard with titles to pick from, rows of posters that fit the
    window exactly, buttons under the mouse, and one block for all collections.
-   Everything is scoped to .pc-home, .pc-rows and .pc-grid: phones, tablets and TVs never see it. */
+   Everything is scoped to .pc-home, .pc-rows and .pc-grid: TV browsers never see it. .pc-stage is the same Home without the phone, which keeps its own billboard. */
 .home-screen.pc-home { padding-bottom: 56px; }
 /* Rows (.pc-rows) and full pages (.pc-grid) of posters: Home, Search, collections and "View all" share their sizes. */
 .pc-rows,
@@ -488,7 +486,13 @@
   --pc-gap: 16px;
   --pc-posters: 6;
   --pc-wide: 4;
+  /* Without arrows, part of the next card shows that the row goes on. */
+  --pc-peek: 0;
 }
+@media (hover: none) { .pc-rows, .pc-grid { --pc-peek: 0.3; } }
+@media (max-width: 980px) { .pc-rows, .pc-grid { --pc-posters: 5; --pc-wide: 3; } }
+@media (max-width: 680px) { .pc-rows, .pc-grid { --pc-pad: var(--phone-gutter, 14px); --pc-gap: 10px; --pc-posters: 3; --pc-wide: 2; --pc-peek: 0.2; } }
+@media (min-width: 520px) and (max-width: 680px) { .pc-rows, .pc-grid { --pc-posters: 4; --pc-wide: 3; } }
 @media (min-width: 1200px) { .pc-rows, .pc-grid { --pc-posters: 7; } }
 @media (min-width: 1360px) { .pc-rows, .pc-grid { --pc-posters: 8; --pc-wide: 5; } }
 @media (min-width: 1680px) { .pc-rows, .pc-grid { --pc-posters: 9; --pc-wide: 6; --pc-gap: 18px; } }
@@ -496,34 +500,34 @@
 @media (min-width: 2300px) { .pc-rows, .pc-grid { --pc-posters: 12; --pc-wide: 7; } }
 @media (min-width: 3000px) { .pc-rows, .pc-grid { --pc-posters: 15; --pc-wide: 9; } }
 
-.home-screen.pc-home > .home-hero.hero {
+.home-screen.pc-stage > .home-hero.hero {
   align-items: flex-end;
   min-height: 0 !important;
   height: clamp(480px, 60vh, 900px);
   padding: 84px var(--pc-pad) 62px !important;
   box-shadow: none !important;
 }
-.home-screen.pc-home > .home-hero.hero::before {
+.home-screen.pc-stage > .home-hero.hero::before {
   background: linear-gradient(90deg, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.6) 30%, transparent 62%), linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0, transparent 130px) !important;
 }
-[dir="rtl"] .home-screen.pc-home > .home-hero.hero::before {
+[dir="rtl"] .home-screen.pc-stage > .home-hero.hero::before {
   background: linear-gradient(270deg, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.6) 30%, transparent 62%), linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0, transparent 130px) !important;
 }
-.home-screen.pc-home > .home-hero.hero::after {
+.home-screen.pc-stage > .home-hero.hero::after {
   height: 34% !important;
   background: linear-gradient(0deg, #000 0%, rgba(0, 0, 0, 0.55) 38%, transparent 100%) !important;
 }
-.pc-home .home-hero .hero-backdrop { object-position: 50% 28%; }
-.pc-home .home-hero .hero-copy { width: min(500px, 50vw); }
-.pc-home .home-hero .hero-title { height: clamp(72px, 11vh, 128px) !important; margin-bottom: 16px; }
-.pc-home .home-hero .hero-title .hero-logo { max-width: 340px; }
-.pc-home .home-hero .hero-title h2 { font-size: clamp(34px, 3.2vw, 54px); font-weight: 750; }
-.pc-home .home-hero .hero-meta { width: max-content; max-width: min(720px, 48vw); height: 24px; margin-bottom: 10px; font-size: 14.5px; }
-.pc-home .home-hero .hero-meta > span + span::before { margin: 0 9px; }
-.pc-home .home-hero .hero-copy p:not(.eyebrow) { margin-bottom: 0; font-size: 15.5px; line-height: 1.5; height: 4.5em; }
-.pc-home .home-hero .hero-actions { gap: 10px; margin-top: 18px; margin-bottom: 0 !important; }
-.pc-home .home-hero .hero-actions .primary,
-.pc-home .home-hero .hero-actions .secondary {
+.pc-stage .home-hero .hero-backdrop { object-position: 50% 28%; }
+.pc-stage .home-hero .hero-copy { width: min(500px, 50vw); }
+.pc-stage .home-hero .hero-title { height: clamp(72px, 11vh, 128px) !important; margin-bottom: 16px; }
+.pc-stage .home-hero .hero-title .hero-logo { max-width: 340px; }
+.pc-stage .home-hero .hero-title h2 { font-size: clamp(34px, 3.2vw, 54px); font-weight: 750; }
+.pc-stage .home-hero .hero-meta { width: max-content; max-width: min(720px, 48vw); height: 24px; margin-bottom: 10px; font-size: 14.5px; }
+.pc-stage .home-hero .hero-meta > span + span::before { margin: 0 9px; }
+.pc-stage .home-hero .hero-copy p:not(.eyebrow) { margin-bottom: 0; font-size: 15.5px; line-height: 1.5; height: 4.5em; }
+.pc-stage .home-hero .hero-actions { gap: 10px; margin-top: 18px; margin-bottom: 0 !important; }
+.pc-stage .home-hero .hero-actions .primary,
+.pc-stage .home-hero .hero-actions .secondary {
   width: auto;
   min-width: 0;
   min-height: 44px;
@@ -533,14 +537,14 @@
   font-size: 15px;
   font-weight: 620;
 }
-.pc-home .home-hero .hero-actions .secondary { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.pc-stage .home-hero .hero-actions .secondary { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 @media (hover: hover) and (pointer: fine) {
-  .pc-home .home-hero .hero-actions .secondary:hover { background: rgba(255, 255, 255, 0.26); }
+  .pc-stage .home-hero .hero-actions .secondary:hover { background: rgba(255, 255, 255, 0.26); }
 }
-.pc-home .home-hero .hero-actions .secondary.is-icon { width: 44px; padding: 0; }
-.pc-home .home-hero .hero-skeleton.hero-skeleton-button { height: 44px; border-radius: 10px; }
+.pc-stage .home-hero .hero-actions .secondary.is-icon { width: 44px; padding: 0; }
+.pc-stage .home-hero .hero-skeleton.hero-skeleton-button { height: 44px; border-radius: 10px; }
 
-.pc-home .hero-thumbs {
+.pc-stage .hero-thumbs {
   position: absolute;
   z-index: 2;
   right: var(--pc-pad);
@@ -549,8 +553,8 @@
   align-items: flex-end;
   gap: 10px;
 }
-[dir="rtl"] .pc-home .hero-thumbs { left: var(--pc-pad); right: auto; }
-.pc-home .hero-thumb {
+[dir="rtl"] .pc-stage .hero-thumbs { left: var(--pc-pad); right: auto; }
+.pc-stage .hero-thumb {
   width: clamp(92px, 7.8vw, 150px);
   aspect-ratio: 16 / 9;
   padding: 0;
@@ -562,13 +566,13 @@
   cursor: pointer;
   transition: opacity 160ms ease, box-shadow 160ms ease;
 }
-.pc-home .hero-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pc-stage .hero-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 @media (hover: hover) and (pointer: fine) {
-  .pc-home .hero-thumb:hover { opacity: 1; }
+  .pc-stage .hero-thumb:hover { opacity: 1; }
 }
-.pc-home .hero-thumb.is-current { opacity: 1; box-shadow: 0 0 0 2px #fff; }
-.pc-home .hero-thumb:focus-visible { opacity: 1; outline: 3px solid #fff; outline-offset: 3px; }
-.pc-home .hero-thumbs .hero-rotation-toggle {
+.pc-stage .hero-thumb.is-current { opacity: 1; box-shadow: 0 0 0 2px #fff; }
+.pc-stage .hero-thumb:focus-visible { opacity: 1; outline: 3px solid #fff; outline-offset: 3px; }
+.pc-stage .hero-thumbs .hero-rotation-toggle {
   display: grid;
   place-items: center;
   align-self: center;
@@ -583,13 +587,32 @@
   cursor: pointer;
 }
 @media (hover: hover) and (pointer: fine) {
-  .pc-home .hero-thumbs .hero-rotation-toggle:hover { background: rgba(255, 255, 255, 0.22); }
+  .pc-stage .hero-thumbs .hero-rotation-toggle:hover { background: rgba(255, 255, 255, 0.22); }
 }
-.pc-home .hero-thumbs .hero-rotation-toggle:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.pc-stage .hero-thumbs .hero-rotation-toggle:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 /* A small window keeps the text clear of the thumbnails. */
 @media (max-width: 1140px) {
-  .pc-home .home-hero .hero-copy { width: 46vw; }
-  .pc-home .hero-thumb { width: 78px; }
+  .pc-stage .home-hero .hero-copy { width: 46vw; }
+  .pc-stage .hero-thumb { width: 78px; }
+}
+
+/* A tablet held upright: the titles to pick from go below the text instead of beside it. */
+@media (min-width: 681px) and (max-width: 980px) {
+  .home-screen.pc-stage > .home-hero.hero { flex-direction: column; align-items: flex-start; justify-content: flex-end; height: clamp(500px, 50vh, 620px); }
+  .pc-stage .home-hero .hero-copy { width: min(560px, 80vw); }
+  .pc-stage .home-hero .hero-meta { max-width: 80vw; }
+  .pc-stage .hero-thumbs,
+  [dir="rtl"] .pc-stage .hero-thumbs { position: relative; inset: auto; margin-top: 20px; }
+  .pc-stage .hero-thumb { width: 104px; }
+}
+/* A phone on its side is only some 390px high. */
+@media (min-width: 681px) and (max-height: 500px) {
+  .home-screen.pc-stage > .home-hero.hero { height: 340px; padding-top: 68px !important; padding-bottom: 40px !important; }
+  .pc-stage .home-hero .hero-title { height: 62px !important; margin-bottom: 8px; }
+  .pc-stage .home-hero .hero-copy p:not(.eyebrow) { -webkit-line-clamp: 2; height: 3em; }
+  .pc-stage .home-hero .hero-actions { margin-top: 10px; }
+  .pc-stage .hero-thumbs,
+  [dir="rtl"] .pc-stage .hero-thumbs { display: none; }
 }
 
 .home-screen.pc-home > .rail {
@@ -597,7 +620,7 @@
   padding-inline: var(--pc-pad);
   contain-intrinsic-size: auto 380px;
 }
-.home-screen.pc-home > .home-hero.hero + .rail { position: relative; z-index: 2; margin-top: -26px !important; }
+.home-screen.pc-stage > .home-hero.hero + .rail { position: relative; z-index: 2; margin-top: -26px !important; }
 .pc-rows > .rail > .rail-head { align-items: center; gap: 18px; min-height: 34px; margin-bottom: 2px; padding-inline-end: 0; }
 .pc-rows > .rail > .rail-head h3 { flex: none; font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
 .pc-rows > .rail > .rail-head .rail-view-all-link { margin-inline-end: 0; padding: 6px 0; font-size: 14px; font-weight: 550; }
@@ -605,23 +628,33 @@
 
 /* Whole cards only: the columns divide the row exactly, an arrow moves one row further. */
 .pc-rows > .rail > .rail-scroll-shell > .rail-strip {
-  --pc-columns: var(--pc-wide);
+  --pc-columns: calc(var(--pc-wide) + var(--pc-peek));
   display: grid;
-  grid-auto-columns: calc((100% - (var(--pc-columns) - 1) * var(--pc-gap)) / var(--pc-columns));
+  grid-auto-columns: calc((100% - (var(--pc-columns) - 1) * var(--pc-gap)) / var(--pc-columns)) !important;
   gap: var(--pc-gap);
   margin-inline: -10px;
   padding: 10px !important;
   scroll-padding-inline: 10px !important;
   scroll-snap-type: x proximity;
 }
-.pc-rows > .rail.is-poster > .rail-scroll-shell > .rail-strip { --pc-columns: var(--pc-posters); }
+.pc-rows > .rail.is-poster > .rail-scroll-shell > .rail-strip { --pc-columns: calc(var(--pc-posters) + var(--pc-peek)); }
 .pc-rows > .rail-skeleton > .rail-strip {
-  grid-auto-columns: calc((100% - (var(--pc-posters) - 1) * var(--pc-gap)) / var(--pc-posters));
+  --pc-columns: calc(var(--pc-posters) + var(--pc-peek));
+  grid-auto-columns: calc((100% - (var(--pc-columns) - 1) * var(--pc-gap)) / var(--pc-columns)) !important;
   gap: var(--pc-gap);
   margin-inline: -10px;
   padding: 10px !important;
 }
 .pc-rows > .rail > .rail-scroll-shell > .rail-strip > * { scroll-snap-align: start; min-width: 0; }
+/* Swiped by hand: the row runs on to the edge of the screen. */
+@media (hover: none) {
+  .pc-rows > .rail > .rail-scroll-shell > .rail-strip,
+  .pc-rows > .rail-skeleton > .rail-strip {
+    margin-inline: calc(-1 * var(--pc-pad));
+    padding-inline: var(--pc-pad) !important;
+    scroll-padding-inline: var(--pc-pad) !important;
+  }
+}
 .pc-rows > .rail > .rail-scroll-shell::before,
 .pc-rows > .rail > .rail-scroll-shell::after { content: none; }
 .pc-rows > .rail > .rail-scroll-shell > .rail-arrow {
@@ -651,6 +684,8 @@
 :is(.pc-rows > .rail, .pc-grid) .media-card.is-poster { display: block; width: 100%; border-radius: 8px; }
 :is(.pc-rows > .rail, .pc-grid) .media-card .poster { border: 0; border-radius: 8px; box-shadow: none; }
 :is(.pc-rows > .rail, .pc-grid) .media-card strong { margin-top: 9px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+/* The smallest phones have room for the year only. */
+@media (max-width: 350px) { :is(.pc-rows > .rail.is-poster, .pc-grid) .media-card .card-runtime { display: none; } }
 :is(.pc-rows > .rail, .pc-grid) .media-card .card-meta-row,
 :is(.pc-rows > .rail, .pc-grid) .media-card .card-episode-line { margin-top: 1px; }
 :is(.pc-rows > .rail, .pc-grid) .media-card .card-meta-row span,
@@ -745,6 +780,7 @@
   .pc-home .row-tabs-strip button:hover { color: #fff; }
 }
 .pc-home .row-tabs-strip button[aria-selected="true"] { background: rgba(255, 255, 255, 0.13); color: #fff; }
+@media (pointer: coarse) { .pc-home .row-tabs-strip button { min-height: 40px; } }
 .pc-home .row-tabs-strip button:focus-visible { outline: 2px solid #fff; outline-offset: -1px; }
 .pc-home .row-tabs .rail-scroll-shell::before,
 .pc-home .row-tabs .rail-scroll-shell::after { bottom: 0; width: 64px; background: linear-gradient(90deg, #000 40%, transparent); }
