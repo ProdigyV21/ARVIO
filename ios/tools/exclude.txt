@@ -1,0 +1,8 @@
+# Android files the iPhone and iPad app does not take over, one pattern per line.
+com/lagradost/*                     # CloudStream add-ons are Android programs
+com/arflix/tv/core/plugin/cloudstream/*
+androidx/media3/*
+com/arflix/tv/cast/CastOptionsProvider.kt
+com/arflix/tv/updater/Apk*
+com/arflix/tv/data/provider/LauncherArtworkProvider.kt
+com/arflix/tv/ui/screens/crash/*

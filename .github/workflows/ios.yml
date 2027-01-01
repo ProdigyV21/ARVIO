@@ -8,19 +8,24 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  probe:
+  compile:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
-      - name: versions
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3", cache-read-only: false }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-2.4.21-1
+      - name: compile
+        working-directory: ios
         run: |
-          v() { echo "$1: $(curl -s https://repo1.maven.org/maven2/$1/maven-metadata.xml | grep -oE '<version>[^<]*' | sed 's/<version>//' | tail -${2:-14} | tr '\n' ' ')"; }
-          g() { echo "$1: $(curl -sL https://dl.google.com/dl/android/maven2/$1/maven-metadata.xml | grep -oE '<version>[^<]*' | sed 's/<version>//' | tail -${2:-14} | tr '\n' ' ')"; }
-          v org/jetbrains/kotlin/kotlin-native-prebuilt 30
-          v com/google/devtools/ksp/symbol-processing-api 12
-          v org/jetbrains/compose/ui/ui-uikitsimarm64; v org/jetbrains/compose/ui/ui-uikitx64 3; v org/jetbrains/compose/material3/material3
-          v org/jetbrains/compose/material/material-icons-extended 4; v org/jetbrains/compose/material/material-icons-core 4
-          v org/jetbrains/androidx/navigation/navigation-compose; v org/jetbrains/androidx/lifecycle/lifecycle-viewmodel-compose; v org/jetbrains/androidx/lifecycle/lifecycle-runtime-compose
-          v io/coil-kt/coil3/coil-compose; v dev/chrisbanes/haze/haze 30; v org/jetbrains/kotlinx/kotlinx-coroutines-core; v com/squareup/okio/okio 5
-          v io/github/jan-tennert/supabase/postgrest-kt 40; v io/ktor/ktor-client-darwin 20; v com/fleeksoft/ksoup/ksoup; v org/jetbrains/kotlinx/kotlinx-serialization-json 6
-          g androidx/datastore/datastore-preferences-core; g androidx/sqlite/sqlite-bundled; g androidx/tv/tv-material; g androidx/annotation/annotation 4; g androidx/room/room-runtime 4
-          curl -s https://repo1.maven.org/maven2/org/jetbrains/compose/ui/ui-uikitsimarm64/1.11.1/ui-uikitsimarm64-1.11.1.module | grep -A3 '"module"' | tr -d ' \n' ; echo
+          set +e
+          gradle $(cat ci/tasks.txt) --console=plain > /tmp/out.txt 2>&1; R=$?
+          grep -vE '^(w: |> Task .*(UP-TO-DATE|NO-SOURCE|FROM-CACHE)$|Download)' /tmp/out.txt | grep -E '^e: |error|BUILD|wrong|Could not|FAILED|Exception' | sed "s#file://$GITHUB_WORKSPACE/##" | cut -c1-400 | head -3000
+          tail -40 /tmp/out.txt | cut -c1-600
+          exit $R
