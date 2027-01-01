@@ -242,7 +242,7 @@ all('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);
 all('[data-l]').forEach(e=>{labelled(e,T[e.dataset.l]);if(e.matches('.field'))e.placeholder=T[e.dataset.l]});
 
 let toastTimer;function toast(text){$('toast').textContent=text;$('toast').className='on';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').className='',2400)}
-let online=null;function status(on){if(on===online)return;const before=online;online=on;$('dot').className=on?'on':'';if(!on)toast(T.connecting);else if(before===false){toast(T.connected);if(!home)loadHome()}}
+let online=null;function status(on){if(on===online)return;const before=online;online=on;$('dot').className=on?'on':'';if(!on)toast(T.connecting);else if(before===false){toast(T.connected);reload()}}
 // Safari has this only since iOS 16, and an iPhone 7 stops at 15.
 AbortSignal.timeout||=ms=>{const stop=new AbortController;setTimeout(()=>stop.abort(),ms);return stop.signal};
 const call=(path,options={})=>fetch(path,{...options,headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(options.wait||15000)});
@@ -335,9 +335,9 @@ function show(next){const ended=p&&!next,channel=!!next&&next.live&&!next.type;p
  $('title').textContent=$('minititle').textContent=p.title;$('sub').textContent=$('minisub').textContent=p.subtitle;$('logo').hidden=!p.live||!p.artwork;if(p.live&&p.artwork)$('logo').src=p.artwork;
  $('miniart').style.backgroundImage=url(p.artwork);$('miniart').className=p.live?p.artwork?'logo':'noimg':'';$('miniart').textContent=p.live&&!p.artwork?initials(p.title):'';$('zap').hidden=!channel;$('miniline').hidden=p.live||!p.duration;
  all('[data-k=playpause]').forEach(b=>labelled(b,p.playing?T.pause:T.play));
- $('timeline').hidden=p.live||!p.duration;$('transport').hidden=channel;$('more').hidden=p.live||p===starting;$('seek').max=p.duration;tick();
+ $('timeline').hidden=p.live||!p.duration;$('transport').hidden=channel;$('more').hidden=p.live&&!p.sleepLeft||p===starting;$('seek').max=p.duration;tick();
  document.querySelector('[data-k=next]').disabled=!p.next;document.querySelector('[data-k=previous]').disabled=!p.previous;
- if(sheetFor==='options')options();if(tab==='live')markChannel()}
+ if(sheetFor==='options'&&!leaving)options();if(tab==='live')markChannel()}
 $('logo').onerror=()=>$('logo').hidden=true;
 setInterval(tick,500);
 // The pad can make way for the picture; the choice stays on this phone.
@@ -379,7 +379,7 @@ const chosen=list=>list.findIndex(t=>t.selected),names=list=>{const n=new Map();
 // Subtitle sites give only a number ("English - 4167735"), so those are counted: "English 1". With hundreds, the language comes first.
 const language=name=>name.split(/ [-·] | \d+$/)[0];
 function choices(title,list,now,change){const languages=[...new Set(list.filter(([v])=>v>=0).map(([,name])=>language(name)))],long=list.length>12&&languages.length>1,here=language((list.find(([v])=>v===now&&v>=0)||[0,languages[0]])[1]);
- const rows=make('div',{className:'list'}),fill=only=>rows.replaceChildren(...list.filter(([v,name])=>!long||v<0||language(name)===only).map(([v,name])=>{const b=make('button',{className:'item'+(v===now?' on':''),onclick:()=>{tap();all('.item',sheet).forEach(o=>{o.classList.toggle('on',o===b);o.querySelector('svg')?.remove()});b.append(icon(CHECK));change(v);setTimeout(()=>{if(sheetFor==='choices')options('pop')},240)}},make('span',{className:'grow name two',textContent:name}),v===now?icon(CHECK):null);if(v===now)b.setAttribute('aria-current','true');return b}));
+ const rows=make('div',{className:'list'}),fill=only=>rows.replaceChildren(...list.filter(([v,name])=>!long||v<0||language(name)===only).map(([v,name])=>{const b=make('button',{className:'item'+(v===now?' on':''),onclick:()=>{tap();all('.item',sheet).forEach(o=>{o.classList.toggle('on',o===b);o.querySelector('svg')?.remove()});b.append(icon(CHECK));change(v);setTimeout(()=>{if(sheetFor==='choices'&&!leaving)options('pop')},240)}},make('span',{className:'grow name two',textContent:name}),v===now?icon(CHECK):null);if(v===now)b.setAttribute('aria-current','true');return b}));
  fill(here);openSheet('choices',title,head(title,()=>options('pop')),make('div',{className:'body push'},long?chips(languages.map(l=>[l,l]),here,fill):null,rows));center();
  sheet.querySelector('.on')?.scrollIntoView({block:'center'})}
 // Quick taps on the timing add up, without waiting for the TV to report each one.
@@ -397,7 +397,7 @@ function options(motion){const left=p.sleepLeft?Math.max(1,Math.round(p.sleepLef
   p.audio.length>1&&choose(T.audio,p.audio,'audio'),p.sources.length>1&&choose(T.sources,p.sources,'source'),
   p.type==='tv'&&p.id&&p.season!=null&&row(T.episodes,which(p),()=>details({type:'tv',id:p.id,title:p.title,backdrop:p.artwork,season:p.season,episode:p.episode}))].filter(Boolean);
  openSheet('options',T.options,head(T.options),make('div',{className:'body'+(motion==='pop'?' pop':'')},here||null,rows.length?make('div',{className:'list'},...rows):null,
-  set(T.speed,'',chips([.5,.75,1,1.25,1.5,1.75,2].map(v=>[v,v+'×']),p.speed,v=>{p.speed=v;send({t:'speed',v})})),
+  !p.live&&set(T.speed,'',chips([.5,.75,1,1.25,1.5,1.75,2].map(v=>[v,v+'×']),p.speed,v=>{p.speed=v;send({t:'speed',v})})),
   set(T.sleep,left?left+' min':'',chips([[0,T.off],...[15,30,45,60,90,120].map(m=>[m,m+' min'])],left&&[15,30,45,60,90,120].includes(left)?left:left?-1:0,min=>send({t:'sleep',min})))));
  if(kept){all('.rail',sheet).forEach((r,i)=>r.scrollLeft=kept[i]);sheet.querySelector('.body').scrollTop=scrolled;all('button',sheet)[focus]?.focus()}else center()}
 $('more').onclick=()=>{tap();options('open')};
