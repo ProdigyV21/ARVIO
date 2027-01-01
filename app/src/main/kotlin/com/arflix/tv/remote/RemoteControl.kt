@@ -57,6 +57,8 @@ class RemoteControl @Inject constructor(
     fun setHomeEnabled(enabled: Boolean) {
         prefs.edit { putBoolean(KEY_HOME, enabled) }
         _homeEnabled.value = enabled
+        // No phone could call it off any more, and the TV shows it nowhere.
+        if (!enabled) hub.setSleepAt(null)
     }
 
     /** Every phone paired so far is refused from its next request on. */

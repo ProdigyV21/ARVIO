@@ -26,8 +26,6 @@ internal fun List<RemoteTrack>.chosen(index: Int, label: String): Int? {
     return index.takeIf { getOrNull(it)?.let(fits) == true } ?: indexOfFirst(fits).takeIf { it >= 0 }
 }
 
-/** Some films have hundreds of subtitles, and the whole state goes out with every change. */
-private const val MAX_TRACKS = 500
 private const val MAX_LABEL_CHARS = 80
 
 /**
@@ -84,7 +82,7 @@ data class RemoteState(
     } ?: JSONObject.NULL
 
     private fun tracks(list: List<RemoteTrack>) = JSONArray().apply {
-        list.take(MAX_TRACKS).forEach { put(JSONObject().put("label", it.label.take(MAX_LABEL_CHARS)).put("selected", it.selected)) }
+        list.forEach { put(JSONObject().put("label", it.label.take(MAX_LABEL_CHARS)).put("selected", it.selected)) }
     }
 }
 

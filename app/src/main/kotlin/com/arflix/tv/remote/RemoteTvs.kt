@@ -28,7 +28,7 @@ internal fun Intent.tv(): RemoteTv? = getStringExtra("address")?.let {
     RemoteTv(getStringExtra("name").orEmpty(), it, getStringExtra("token").orEmpty(), getStringExtra("id").orEmpty())
 }
 
-/** The TVs this phone is paired with. Like the TV's own switches, they stay on this device. */
+/** The TVs this phone is paired with. Like the TV's own switch, they stay on this device. */
 internal class RemoteTvs(context: Context) {
     private val prefs = context.getSharedPreferences("remote_tvs", Context.MODE_PRIVATE)
 

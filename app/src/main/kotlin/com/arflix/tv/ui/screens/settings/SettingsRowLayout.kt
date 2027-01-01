@@ -70,7 +70,7 @@ internal const val SUBTITLE_OUTLINE_COLOR_ROW = 76
 internal const val HOME_BILLBOARD_ROW = 77
 /** Settings > Playback: storage overview (guide, channels, recordings, caches) with a clear button each. */
 internal const val STORAGE_ROW = 79
-/** Settings > System: phones, and ARVIO Web, as a remote control. */
+/** Settings > System: phones as a remote control. */
 internal const val REMOTE_ROW = 92
 /** Settings > Interface: custom poster URL template for title cards (issue #1209). */
 internal const val CUSTOM_POSTER_ROW = 88
