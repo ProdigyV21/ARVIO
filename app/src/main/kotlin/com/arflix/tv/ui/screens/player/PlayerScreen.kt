@@ -3777,8 +3777,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     val remotePlayback = {
         remotePlayback(
             args, uiState, audioTracks, selectedAudioIndex,
-            isLive = args.isLiveStream || currentSourceIsLive, isPlaying = isPlaying,
-            positionMs = currentPosition, durationMs = duration, speed = currentPlaybackSpeed, subtitleDelayMs = subtitleSyncOffsetMs,
+            isLive = args.isLiveStream || (currentSourceIsLive && !matchedIptvVodPlayback()), isPlaying = isPlaying,
+            positionMs = currentPosition, durationMs = playbackTrackingDurationMs(duration, currentSourceIsLive, matchedIptvVodPlayback()), speed = currentPlaybackSpeed, subtitleDelayMs = subtitleSyncOffsetMs,
             hasNext = nextEpisodeIdentity != null, hasPrevious = previousEpisodeIdentity != null,
         )
     }

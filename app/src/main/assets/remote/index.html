@@ -316,7 +316,7 @@ $('text').onkeydown=e=>{if(e.key==='Escape')typing(false)};
 // ---- What is playing
 let p=null,readAt=0,seeking=false;
 const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
-const position=()=>Math.min(p.duration,p.position+(p.playing?(Date.now()-readAt)*p.speed:0));
+const position=()=>Math.min(p.duration||Infinity,p.position+(p.playing?(Date.now()-readAt)*p.speed:0));
 function tick(){if(!p||p.live||!p.duration)return;const now=position();$('miniline').style.cssText='width:100%;transform:scaleX('+now/p.duration+')';if(seeking)return;$('seek').value=now;times(now)}
 function times(ms){$('seek').style.setProperty('--at',ms/p.duration*100+'%');$('pos').textContent=clock(ms);$('dur').textContent='-'+clock(p.duration-ms);$('seek').setAttribute('aria-valuetext',clock(ms));
  $('ends').textContent=T.ends+' '+new Date(Date.now()+(p.duration-ms)/p.speed).toLocaleTimeString(C.lang,{hour:'numeric',minute:'2-digit'})}
@@ -329,12 +329,13 @@ const layers={wash:all('.wash'),hero:all('.hero')},shown={wash:'',hero:''};
 function paint(kind,address=''){if(shown[kind]===address)return;shown[kind]=address;const [old,next]=layers[kind];layers[kind].reverse();old.classList.remove('on');if(!address)return;
  const image=new Image;image.onload=()=>{if(shown[kind]!==address)return;next.style.backgroundImage=url(address);next.classList.add('on')};image.src=address}
 function room(){const film=p&&!p.live&&p.artwork,last=!p&&home&&home.watching[0];paint('hero',film||'');paint('wash',p?p.artwork||'':last&&(last.backdrop||last.image)||'')}
-function show(next){const ended=p&&!next;p=next;readAt=Date.now();$('now').hidden=!p;stage.classList.toggle('playing',!!(p&&p.playing));$('remote').classList.toggle('playing',!!p);mini();resume();room();
+// A live stream that the player shows has a type, and no channels around it.
+function show(next){const ended=p&&!next,channel=!!next&&next.live&&!next.type;p=next;readAt=Date.now();$('now').hidden=!p;stage.classList.toggle('playing',!!(p&&p.playing));$('remote').classList.toggle('playing',!!p);mini();resume();room();
  if(ended&&token)loadHome();if(!p){if(sheetFor==='options'||sheetFor==='choices')closeSheet();return}
  $('title').textContent=$('minititle').textContent=p.title;$('sub').textContent=$('minisub').textContent=p.subtitle;$('logo').hidden=!p.live||!p.artwork;if(p.live&&p.artwork)$('logo').src=p.artwork;
- $('miniart').style.backgroundImage=url(p.artwork);$('miniart').className=p.live?p.artwork?'logo':'noimg':'';$('miniart').textContent=p.live&&!p.artwork?initials(p.title):'';$('zap').hidden=!p.live;$('miniline').hidden=p.live||!p.duration;
+ $('miniart').style.backgroundImage=url(p.artwork);$('miniart').className=p.live?p.artwork?'logo':'noimg':'';$('miniart').textContent=p.live&&!p.artwork?initials(p.title):'';$('zap').hidden=!channel;$('miniline').hidden=p.live||!p.duration;
  all('[data-k=playpause]').forEach(b=>labelled(b,p.playing?T.pause:T.play));
- $('timeline').hidden=p.live||!p.duration;$('transport').hidden=p.live;$('more').hidden=p.live||p===starting;$('seek').max=p.duration;tick();
+ $('timeline').hidden=p.live||!p.duration;$('transport').hidden=channel;$('more').hidden=p.live||p===starting;$('seek').max=p.duration;tick();
  document.querySelector('[data-k=next]').disabled=!p.next;document.querySelector('[data-k=previous]').disabled=!p.previous;$('last').disabled=$('zaplast').disabled=p.live&&!p.previous;
  if(sheetFor==='options')options();if(tab==='live')markChannel()}
 $('logo').onerror=()=>$('logo').hidden=true;
@@ -469,7 +470,7 @@ all('nav [data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab!==tab){tap();op
 let run=0;
 // Another profile has other titles and channels.
 let profile;
-function opened(now){const before=profile;profile=now;if(before===undefined||now===before)return;home=null;for(const id of ['idle','titles','channels'])$(id).replaceChildren();resume();room();tab==='browse'?browse():loadHome();if(tab==='live')channels()}
+function opened(now){const before=profile;profile=now;if(before===undefined||now===before)return;home=null;for(const id of ['idle','titles','channels'])$(id).replaceChildren();resume();room();loadHome();if(tab==='browse'&&$('query').value.trim().length>1)browse();if(tab==='live')channels()}
 async function listen(){const mine=++run;let v='',wait=500;while(mine===run){
  try{const r=await call('/state?v='+encodeURIComponent(v),{wait:30000});if(mine!==run)return;
   if(r.status===401)return unpaired();const s=await r.json();v=s.v;wait=500;$('device').textContent=s.device;status(true);opened(s.profile);if(starting&&started(s.playback))starting=null;show(starting||s.playback);heard(!!s.typing)}
