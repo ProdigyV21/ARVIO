@@ -37,6 +37,12 @@ def transform(rel, s):
         s = re.sub(r"^import kotlin\.JLinkedHashMap\n", "", s, flags=re.M)
     if "@Synchronized" in s:
         s = synchronized_functions(s)
+    s = replace_arrays(s)
+    if ".nativeKeyEvent" in s:
+        s = s.replace(".nativeKeyEvent", ".androidEvent")
+        s = re.sub(r"^import androidx\.compose\.ui\.input\.key\.androidEvent\n", "", s, flags=re.M)
+        extra.append("arvio.compat.ui.androidEvent")
+    s = re.sub(r"^import kotlinx\.datetime\.(Clock|Instant)$", r"import kotlin.time.\1", s, flags=re.M)
     # Local classes that extend TypeToken to keep their type argument.
     s = re.sub(r"object\s*:\s*((?:com\.google\.gson\.reflect\.)?TypeToken)\s*<(.+?)>\s*\(\)\s*\{\s*\}\s*\.type", r"com.google.gson.reflect.typeTokenOf<\2>()", s)
     if extra:
@@ -48,6 +54,23 @@ def transform(rel, s):
             g = re.search(r"^package .*\n", s, re.M)
             s = s[:g.end()] + "\n" + lines + s[g.end():]
     return s
+
+
+def replace_arrays(s):
+    """Array<X>::class.java: iOS knows no class of an array of something."""
+    return re.sub(r"\bArray<([\w.]+)\??>::class\.java\b", r"java.lang.Class.arrayOf(\1::class)", s)
+
+
+def patch(texts, report):
+    """Applies tools/patches.py: exact replacements in single files. One that no longer fits stops the build."""
+    import patches
+    for rel, old, new in patches.PATCHES:
+        if rel not in texts:
+            sys.exit(f"patches.py: no file {rel}")
+        if texts[rel].count(old) != 1:
+            sys.exit(f"patches.py: found {texts[rel].count(old)} times in {rel}: {old[:80]}")
+        texts[rel] = texts[rel].replace(old, new)
+    report.append(f"patches: {len(patches.PATCHES)}")
 
 
 def replace_code(s, pattern, repl):
@@ -565,6 +588,7 @@ def main():
             report.append(f"exclude.txt: nothing matches {e}")
     for p in sorted((IOS / "overrides").rglob("*.kt")):
         texts[p.relative_to(IOS / "overrides").as_posix()] = p.read_text()
+    patch(texts, report)
     files = [kt.KtFile(rel, transform(rel, s)) for rel, s in texts.items()]
     pr = Project(files)
     k = out / "kotlin"

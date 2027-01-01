@@ -48,8 +48,29 @@ object SubtitleFile {
         return out }
     private fun color(s: String?): Int? { val x = s?.trim()?.uppercase()?.removePrefix("&H")?.removeSuffix("&") ?: return null; val v = (if (s.trim().startsWith("&H", true)) x.toLongOrNull(16) else x.toLongOrNull()) ?: return null; val a = 255 - (v shr 24 and 255).toInt(); return (a shl 24) or ((v and 255).toInt() shl 16) or ((v shr 8 and 255).toInt() shl 8) or (v shr 16 and 255).toInt() }
 
-    private fun ttml(t: String): List<TimedCues> { val out = ArrayList<TimedCues>(); fun at(s: String): Long? { val x = s.trim(); if (x.isEmpty()) return null; val p = x.split(':'); return try { if (p.size >= 3) ((p[0].toLong() * 3600 + p[1].toLong() * 60) * 1_000_000 + (p[2].toDouble() * 1_000_000).toLong() + (p.getOrNull(3)?.toLong() ?: 0) * 1_000_000 / 30) else if (x.endsWith("ms")) (x.dropLast(2).toDouble() * 1000).toLong() else if (x.endsWith("t")) x.dropLast(1).toLong() / 10 else if (x.endsWith("s")) (x.dropLast(1).toDouble() * 1_000_000).toLong() else null } catch (_: NumberFormatException) { null } }
-        for (g in Regex("""<(?:\w+:)?p\b([^>]*)>(.*?)</(?:\w+:)?p>""", RegexOption.DOT_MATCHES_ALL).findAll(t)) { fun a(k: String) = Regex("""\b$k="([^"]*)"""").find(g.groupValues[1])?.groupValues?.get(1); val s = at(a("begin") ?: continue) ?: continue; val e = a("end")?.let { at(it) } ?: a("dur")?.let { at(it) }?.plus(s) ?: continue; val x = g.groupValues[2].replace(Regex("\\s*\n\\s*"), " ").replace(Regex("<(?:\\w+:)?br\\s*/?>"), "\n"); val c = tags(x, true); if (c.toString().isNotBlank()) out.add(TimedCues(s, e, listOf(Cue.Builder().setText(c).build()))) }
+    private fun ttmlTime(s: String): Long? {
+        val x = s.trim()
+        if (x.isEmpty()) return null
+        val p = x.split(':')
+        return try {
+            if (p.size >= 3) ((p[0].toLong() * 3600 + p[1].toLong() * 60) * 1_000_000 + (p[2].toDouble() * 1_000_000).toLong() + (p.getOrNull(3)?.toLong() ?: 0L) * 1_000_000 / 30)
+            else if (x.endsWith("ms")) (x.dropLast(2).toDouble() * 1000).toLong()
+            else if (x.endsWith("t")) x.dropLast(1).toLong() / 10
+            else if (x.endsWith("s")) (x.dropLast(1).toDouble() * 1_000_000).toLong()
+            else null
+        } catch (_: NumberFormatException) { null }
+    }
+    private fun ttmlAttribute(tag: String, k: String): String? = Regex("\\b" + k + "=\"([^\"]*)\"").find(tag)?.groupValues?.get(1)
+    private fun ttml(t: String): List<TimedCues> {
+        val out = ArrayList<TimedCues>()
+        for (g in Regex("""<(?:\w+:)?p\b([^>]*)>(.*?)</(?:\w+:)?p>""", RegexOption.DOT_MATCHES_ALL).findAll(t)) {
+            val tag = g.groupValues[1]
+            val s = ttmlTime(ttmlAttribute(tag, "begin") ?: continue) ?: continue
+            val e = ttmlAttribute(tag, "end")?.let { ttmlTime(it) } ?: ttmlAttribute(tag, "dur")?.let { ttmlTime(it) }?.plus(s) ?: continue
+            val x = g.groupValues[2].replace(Regex("\\s*\n\\s*"), " ").replace(Regex("<(?:\\w+:)?br\\s*/?>"), "\n")
+            val c = tags(x, true)
+            if (c.toString().isNotBlank()) out.add(TimedCues(s, e, listOf(Cue.Builder().setText(c).build())))
+        }
         return out }
 
     private val NAMES = mapOf("amp" to "&", "lt" to "<", "gt" to ">", "nbsp" to "\u00a0", "quot" to "\"", "apos" to "'", "lrm" to "\u200e", "rlm" to "\u200f")
