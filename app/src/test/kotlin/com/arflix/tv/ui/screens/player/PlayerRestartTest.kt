@@ -53,11 +53,11 @@ class PlayerRestartTest {
     }
 
     @Test fun `a player that loads or skips is held up, a paused one is not`() {
-        fun heldUp(state: Int, plays: Boolean, seek: SeekInteraction = SeekInteraction(), looks: Boolean = false, suppressed: Int = 0): Boolean {
+        fun heldUp(state: Int, plays: Boolean, seek: SeekInteraction = SeekInteraction(), started: Boolean = true, asks: Boolean = false, suppressed: Int = 0): Boolean {
             val player = player(state, failed = false)
             every { player.playWhenReady } returns plays
             every { player.playbackSuppressionReason } returns suppressed
-            return player.isHeldUp(seek, looks)
+            return player.isHeldUp(seek, started, asks)
         }
         val skip = SeekInteraction(phase = SeekPhase.Browsing, resumeAfterBrowse = true)
         for (state in listOf(Player.STATE_BUFFERING, Player.STATE_READY)) {
@@ -67,8 +67,11 @@ class PlayerRestartTest {
             assertEquals(false, heldUp(state, plays = false, seek = skip.copy(resumeAfterBrowse = false)))
         }
         assertEquals(false, heldUp(Player.STATE_READY, plays = true, suppressed = Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS))
-        assertEquals(true, heldUp(Player.STATE_IDLE, plays = false, looks = true))
-        assertEquals(false, heldUp(Player.STATE_IDLE, plays = true))
-        assertEquals(false, heldUp(Player.STATE_ENDED, plays = true))
+        assertEquals(true, heldUp(Player.STATE_IDLE, plays = false, started = false))
+        for (state in listOf(Player.STATE_IDLE, Player.STATE_ENDED)) {
+            assertEquals(true, heldUp(state, plays = true))
+            assertEquals(false, heldUp(state, plays = false))
+            assertEquals(false, heldUp(state, plays = true, asks = true))
+        }
     }
 }

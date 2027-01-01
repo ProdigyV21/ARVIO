@@ -3779,7 +3779,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             args, uiState, audioTracks, selectedAudioIndex,
             isLive = args.isLiveStream || (currentSourceIsLive && !matchedIptvVodPlayback()), isPlaying = isPlaying,
             isLoading = !isCasting && !isPlaying &&
-                exoPlayer.isHeldUp(seekInteraction, looksForSource = !hasPlaybackStarted && uiState.error == null && !showSourceMenu),
+                exoPlayer.isHeldUp(seekInteraction, hasPlaybackStarted, asksUser = uiState.error != null || showSourceMenu),
             positionMs = currentPosition, durationMs = playbackTrackingDurationMs(duration, currentSourceIsLive, matchedIptvVodPlayback()), speed = currentPlaybackSpeed, subtitleDelayMs = subtitleSyncOffsetMs,
             hasNext = nextEpisodeIdentity != null, hasPrevious = previousEpisodeIdentity != null,
         )
