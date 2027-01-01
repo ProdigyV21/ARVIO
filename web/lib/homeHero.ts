@@ -20,7 +20,7 @@ export type HeroState = {
 
 export const HERO_POOL_LIMIT = 12;
 export const HERO_ROTATE_MS = 8000;
-/** The titles beside the billboard on a computer; there the rotation stays within them. */
+/** The titles beside (on an upright tablet: below) the billboard text; there the rotation stays within them. */
 export const HERO_THUMBS = 5;
 
 const itemKey = (item: Pick<MediaItem, "mediaType" | "id">) => `${item.mediaType}-${item.id}`;
