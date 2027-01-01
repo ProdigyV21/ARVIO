@@ -3780,8 +3780,9 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             isLive = args.isLiveStream || (currentSourceIsLive && !matchedIptvVodPlayback()), isPlaying = isPlaying,
             isLoading = !isCasting && !isPlaying &&
                 exoPlayer.isHeldUp(seekInteraction, hasPlaybackStarted, asksUser = uiState.error != null || showSourceMenu ||
-                    // Nothing follows the clip of a source that is not ready.
-                    exoPlayer.playbackState == Player.STATE_ENDED && !playingCheckedRealSource()),
+                    // The clip of a source that is not ready is over, and ARVIO looks for no other source.
+                    exoPlayer.playbackState == Player.STATE_ENDED && placeholderHandledSource == selectedSourceKey() &&
+                    placeholderAwaitingSources == null && !uiState.isLoading),
             positionMs = currentPosition, durationMs = playbackTrackingDurationMs(duration, currentSourceIsLive, matchedIptvVodPlayback()), speed = currentPlaybackSpeed, subtitleDelayMs = subtitleSyncOffsetMs,
             hasNext = nextEpisodeIdentity != null, hasPrevious = previousEpisodeIdentity != null,
         )
