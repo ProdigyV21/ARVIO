@@ -132,10 +132,16 @@ test('on an iPad TorBox converts an MKV first, and the browser when TorBox does 
   const computer = setup({ url: 'https://cdn.example/playlist.m3u8' }, { userAgent: navigator.userAgent, maxTouchPoints: 0 });
   assert.equal((await computer.prepare()).remux, true);
   assert.equal(computer.asked.length, 0);
+  // Not a full disc copy: that needs more than it gets, so TorBox makes it smaller.
+  const disc = { ...film, sizeBytes: 80e9 };
+  assert.equal((await computer.prepare(disc)).transcoded, true);
+  assert.equal((await computer.prepare({ ...disc, convertAudio: true }, { forceRemux: true })).transcoded, true);
+  assert.equal((await computer.prepare({ ...disc, providerFailed: true }, { forceRemux: true })).remux, true);
+  assert.equal((await computer.prepare({ ...disc, url: 'https://addon.example/film.mp4', media: { container: 'mp4', videoCodec: 'h264', audioCodec: 'aac' }, behaviorHints: {} })).remux, false);
 });
 
 test('the browser converts after the provider only when it has not tried yet', () => {
-  const { browserConversionAfter } = load('lib/providerConversion.ts', { './debrid': {}, './streamCompatibility': { canTryRemux: () => true } });
+  const { browserConversionAfter } = load('lib/providerConversion.ts', { './debrid': {}, './sourceRank': {}, './streamCompatibility': { canTryRemux: () => true } });
   const original = { ...file(), url: 'https://addon.example/film.mkv' };
   assert.deepEqual({ ...browserConversionAfter({ ...original, transcoded: true, convertedFrom: original }) }, { ...original, providerFailed: true });
   assert.equal(browserConversionAfter({ ...original, transcoded: true, convertedFrom: { ...original, remux: true } }), null);

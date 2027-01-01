@@ -101,7 +101,9 @@ async function probeInput(command: Extract<RemuxCommand, { type: "probe" }>) {
     return response;
   };
   input = new Input({ formats: ALL_FORMATS, source: new UrlSource(command.url, {
-    maxCacheSize: 8 * 1024 * 1024,
+    // The sound is read a few seconds ahead of the picture. What it passed must still be here
+    // when the picture gets there, or a heavy film is downloaded twice. WebKit has less room.
+    maxCacheSize: (/AppleWebKit(?!.*Chrom)/.test(typeof navigator === "undefined" ? "" : navigator.userAgent) ? 8 : 32) * 1024 * 1024,
     ...(command.iptv ? { parallelism: 1 } : {}),
     getRetryDelay: (attempts, error) => {
       if (!(error instanceof TypeError) || !/fetch|network|load failed/i.test(error.message)) return null;
