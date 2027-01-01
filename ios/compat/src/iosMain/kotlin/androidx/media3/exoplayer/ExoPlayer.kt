@@ -14,6 +14,8 @@ import androidx.media3.exoplayer.text.SubtitleFile
 import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.text.TimedCues
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.trackselection.TrackSelector

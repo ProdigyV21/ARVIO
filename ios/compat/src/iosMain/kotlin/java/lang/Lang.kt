@@ -142,13 +142,13 @@ class Class<T> private constructor(val kclass: KClass<*>, val component: Class<*
     fun getMethod(name: String, vararg types: Any?): java.lang.reflect.Method = throw NoSuchMethodException(name)
     fun getDeclaredField(name: String): java.lang.reflect.Field = throw NoSuchFieldException(name)
     fun getField(name: String): java.lang.reflect.Field = throw NoSuchFieldException(name)
-    fun getDeclaredConstructor(vararg types: Any?): java.lang.reflect.Constructor<T> = throw NoSuchMethodException(name)
+    fun getDeclaredConstructor(vararg types: Any?): java.lang.reflect.Constructor<*> = throw NoSuchMethodException(name)
     val declaredFields: Array<java.lang.reflect.Field> get() = arvio.compat.gson.ModelRegistry.fieldNames(kclass).map { java.lang.reflect.Field(it) }.toTypedArray()
     val declaredMethods: Array<java.lang.reflect.Method> get() = emptyArray()
     val methods: Array<java.lang.reflect.Method> get() = emptyArray()
     val superclass: Class<*>? get() = null
     val interfaces: Array<Class<*>> get() = emptyArray()
-    val enumConstants: Array<T>? get() = null
+    val enumConstants: Array<Any?>? get() = null
     override fun equals(other: Any?) = other is Class<*> && other.kclass == kclass && other.component == component
     override fun hashCode() = kclass.hashCode()
     override fun toString() = "class $name"

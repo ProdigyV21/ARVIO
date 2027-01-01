@@ -16,6 +16,7 @@ fun <T> java.lang.ThreadLocal<T>.asContextElement(value: T = get()): ThreadConte
 } }
 fun Executor.asCoroutineDispatcher(): CoroutineDispatcher { val e = this; return object : CoroutineDispatcher() { override fun dispatch(context: CoroutineContext, block: Runnable) = e.execute(java.lang.Runnable { block.run() }) } }
 fun ExecutorService.asCoroutineDispatcher(): CoroutineDispatcher = (this as Executor).asCoroutineDispatcher()
+@OptIn(InternalCoroutinesApi::class)
 /** Blocking work that stops waiting when the coroutine is cancelled. */
 suspend fun <T> runInterruptible(context: CoroutineContext = EmptyCoroutineContext, block: () -> T): T = arvio.compat.withContext(context) {
     val t = java.lang.Thread.currentThread()

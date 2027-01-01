@@ -50,4 +50,4 @@ internal class HeavyFilmLoadControl(
 }
 
 /** Picture subtitles are drawn by mpv, and only the ones that are on. */
-internal class SelectedBitmapSubtitles
+class SelectedBitmapSubtitles
