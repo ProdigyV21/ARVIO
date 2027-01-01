@@ -9,7 +9,7 @@ import { RemuxBufferBudget } from "./remuxBufferBudget";
 import { dialogueDownmix } from "./dialogueDownmix";
 import { MkvSubtitleTap } from "./mkvSubtitles";
 import { asResponse, helperFetchOver } from "./helperFetch";
-import { createCutUnmarker, cutFirstInterval } from "./remuxPieces";
+import { createCutUnmarker, cutIntervals } from "./remuxPieces";
 
 const port = self as unknown as { postMessage: (message: RemuxEvent, transfer?: Transferable[]) => void; onmessage: ((event: MessageEvent<RemuxCommand>) => void) | null };
 let input: Input;
@@ -23,6 +23,12 @@ let surroundOutput = false;
 let dolbyVision: DolbyVisionProbeResult | undefined;
 /** Waits (seconds) between attempts to pick a dropped connection up again. */
 const RETRY_DELAYS = [0.35, 1, 2, 4, 8];
+/** Seconds of sound that may be converted ahead of a picture that waits for it. */
+const AUDIO_LEAD = 3;
+/** How far ahead of the playhead the film is converted: less for a heavy one, which would not fit in the browser's buffer. */
+const AHEAD_SECONDS = 25;
+const AHEAD_BYTES = 90 * 1024 * 1024;
+const MIN_AHEAD_SECONDS = 5;
 const acknowledgements = new Map<number, () => void>();
 // Picture, sound and the playhead wait for each other in small steps. The waiting
 // side goes on as soon as another one has moved; the timer is only a safety net.
@@ -248,13 +254,24 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
   if (run !== generation) return;
   let failed = false;
   const active = () => run === generation && !failed;
+  // The last ten seconds tell how heavy this part of the film is.
+  const recent: { timestamp: number; bytes: number }[] = [];
+  const aheadSeconds = () => {
+    const span = recent.length > 1 ? recent[recent.length - 1].timestamp - recent[0].timestamp : 0;
+    if (span < 1) return AHEAD_SECONDS;
+    const perSecond = recent.reduce((total, piece) => total + piece.bytes, 0) / span;
+    return Math.min(AHEAD_SECONDS, Math.max(MIN_AHEAD_SECONDS, AHEAD_BYTES / perSecond));
+  };
   const throttle = async (timestamp: number) => {
-    while (active() && timestamp > clock + 25) await sleep();
+    const seconds = aheadSeconds();
+    while (active() && timestamp > clock + seconds) await sleep();
     if (!active()) throw new Error("Cancelled");
   };
   let videoFinished = false;
   let audioFinished = false;
   const budget = new RemuxBufferBudget();
+  // The sound runs further ahead while the picture waits for it, so the two never wait for each other.
+  const audioLead = () => budget.full ? AUDIO_LEAD + 0.5 : 0.5;
   const video = await input.getPrimaryVideoTrack();
   if (!video?.codec) throw new Error("Unsupported video codec");
   const videoSink = new EncodedPacketSink(video);
@@ -269,6 +286,7 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
   if (transcode && !aacEncoderRegistered) await loadAacEncoder();
   if (!active()) return;
   const cuts = new Set<number>();
+  let keyframes: number[] = [];
   const unmarkCuts = createCutUnmarker(cuts);
   const target = new StreamTarget(new WritableStream({
     async write(chunk: { data: Uint8Array }) {
@@ -281,7 +299,8 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
       const id = ++nextId;
       await new Promise<void>((resolve) => {
         acknowledgements.set(id, resolve);
-        port.postMessage({ type: "chunk", generation: run, id, data }, [data]);
+        port.postMessage({ type: "chunk", generation: run, id, data, keyframes }, [data]);
+        keyframes = [];
       });
     }
   }));
@@ -310,7 +329,7 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
   // keyframe without re-encoding video or converting the earlier part of the file.
   const videoTask = async () => {
     let frame = 0;
-    for await (const { packet, cut } of cutFirstInterval(videoSink.packets(first))) {
+    for await (const { packet, cut } of cutIntervals(videoSink.packets(first))) {
       if (!active()) throw new Error("Cancelled");
       // Stored after the first keyframe but shown before it: these frames build on the
       // part that was skipped, and some decoders stop on them.
@@ -319,17 +338,27 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
       moved();
       const data = probe.hdr10BaseLayer && dolbyVision ? extractHdr10BaseLayer(packet.data, dolbyVision) : null;
       if (!data || data.length) {
-        budget.addVideo((data ?? packet.data).byteLength, packet.type === "key");
+        const bytes = (data ?? packet.data).byteLength;
+        budget.addVideo(bytes, cut || packet.type === "key");
+        if (packet.type === "key") keyframes.push(packet.timestamp);
+        if (cut || packet.type === "key" || !recent.length) {
+          recent.push({ timestamp: packet.timestamp, bytes: 0 });
+          while (recent.length > 2 && packet.timestamp - recent[0].timestamp > 10) recent.shift();
+        }
+        recent[recent.length - 1].bytes += bytes;
         if (cut) cuts.add(frame);
         frame++;
         await videoSource.add(data || cut ? packet.clone({ ...(data ? { data } : {}), ...(cut ? { type: "key" as const } : {}) }) : packet, videoConfig ? { decoderConfig: videoConfig } : undefined);
       }
       // The muxer cannot flush video until audio catches up. Without backpressure,
       // fast packet copying queues many GOPs behind the slower audio decoder.
-      while (active() && !audioFinished && packet.timestamp > audioTimestamp + 0.5) await sleep();
-      // Only pause after a keyframe has flushed the preceding fragment. Pausing
-      // halfway through a long GOP would wait for a playhead that cannot advance.
-      if (packet.type === "key") await throttle(packet.timestamp);
+      // The sound counts once it is converted: the encoder holds some back, and the
+      // picture that waits for it is over 10 MB a second in a heavy film.
+      while (active() && !audioFinished && (packet.timestamp > audioTimestamp + 0.5
+        || (budget.full && audioTimestamp < packet.timestamp + AUDIO_LEAD))) await sleep();
+      // Only pause after a new piece has flushed the preceding fragment. Pausing
+      // halfway through one would wait for a playhead that cannot advance.
+      if (cut || packet.type === "key") await throttle(packet.timestamp);
     }
     videoFinished = true;
     moved();
@@ -360,7 +389,7 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
           moved();
           // Queue the next packet before waiting: its timestamp lets the muxer
           // flush across a delayed start or a gap in the audio track.
-          while (active() && !videoFinished && sample.timestamp > videoTimestamp + 0.5) await sleep();
+          while (active() && !videoFinished && sample.timestamp > videoTimestamp + audioLead()) await sleep();
           if (videoFinished) await throttle(sample.timestamp);
         }
         finally { sample.close(); }
@@ -375,7 +404,7 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
         await audioSource.add(packet, config ? { decoderConfig: config } : undefined);
         audioTimestamp = Math.max(audioTimestamp, packet.timestamp);
         moved();
-        while (active() && !videoFinished && packet.timestamp > videoTimestamp + 0.5) await sleep();
+        while (active() && !videoFinished && packet.timestamp > videoTimestamp + audioLead()) await sleep();
         if (videoFinished) await throttle(packet.timestamp);
       }
     }

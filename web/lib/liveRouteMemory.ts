@@ -31,7 +31,7 @@ function hash(value: string) {
 }
 
 /** The query is left out: portals put a new token there for every tune. */
-function keysOf(url: string) {
+export function keysOf(url: string) {
   try {
     const parsed = new URL(url);
     const id = parsed.searchParams.get("stream") ?? parsed.searchParams.get("id") ?? parsed.searchParams.get("channel") ?? "";

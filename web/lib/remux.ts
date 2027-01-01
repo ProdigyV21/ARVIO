@@ -15,6 +15,8 @@ type RemuxOptions = { signal?: AbortSignal; onError?: (message: string) => void;
   iptv?: boolean };
 
 const MAX_QUEUED_CUES = 5000;
+/** What stays behind the playhead when the browser's buffer is full. */
+const QUOTA_BACK_SECONDS = 5;
 
 /**
  * The MKV's own text subtitles (read by the worker from the downloaded bytes)
@@ -234,6 +236,16 @@ async function prepareRemux(
       }
       return false;
     };
+    // Removing ends at a keyframe, never further: the browser also drops every frame up
+    // to the next one, which in a film with few keyframes lies ahead of the playhead.
+    let keyframes: number[] = [];
+    const forget = async (seconds: number, least: number) => {
+      const until = keyframes.filter((time) => time <= video.currentTime - seconds).pop();
+      if (until === undefined || !buffer!.buffered.length || buffer!.buffered.start(0) >= until - least) return false;
+      await update(() => buffer!.remove(0, until));
+      keyframes = keyframes.filter((time) => time >= until);
+      return true;
+    };
     const begin = () => send({ type: "start", generation, time: target, audioIndex });
     const onSeek = () => {
       if (destroyed || (positionPending && Math.abs(video.currentTime - target) < 0.05) || bufferedAt(video.currentTime)) return;
@@ -245,6 +257,7 @@ async function prepareRemux(
       pending = pending.then(async () => {
         if (destroyed || run !== generation || !buffer) return;
         if (buffer.buffered.length) await update(() => buffer!.remove(0, Infinity));
+        keyframes = [];
         if (destroyed || run !== generation) return;
         positionPending = false;
       }).catch(fail);
@@ -268,17 +281,21 @@ async function prepareRemux(
       pending = pending.then(async () => {
         if (destroyed || data.generation !== generation) return;
         // Keep a short backward buffer. The producer only reads 25 seconds ahead.
-        const before = Math.max(0, video.currentTime - 15);
-        if (buffer!.buffered.length && buffer!.buffered.start(0) < before - 5) {
-          await update(() => buffer!.remove(0, before));
-        }
+        keyframes.push(...data.keyframes ?? []);
+        await forget(15, 5);
         if (destroyed || data.generation !== generation) return;
-        try { await update(() => buffer!.appendBuffer(data.data)); }
-        catch (error) {
-          if (!(error instanceof DOMException) || error.name !== "QuotaExceededError" || video.currentTime < 2) throw error;
-          await update(() => buffer!.remove(0, video.currentTime - 1));
+        // A browser keeps about 150 MB of picture, in a heavy film less than 15 seconds.
+        // Full is not broken: this piece fits once what has been watched is removed.
+        for (let room = QUOTA_BACK_SECONDS; ; room = 1) {
+          try { await update(() => buffer!.appendBuffer(data.data)); break; }
+          catch (error) {
+            if (!(error instanceof DOMException) || error.name !== "QuotaExceededError") throw error;
+          }
+          if (await forget(room, 0.5)) continue;
+          // Nothing to remove and nothing to play: this one piece is more than fits.
+          if (!bufferedAt(positionPending ? target : video.currentTime)) throw new Error("This film is too heavy for this browser's memory. Use provider conversion or an external player.");
+          await new Promise<void>((resolve) => setTimeout(resolve, 250));
           if (destroyed || data.generation !== generation) return;
-          await update(() => buffer!.appendBuffer(data.data));
         }
         if (destroyed || data.generation !== generation) return;
         if (positionPending && video.readyState >= 1) {

@@ -2,6 +2,7 @@
 // so the browser's own player may load a http:// channel or film there, straight from
 // its host. The address travels behind the "#", which browsers do not send anywhere.
 import { config } from "./config";
+import { keysOf } from "./liveRouteMemory";
 
 const PAGE = "http://play.arvio.tv/";
 
@@ -67,12 +68,80 @@ export async function blockedChannel(url: string): Promise<"pieces" | "closed" |
   return null;
 }
 
-/** Asks that, and keeps the address for the window when it can play it, also when the player has moved on. */
-export async function checkBlockedChannel(url: string) {
+/** The same from a piece of the playlist that just failed: without asking for the playlist again. */
+async function blockedPiece(piece: string): Promise<"pieces" | null> {
+  if (/^http:/i.test(piece)) return "pieces";
+  const signal = AbortSignal.timeout(PROBE_TIMEOUT_MS);
+  const redirects = await fetch(piece, { cache: "no-store", signal, redirect: "manual" }).then((response) => response.type === "opaqueredirect", () => false);
+  // A redirect that cannot be followed at all, not even blindly, goes to http://.
+  if (!redirects) return null;
+  return fetch(piece, { cache: "no-store", signal, mode: "no-cors" }).then((response) => { void response.body?.cancel(); return null; }, () => "pieces" as const);
+}
+
+// Which channels only the window could play, so that the button is there at once the next
+// time. Per channel, and per provider once two of its channels needed it. Short hashes, no addresses.
+const KNOWN_KEY = "arvio.web.windowChannels";
+const KNOWN_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+const KNOWN_LIMIT = 200;
+type Known = Record<string, { at: number; channels?: string[] }>;
+function readKnown(): Known {
+  try {
+    const saved: unknown = JSON.parse(window.localStorage.getItem(KNOWN_KEY) ?? "{}");
+    return saved && typeof saved === "object" && !Array.isArray(saved) ? saved as Known : {};
+  } catch { return {}; }
+}
+function writeKnown(known: Known) {
+  const rows = Object.entries(known).filter(([, entry]) => Date.now() - entry.at < KNOWN_TTL_MS).sort((a, b) => a[1].at - b[1].at).slice(-KNOWN_LIMIT);
+  try { window.localStorage.setItem(KNOWN_KEY, JSON.stringify(Object.fromEntries(rows))); } catch { /* storage unavailable */ }
+}
+function rememberWindowChannel(url: string) {
+  const keys = keysOf(url);
+  if (!keys) return;
+  const known = readKnown();
+  const channels = [...new Set([...known[keys.host]?.channels ?? [], keys.channel])].slice(-2);
+  writeKnown({ ...known, [keys.channel]: { at: Date.now() }, [keys.host]: { at: Date.now(), channels } });
+}
+/** It played inside the app after all: no longer offered beforehand. */
+export function forgetWindowChannel(url: string) {
+  const keys = keysOf(url);
+  const known = readKnown();
+  if (!keys || (!known[keys.channel] && !known[keys.host])) return;
+  const { [keys.channel]: _channel, [keys.host]: _host, ...rest } = known;
+  writeKnown(rest);
+}
+export function knownWindowChannel(url: string) {
+  const keys = keysOf(url);
+  if (!keys || !/^https:/i.test(url)) return false;
+  const known = readKnown();
+  const fresh = (key: string) => known[key] && Date.now() - known[key].at < KNOWN_TTL_MS ? known[key] : null;
+  return !!fresh(keys.channel) || (fresh(keys.host)?.channels?.length ?? 0) >= 2;
+}
+
+/** Offers the window while the channel is still being tried, when it was the only way before. */
+export async function offerKnownWindow(url: string) {
   const asked = generation;
-  const verdict = await blockedChannel(url);
+  if (knownWindowChannel(url) && await separateWindowReady() && asked === generation) rememberBlockedCopy(url);
+}
+
+// The player asks as soon as a piece fails and its error card asks again: one answer for both.
+const CHECK_TTL_MS = 30_000;
+const checks = new Map<string, { at: number; verdict: Promise<"pieces" | "closed" | null> }>();
+
+/** Asks that, and keeps the address for the window when it can play it, also when the player has moved on. */
+export async function checkBlockedChannel(url: string, piece?: string) {
+  const asked = generation;
+  let check = checks.get(url);
+  if (!check || Date.now() - check.at > CHECK_TTL_MS) {
+    check = { at: Date.now(), verdict: piece ? blockedPiece(piece) : blockedChannel(url) };
+    checks.clear();
+    checks.set(url, check);
+  }
+  const verdict = await check.verdict.catch(() => null);
+  // Not settled: whoever asks next looks again.
+  if (!verdict && checks.get(url) === check) checks.delete(url);
   // Chrome's own player can do nothing with a playlist that no page may read; Safari's can.
   const helps = verdict === "pieces" || (verdict === "closed" && !/Chrom(e|ium)\//.test(navigator.userAgent));
+  if (helps) rememberWindowChannel(url);
   if (helps && asked === generation) rememberBlockedCopy(url);
   return verdict;
 }
