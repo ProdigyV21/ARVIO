@@ -80,7 +80,9 @@ This blueprint dims your lights when a film or episode plays, and puts them back
 
 - **Switch the TV on, or open ARVIO.** ARVIO answers only while it is on the screen. Home Assistant's [Android TV Remote](https://www.home-assistant.io/integrations/androidtv_remote/) integration can do both, so use that first in an automation and wait until the ARVIO player is no longer `off`.
 - **Set the volume to an exact level,** or tell what it is.
-- **Show what the Music tab plays.**
+- **Show what the Music tab plays.** There, the keys `play` and `pause` both switch between playing and paused.
+- **Pause for certain before the first picture.** A film that is still starting can go on by itself, so let an automation wait or pause again.
+- **Play or pause a film that a phone casts.** Use the phone for that.
 
 ## How it works
 

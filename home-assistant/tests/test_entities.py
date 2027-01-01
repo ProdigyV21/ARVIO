@@ -62,6 +62,9 @@ async def test_a_tv_that_is_off_is_no_error(
     with pytest.raises(HomeAssistantError, match="Open it on the TV first"):
         await call(hass, "media_player.play_media", media_content_type="movie", media_content_id="603")
     assert not [record for record in caplog.records if record.levelname in ("WARNING", "ERROR") and "arvio" in record.name]
+    # Back in the state it had before.
+    await tv.start()
+    await until(lambda: state(hass) == "idle")
 
 
 async def test_one_lost_answer_is_not_off(
