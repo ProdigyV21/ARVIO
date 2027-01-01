@@ -20,6 +20,7 @@ import { parseDebridStream, cachedDebridDirectUrl, resolveDebridDirectUrl, isUnc
 import { type SubtitleLoadState, groupSubtitles, positionSubtitleCues } from "@/lib/playerSubtitles";
 import type { RemuxAudioTrack } from "@/lib/remux";
 import { reportHomeServerPlayback, updateHomeServerPlaybackPosition } from "@/lib/homeServerPlayback";
+import { browserConversionAfter } from "@/lib/providerConversion";
 import { canTryRemux, recordBrowserPlaybackFailure, canProviderTranscode, streamPlayability, streamTransport } from "@/lib/streamCompatibility";
 import { rememberSuccessfulSource } from "@/lib/autoplaySelection";
 import { markHomeScreenTipEligible } from "@/lib/homeScreenTip";
@@ -436,7 +437,9 @@ export function VideoPlayer({
     return monitorVideoFrames(video, () => {
       video.pause();
       recordBrowserPlaybackFailure(stream, "This browser could not decode video frames from the selected source.", !!stream.transcoded);
-      if (!stream.transcoded && canProviderTranscode(stream)) {
+      const original = browserConversionAfter(stream);
+      if (original) { onSelectStream(original, { forceBrowser: true, forceRemux: true }); return; }
+      if (!stream.transcoded && !stream.providerFailed && canProviderTranscode(stream)) {
         onToast("No video frames decoded. Requesting provider conversion for this source.");
         onSelectStream(stream, { forceTranscode: true, forceBrowser: true });
         return;
@@ -844,10 +847,10 @@ export function VideoPlayer({
     const next = activePanel === panel ? null : panel;
     setActivePanel(next);
     // Keep network work outside state updaters (React can replay them).
-    if (next === "audio" && audioProbeState === "idle"
+    if (next === "audio" && audioProbeState === "idle" && !stream.providerAudio
       && remuxTracks.length === 0 && transportTracks.audioTracks.length === 0) probeAudioTracks();
     setShowControls(true);
-  }, [activePanel, audioProbeState, remuxTracks.length, transportTracks.audioTracks.length, probeAudioTracks]);
+  }, [activePanel, audioProbeState, remuxTracks.length, transportTracks.audioTracks.length, probeAudioTracks, stream.providerAudio]);
 
   const openExternal = useCallback((player: ExternalPlayer, chosenStream: StreamSource) => {
     const selectedStream = withLiveLink(chosenStream);

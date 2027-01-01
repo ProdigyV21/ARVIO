@@ -249,6 +249,9 @@ export interface SubtitleTrack {
   isForced?: boolean;
 }
 
+/** `index` counts the audio tracks of the file, from 0. */
+export type ProviderAudioTrack = { index: number; label: string; language?: string; codec?: string };
+
 export interface StreamSource {
   transport?: "file" | "hls" | "dash" | "mpegts";
   media?: { container?: string; videoCodec?: string; audioCodec?: string; hdr?: string };
@@ -273,6 +276,14 @@ export interface StreamSource {
   // players should keep using originalUrl.
   transcoded?: boolean;
   originalUrl?: string | null;
+  /** What the debrid service converted, as it was: for another audio track, or for the browser to try. */
+  convertedFrom?: StreamSource;
+  /** The audio tracks the debrid service can convert, and the one it did. */
+  providerAudio?: { tracks: ProviderAudioTrack[]; index: number };
+  /** The audio track to ask the debrid service for. */
+  providerAudioIndex?: number;
+  /** The debrid service's conversion was tried and did not play. */
+  providerFailed?: boolean;
   // Set when this source should play through the in-browser MKV remux path.
   remux?: boolean;
   // Preserve an explicit audio choice while preparing/remounting this source.

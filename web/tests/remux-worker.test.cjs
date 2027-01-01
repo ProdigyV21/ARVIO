@@ -174,7 +174,8 @@ test('A 40-second GOP emits a real MP4 media fragment before waiting for the pla
   worker.send({ type: 'start', generation: 0, time: 0, audioIndex: -1 });
   const stopped = await worker.waitFor(({ type }) => type === 'throttled' || type === 'error');
   assert.equal(stopped.type, 'throttled');
-  assert.equal(stopped.timestamp, 40, 'Do not stop at a delta packet before the fragment can flush');
+  // It waits at a cut 25 seconds ahead of the playhead, where the piece before it is complete.
+  assert.equal(stopped.timestamp, 26 + 16, 'the frames read ahead to be sure of a cut');
   const chunks = worker.messages.filter(({ type }) => type === 'chunk');
   assert.ok(chunks.some(({ data }) => Buffer.from(data).includes(Buffer.from('moof'))), 'A fragment must precede clock-driven throttling');
   assert.equal(worker.messages.some(({ type }) => type === 'end'), false);
@@ -237,8 +238,11 @@ for (const packetMiB of [8, 10, 12]) {
 test('The independent queue limit cannot be bypassed by frequent keyframes or audio packets', () => {
   const { RemuxBufferBudget } = load('lib/remuxBufferBudget.ts', { mp4box: require('mp4box') });
   const budget = new RemuxBufferBudget();
-  for (let i = 0; i < 4; i++) budget.addVideo(16 * 1024 * 1024, true);
-  assert.equal(budget.pendingBytes, 64 * 1024 * 1024);
+  budget.addVideo(16 * 1024 * 1024, true);
+  assert.equal(budget.full, false);
+  for (let i = 0; i < 5; i++) budget.addVideo(16 * 1024 * 1024, true);
+  assert.equal(budget.full, true, 'the picture waits for its sound long before the limit');
+  assert.equal(budget.pendingBytes, 96 * 1024 * 1024);
   assert.throws(() => budget.addVideo(1, true), /interleaved.*memory limit/);
   assert.throws(() => budget.add(1), /interleaved.*memory limit/);
 });

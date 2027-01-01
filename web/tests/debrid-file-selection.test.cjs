@@ -286,3 +286,25 @@ test('A TorBox plan without conversion is explained in words', async () => {
   const { error } = await h.resolveTranscodeStream(info('torbox'));
   assert.match(error, /TorBox Pro plan/);
 });
+
+test('TorBox converts the audio track in the viewer\'s language, not simply the first one', async () => {
+  const audios = [{ codec: 'ac3', channels: 6, language: 'ita', language_full: 'Italian' }, { codec: 'dts', channels: 8, language: 'eng', language_full: 'English' }];
+  const streams = (h) => h.calls.filter((call) => call.url.pathname.endsWith('/stream/createstream')).map((call) => call.url.searchParams.get('chosen_audio_index'));
+  const handler = (call) => {
+    if (!call.url.pathname.endsWith('/stream/createstream')) return undefined;
+    const index = Number(call.url.searchParams.get('chosen_audio_index') ?? 0);
+    return { success: true, data: { hls_url: `https://cdn.invalid/audio${index}.m3u8`, audio_index: index, metadata: { audios } } };
+  };
+  const h = setup('torbox', { handler });
+  const english = await h.resolveTranscodeStream(info('torbox'), { language: 'English' });
+  assert.equal(english.url, 'https://cdn.invalid/audio1.m3u8');
+  assert.deepEqual(streams(h), [null, '1']);
+  assert.equal(english.audio.index, 1);
+  assert.deepEqual(Array.from(english.audio.tracks, (track) => track.label), ['Italian / AC3 / 6ch', 'English / DTS / 8ch']);
+  await h.resolveTranscodeStream(info('torbox'), { language: 'English' });
+  assert.deepEqual(streams(h), [null, '1', '1'], 'the next start asks for it at once');
+  assert.equal((await h.resolveTranscodeStream(info('torbox'), { language: 'English', index: 0 })).url, 'https://cdn.invalid/audio0.m3u8', 'the viewer picked another');
+  const italian = setup('torbox', { handler });
+  assert.equal((await italian.resolveTranscodeStream(info('torbox'), { language: 'Italian' })).audio.index, 0);
+  assert.deepEqual(streams(italian), [null]);
+});

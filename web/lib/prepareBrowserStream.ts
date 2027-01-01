@@ -1,5 +1,6 @@
 import { cachedDebridDirectUrl, parseDebridStream, resolveDebridDirectUrl, resolveTranscodeStream } from "./debrid";
 import { playbackPlan, canProviderTranscode, canTryNative, canTryRemux, videoDecodableForDevice, recordBrowserPlaybackFailure, streamTransport, streamContainer } from "./streamCompatibility";
+import { PROVIDER_FIRST_MS, providerConvertsFirst, rememberProviderRefusal } from "./providerConversion";
 import { prepareHomeServerPlayback } from "./homeServerPlayback";
 import { helperInstalled, onlyHelperCanFetch } from "./browserHelper";
 import { declaredHeaderRelayUrl } from "./resolver";
@@ -11,6 +12,18 @@ import type { AppSettings, StreamSource } from "./types";
 export type PreparePlaybackOptions = { forceRemux?: boolean; forceTranscode?: boolean;
   /** Hand the file to <video> as it is: the page could not read it to repackage it. */
   forceDirect?: boolean; signal?: AbortSignal };
+
+/** The film as the debrid service converted it. */
+function converted(stream: StreamSource, result: { url: string; audio?: StreamSource["providerAudio"] }): StreamSource {
+  return {
+    ...stream, url: result.url, originalUrl: stream.originalUrl ?? stream.url,
+    remux: false, transcoded: true, transport: "hls", media: undefined,
+    convertedFrom: stream.convertedFrom ?? stream, providerAudio: result.audio,
+    // The original addon's headers do not belong to the provider's signed
+    // HLS URL. They also force iPad playback off the native HLS path.
+    behaviorHints: { ...stream.behaviorHints, notWebReady: false, proxyHeaders: undefined }
+  };
+}
 
 export async function prepareBrowserStream(stream: StreamSource, settings: AppSettings, options: PreparePlaybackOptions = {}): Promise<StreamSource> {
   assertTelegramSourceAvailable(stream);
@@ -29,9 +42,11 @@ export async function prepareBrowserStream(stream: StreamSource, settings: AppSe
   }
   const plan = playbackPlan(stream);
   const debrid = parseDebridStream(stream.originalUrl ?? stream.url);
+  const providerAudio = { index: stream.providerAudioIndex,
+    language: settings.secondaryAudioLanguage ? `${settings.audioLanguage || ""},${settings.secondaryAudioLanguage}` : settings.audioLanguage };
   if (options.forceTranscode || plan.method === "transcode") {
     if (!debrid || !canProviderTranscode(stream)) throw new Error("This source cannot be converted by its provider. Use an external player.");
-    const result = await resolveTranscodeStream(debrid);
+    const result = await resolveTranscodeStream(debrid, providerAudio);
     check();
     if (!result.url) {
       const reason = result.error ?? "Server conversion is unavailable";
@@ -40,13 +55,16 @@ export async function prepareBrowserStream(stream: StreamSource, settings: AppSe
       }
       throw new Error(reason);
     }
-    return {
-      ...stream, url: result.url, originalUrl: stream.originalUrl ?? stream.url,
-      remux: false, transcoded: true, transport: "hls", media: undefined,
-      // The original addon's headers do not belong to the provider's signed
-      // HLS URL. They also force iPad playback off the native HLS path.
-      behaviorHints: { ...stream.behaviorHints, notWebReady: false, proxyHeaders: undefined }
-    };
+    return converted(stream, result);
+  }
+  if (debrid && !options.forceRemux && !options.forceDirect && providerConvertsFirst(stream)) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), PROVIDER_FIRST_MS); });
+    const result = await Promise.race([resolveTranscodeStream(debrid, providerAudio), late]).finally(() => clearTimeout(timer));
+    check();
+    if (result?.url) return converted(stream, result);
+    // No conversion there: the browser does it, as on a computer.
+    if (result?.error) rememberProviderRefusal(stream, result.error);
   }
   // Remux can extract a verified HDR10 base, but cannot convert profile 5 colours.
   if (plan.route !== "here" && (!options.forceRemux || !videoDecodableForDevice(stream))) throw new Error(plan.detail || "This format requires an external player");

@@ -273,6 +273,24 @@ test('An old append and queued end cannot reposition or finish a newer seek', as
   assert.deepEqual(state.errors, []);
 });
 
+test('A full browser buffer waits for room, and never removes the part that is playing', async (t) => {
+  const state = await playing(t);
+  const { buffer } = state.mediaSource;
+  const removed = [];
+  const remove = buffer.remove.bind(buffer);
+  buffer.remove = (from, to) => { removed.push([from, to]); remove(from, to); buffer.ranges = [[to, 25]]; };
+  let full = 2;
+  const append = buffer.appendBuffer.bind(buffer);
+  buffer.appendBuffer = (data) => { if (full-- > 0) throw new DOMException('The SourceBuffer is full', 'QuotaExceededError'); append(data); };
+  state.video.currentTime = 12;
+  state.worker.emit({ type: 'chunk', generation: 0, id: 50, data: new ArrayBuffer(1), keyframes: [0, 10, 20] });
+  for (let i = 0; i < 40 && !state.worker.messages.some(({ type, id }) => type === 'ack' && id === 50); i++) await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.ok(state.worker.messages.some(({ type, id }) => type === 'ack' && id === 50));
+  // Two seconds past the keyframe at 10: with less than five behind it the first try keeps that interval.
+  assert.deepEqual(removed, [[0, 10]]);
+  assert.equal(state.errors.length, 0);
+});
+
 test('A chunk arriving from an old generation is acknowledged without an append', async (t) => {
   const state = await playing(t);
   state.video.currentTime = 65;

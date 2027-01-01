@@ -282,6 +282,8 @@ function liveHarness({ url, headers, refresh, env = CHROME, ticket = 'v1.ticket'
     currentStreamRef: { current: stream }, onToast: (m) => state.toasts.push(m), notify: (m) => state.toasts.push(m), onSelectStream: noop, tryNextSource: () => false,
     refreshLiveSource: refresh ? async () => { state.refreshes++; return refresh(); } : undefined,
     browserAutoplayCandidates: () => [], diagnoseSourceFailure: async () => null,
+    browserConversionAfter: () => null, PROVIDER_PICTURE_MS: 18_000,
+    checkBlockedChannel: async (...asked) => { state.windowChecks = [...state.windowChecks ?? [], asked]; return null; }, offerKnownWindow: async () => {}, forgetWindowChannel: noop,
     canProviderTranscode: () => false, canTryRemux: () => false, hasDolbyVision: () => false, recordBrowserPlaybackFailure: noop,
     parseDebridStream: () => null, invalidateDebridDirectUrl: noop, resolveDebridDirectUrl: async () => ({}),
     classifyMediaError: load('lib/playerRecovery.ts').classifyMediaError, playbackFailureKind: load('lib/playerRecovery.ts').playbackFailureKind,
