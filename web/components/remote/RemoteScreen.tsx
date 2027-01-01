@@ -47,6 +47,7 @@ function Remote() {
   const [lost, setLost] = useState(false);
   const [devices, setDevices] = useState<RemoteDevice[]>([]);
   const [chosen, setChosen] = useState("");
+  const [shown, setShown] = useState<RemoteDevice>();
   const [panel, setPanel] = useState(false);
   /** Asked again after a visit to the checkout. */
   const [visit, setVisit] = useState(0);
@@ -118,10 +119,12 @@ function Remote() {
 
   // Closing it gives the keyboard back to the TV.
   useEffect(() => { if (!panel) document.querySelector<HTMLIFrameElement>(".rc-tv-page iframe")?.contentWindow?.focus(); }, [panel]);
-  const device = devices.find(({ id }) => id === chosen) ?? devices[0];
+  // A TV that drops out stays on screen, out of reach, until it returns or another one is picked: no press may land on a TV nobody chose.
+  const device = devices.find(({ id }) => id === chosen) ?? devices.find(({ id }) => id === shown?.id) ?? (devices.length ? shown : undefined) ?? devices[0];
+  useEffect(() => setShown(device), [device]);
   useEffect(() => { if (device && !guestLink) markRemoteUsed(); }, [device, guestLink]);
   const send = (to: string, command: Record<string, unknown>) => {
-    // The TV in use stays the one in use when it drops out for a moment or another one turns up.
+    // The TV in use stays the one in use when the one picked last time turns up.
     if (command.t !== "browse") setChosen(to);
     const text = JSON.stringify({ to, command });
     // Looking something up is asked again by itself (remoteCalls.reconnected).
@@ -133,7 +136,7 @@ function Remote() {
   // Stays when the TV goes: a guest link is shown only once.
   const tvs = panel && <Panel devices={devices} chosen={device?.id} auth={guestLink ? null : auth} onChoose={(id) => { setChosen(id); saveStored(LAST_TV, id); setPanel(false); }} onClose={() => setPanel(false)} />;
   return <>{device ? (
-    <TvRemote key={device.id} device={device} lost={lost} send={send} calls={calls} host={{ wanted, opened: () => setWanted(null), close, tvs: () => setPanel(true), ...(guestLink ? {} : { guests: () => setPanel(true) }) }} />
+    <TvRemote key={device.id} device={device} lost={lost || !devices.includes(device)} send={send} calls={calls} host={{ wanted, opened: () => setWanted(null), close, tvs: () => setPanel(true), ...(guestLink ? {} : { guests: () => setPanel(true) }) }} />
   ) : (
     <main className="rc">
       <header className="rc-head">
