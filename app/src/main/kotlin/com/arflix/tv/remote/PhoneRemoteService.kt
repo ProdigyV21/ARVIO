@@ -63,7 +63,7 @@ class PhoneRemoteService : MediaSessionService() {
         following = scope.launch {
             var version = ""
             var failures = 0
-            while (isActive && failures < MAX_FAILURES) {
+            while (isActive) {
                 try {
                     val state = client.state(version)
                     version = state.optString("v")
@@ -72,7 +72,11 @@ class PhoneRemoteService : MediaSessionService() {
                 } catch (_: RemoteTvClient.Unpaired) {
                     break
                 } catch (_: IOException) {
-                    failures++
+                    // The TV is off: the controls go, and come back with it. In the background Android then ends this service.
+                    if (++failures == MAX_FAILURES) {
+                        player.show(null)
+                        version = ""
+                    }
                     delay(5_000)
                 }
             }
