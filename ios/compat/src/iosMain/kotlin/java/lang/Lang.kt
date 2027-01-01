@@ -154,7 +154,7 @@ class Class<T> private constructor(val kclass: KClass<*>, val component: Class<*
     override fun toString() = "class $name"
     companion object {
         fun <T : Any> of(k: KClass<T>): Class<T> = Class(k)
-        fun <T : Any> arrayOf(k: KClass<T>): Class<Array<T>> = Class(Array::class as KClass<Array<T>>, Class(k))
+        fun <T : Any> arrayOf(k: KClass<T>): Class<Array<T>> = Class<Array<T>>(Array::class as KClass<Array<T>>, Class<T>(k))
         fun forName(name: String): Class<*> = throw ClassNotFoundException(name)
         fun forName(name: String, init: kotlin.Boolean, loader: ClassLoader?): Class<*> = throw ClassNotFoundException(name)
     }

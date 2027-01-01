@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "arvio-ios"
-include(":compat", ":core")
+include(":compat", ":core", ":shell")

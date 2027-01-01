@@ -18,7 +18,8 @@ import androidx.navigationevent.NavigationEventDispatcher
 /** Runs the Back handler that is on top, the same ones the swipe from the edge runs. */
 class OnBackPressedDispatcher {
     private var d: NavigationEventDispatcher? = null; private var i: DirectNavigationEventInput? = null; private val waiting = ArrayList<OnBackPressedCallback>()
-    internal fun use(x: NavigationEventDispatcher) { if (x === d) return; d = x; i = DirectNavigationEventInput().also { x.addInput(it) }; waiting.forEach { x.addHandler(it.h) }; waiting.clear() }
+    /** The app shell gives the way in which the swipe from the edge is told. */
+    fun use(x: NavigationEventDispatcher) { if (x === d) return; d = x; i = DirectNavigationEventInput().also { x.addInput(it) }; waiting.forEach { x.addHandler(it.h) }; waiting.clear() }
     fun onBackPressed() { i?.backCompleted() }
     fun hasEnabledCallbacks() = true
     fun addCallback(c: OnBackPressedCallback) { val x = d; if (x == null) waiting.add(c) else x.addHandler(c.h) }
@@ -38,14 +39,16 @@ class BackEventCompat(val touchX: Float, val touchY: Float, val progress: Float,
 open class ComponentActivity : Activity(), LifecycleOwner, ViewModelStoreOwner, OnBackPressedDispatcherOwner {
     private val reg = LifecycleRegistry(this)
     override val lifecycle: Lifecycle get() = reg
-    override val viewModelStore = ViewModelStore()
+    /** What a screen keeps when it is built anew goes along to the next one. */
+    var kept = ViewModelStore()
+    override val viewModelStore get() = kept
     override val onBackPressedDispatcher = OnBackPressedDispatcher()
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); reg.handleLifecycleEvent(Lifecycle.Event.ON_CREATE) }
     override fun onStart() { super.onStart(); reg.handleLifecycleEvent(Lifecycle.Event.ON_START) }
     override fun onResume() { super.onResume(); BackOwners.top = this; reg.handleLifecycleEvent(Lifecycle.Event.ON_RESUME) }
     override fun onPause() { reg.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE); super.onPause() }
     override fun onStop() { reg.handleLifecycleEvent(Lifecycle.Event.ON_STOP); super.onStop() }
-    override fun onDestroy() { reg.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY); viewModelStore.clear(); super.onDestroy() }
+    override fun onDestroy() { reg.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY); if (!isChangingConfigurations) kept.clear(); super.onDestroy() }
     /** What the app shell puts on the screen. */
     internal var page: Root? = null
     val root: Root? get() = page

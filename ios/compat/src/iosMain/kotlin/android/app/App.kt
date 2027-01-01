@@ -33,7 +33,7 @@ open class Activity : ContextWrapper(null) {
     val windowManager: android.view.WindowManager get() = window.windowManager
     var isFinishing = false; private set
     var isDestroyed = false; private set
-    val isChangingConfigurations = false; val isTaskRoot = true; var isInPictureInPictureMode = false; val isInMultiWindowMode = false; val callingPackage: String? = null; val componentName get() = android.content.ComponentName(this, this::class.java); var title: CharSequence = ""; val currentFocus: android.view.View? get() = null
+    var isChangingConfigurations = false; val isTaskRoot = true; var isInPictureInPictureMode = false; val isInMultiWindowMode = false; val callingPackage: String? = null; val componentName get() = android.content.ComponentName(this, this::class.java); var title: CharSequence = ""; val currentFocus: android.view.View? get() = null
     /** Turns the screen the way the page wants it; the app shell does the turning. */
     var requestedOrientation: Int = -1
         set(v) { field = v; Orientation.ask(v) }
