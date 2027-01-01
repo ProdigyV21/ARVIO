@@ -238,6 +238,19 @@
             </intent-filter>
         </receiver>
 
+        <!-- This phone as the remote of a TV -->
+        <activity
+            android:name=".remote.PhoneRemoteActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.ArflixTV" />
+
+        <service
+            android:name=".remote.PhoneRemoteService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <service
             android:name=".music.MusicPlaybackService"
             android:exported="true"

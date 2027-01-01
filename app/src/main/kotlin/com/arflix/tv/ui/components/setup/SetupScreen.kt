@@ -189,7 +189,7 @@ private fun TvPage(
                 }
                 if (page.code.isNotEmpty()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(212.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(14.dp)) {
+                        Box(Modifier.size(if (page.rows.isEmpty()) 212.dp else 180.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(14.dp)) {
                             QrCodeImage(page.code, sizePx = 512, modifier = Modifier.fillMaxSize())
                         }
                         Column(Modifier.weight(1f).padding(start = 32.dp)) {
@@ -197,6 +197,7 @@ private fun TvPage(
                             Waiting(page.waiting)
                         }
                     }
+                    if (page.rows.isNotEmpty()) Spacer(Modifier.height(16.dp))
                 } else {
                     if (page.facts.isNotEmpty()) FactRow(page.facts, Modifier.padding(bottom = 14.dp))
                     Waiting(page.waiting)
@@ -259,6 +260,7 @@ private fun TouchPage(
             else page.facts.forEach { BigFact(it) }
             if (page.facts.isNotEmpty()) Spacer(Modifier.height(6.dp))
             Waiting(page.waiting)
+            if (page.waiting.isNotEmpty() && page.fields.isNotEmpty()) Spacer(Modifier.height(18.dp))
             SetupFields(page.fields, null, touch = true, inputs, onLeaveField)
             SetupRows(page.rows, null, touch = true)
             if (page.note.isNotEmpty()) Text(page.note, style = small(), color = TextSecondary, modifier = Modifier.padding(top = 12.dp))

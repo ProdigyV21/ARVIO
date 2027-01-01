@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,13 +51,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.arflix.tv.R
 import com.arflix.tv.data.model.Profile
+import com.arflix.tv.remote.PhoneRemoteActivity
+import com.arflix.tv.remote.RemoteTvs
 import com.arflix.tv.ui.screens.profile.profileChooseTarget
 import kotlinx.coroutines.launch
 
 /** Destinations that left the phone tab bar and now live behind the profile avatar. */
-internal enum class MobileAccountAction { SWITCH_PROFILE, NEWS, DOWNLOADS, SETTINGS }
+internal enum class MobileAccountAction { SWITCH_PROFILE, NEWS, DOWNLOADS, REMOTE, SETTINGS }
 
 /**
  * News stays out of the menu when the profile hid it or is a kids profile, like its old tab.
@@ -76,7 +81,8 @@ internal fun mobileAccountActions(
 
 /**
  * Round profile avatar for phone headers. A tap opens a sheet with Switch profile, News and
- * Settings, the places that used to take three of the seven tabs.
+ * Settings, the places that used to take three of the seven tabs. Once a TV is paired, its remote
+ * stands next to it.
  */
 @Composable
 fun MobileAccountButton(
@@ -87,29 +93,20 @@ fun MobileAccountButton(
     size: Dp = 40.dp,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val label = stringResource(R.string.settings)
-    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Box(
-        modifier
-            .size(48.dp)
-            .mobilePressScale(press, 0.9f)
-            .clip(CircleShape)
-            .clickable(
-                interactionSource = press,
-                indication = androidx.compose.foundation.LocalIndication.current,
-                role = Role.Button,
-                onClickLabel = label,
-            ) { open = true }
-            .semantics { contentDescription = label }
-            .testTag("mobile_account_button"),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier.size(size).profileChooseTarget().clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.10f))
-                .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
+    val context = LocalContext.current
+    var hasTv by remember { mutableStateOf(RemoteTvs(context).paired().isNotEmpty()) }
+    // A TV is paired and unpaired on the remote's own screen.
+    LifecycleResumeEffect(Unit) {
+        hasTv = RemoteTvs(context).paired().isNotEmpty()
+        onPauseOrDispose {}
+    }
+    Row(modifier) {
+        if (hasTv) {
+            HeaderButton(stringResource(R.string.remote_tvs_title), "mobile_remote_button", size, onClick = { context.startActivity(PhoneRemoteActivity.intent(context)) }) {
+                Icon(Icons.Filled.SettingsRemote, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            }
+        }
+        HeaderButton(stringResource(R.string.settings), "mobile_account_button", size, Modifier.profileChooseTarget(), onClick = { open = true }) {
             if (profile != null) {
                 ProfileAvatarVisual(profile = profile, letterFontSize = 15.sp, iconPadding = 5.dp)
             } else {
@@ -124,6 +121,35 @@ fun MobileAccountButton(
             onSwitchProfile = onSwitchProfile,
             onOpenSettings = onOpenSettings,
         )
+    }
+}
+
+/** [circle] is for the visible circle; the area to tap around it is larger. */
+@Composable
+private fun HeaderButton(label: String, tag: String, size: Dp, circle: Modifier = Modifier, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(
+        Modifier
+            .size(48.dp)
+            .mobilePressScale(press, 0.9f)
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = press,
+                indication = androidx.compose.foundation.LocalIndication.current,
+                role = Role.Button,
+                onClickLabel = label,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = label }
+            .testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(size).then(circle).clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.10f))
+                .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { content() }
     }
 }
 
@@ -202,6 +228,9 @@ private fun MobileAccountSheet(
                         MobileAccountAction.DOWNLOADS -> AccountRow(
                             Icons.Filled.Download, stringResource(R.string.downloads),
                         ) { closeThen { DownloadsNavigation.open() } }
+                        MobileAccountAction.REMOTE -> AccountRow(
+                            Icons.Filled.SettingsRemote, stringResource(R.string.remote_tvs_title),
+                        ) { closeThen { appContext.startActivity(PhoneRemoteActivity.intent(appContext)) } }
                         MobileAccountAction.SETTINGS -> AccountRow(
                             Icons.Filled.Settings, stringResource(R.string.settings),
                         ) { closeThen(onOpenSettings) }

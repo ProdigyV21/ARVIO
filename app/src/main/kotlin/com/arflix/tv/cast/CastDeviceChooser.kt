@@ -44,6 +44,7 @@ import androidx.mediarouter.media.MediaRouter
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import com.arflix.tv.R
+import com.arflix.tv.remote.RemoteTv
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
@@ -63,6 +64,11 @@ private sealed class CastTarget {
         override val detail get() = listOf("DLNA", device.manufacturer, device.modelName)
             .filter { it.isNotBlank() }.distinct().joinToString(" · ")
     }
+    data class Arvio(val tv: RemoteTv) : CastTarget() {
+        override val key get() = "arvio:" + tv.id
+        override val name get() = tv.name
+        override val detail get() = "ARVIO"
+    }
 }
 
 /**
@@ -76,6 +82,9 @@ private sealed class CastTarget {
 fun CastDeviceChooserDialog(
     castManager: CastManager,
     canCast: () -> Boolean = { true },
+    /** Paired TVs that run ARVIO: they play the title themselves, from their own sources. */
+    arvioTvs: List<RemoteTv> = emptyList(),
+    onArvioTv: (RemoteTv) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -170,7 +179,7 @@ fun CastDeviceChooserDialog(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            val all: List<CastTarget> = googleTargets + dlnaTargets
+            val all: List<CastTarget> = arvioTvs.map(CastTarget::Arvio) + googleTargets + dlnaTargets
             if (all.isEmpty()) {
                 Text(
                     text = if (scanning) stringResource(R.string.cast_chooser_searching)
@@ -186,6 +195,11 @@ fun CastDeviceChooserDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
+                                    if (target is CastTarget.Arvio) {
+                                        onArvioTv(target.tv)
+                                        onDismiss()
+                                        return@clickable
+                                    }
                                     if (!canCast()) {
                                         castManager.reportLocalSource()
                                         onDismiss()
@@ -196,6 +210,7 @@ fun CastDeviceChooserDialog(
                                             MediaRouter.getInstance(context).selectRoute(target.route)
                                         }
                                         is CastTarget.Dlna -> castManager.connectDlna(target.device)
+                                        is CastTarget.Arvio -> Unit
                                     }
                                     onDismiss()
                                 }

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: December 28, 2026**
+**Last updated: January 1, 2027**
 
 ## 1. Scope And Controller
 
@@ -33,6 +33,10 @@ The legal basis for account authentication and requested cloud sync is performan
 When you choose **Included with ARVIO Premium** as the AI model in Settings, the app sends the subtitle lines to translate, or for Live TV a few seconds of the channel's audio at a time together with the last few subtitle lines, to ARVIO's server on Cloudflare. That server passes them to the Google Gemini API and returns the translation. ARVIO does not store or log the lines, the audio or the translations, and does not send Google your account, email address or the title you are watching. A signed pass shows that the account has Premium; it contains a pseudonymous account value, not your email address. ARVIO stores only how many lines that pseudonymous account used in the current month, to apply the monthly allowance.
 
 Nothing is sent this way unless you make this choice. It is part of the Premium service you request (GDPR Article 6(1)(b)). If you use your own AI key instead, the app contacts the AI provider you chose directly and ARVIO's server is not involved.
+
+### The remote
+
+On your home network, your phone and the TV talk to each other directly. Nothing goes to ARVIO, and only devices you paired with the TV can control it. You switch this on under **Phone remote** in the TV's Settings.
 
 ### The assistant
 

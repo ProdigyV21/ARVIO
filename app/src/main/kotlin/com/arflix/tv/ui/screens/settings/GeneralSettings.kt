@@ -181,6 +181,7 @@ internal fun TvGeneralSettingsRows(
     onClearPlaybackCacheClick: () -> Unit = {},
     onPlaybackCompatibilityClick: () -> Unit = {},
     onStorageClick: () -> Unit = {},
+    onRemoteClick: () -> Unit = {},
     onDeviceRow: (Int) -> Unit = {},
     showAddonStreamDetails: Boolean = false,
     onShowAddonStreamDetailsToggle: (Boolean) -> Unit = {},
@@ -501,6 +502,11 @@ internal fun TvGeneralSettingsRows(
                         isFocused = focusedIndex == localIndex,
                         onClick = onClearPlaybackCacheClick,
                         modifier = Modifier.settingsFocusSlot(localIndex)
+                    ) }
+                    REMOTE_ROW -> SettingsRecomposeScope(placement) { SettingsRow(
+                        Icons.Default.Settings, stringResource(R.string.remote_title),
+                        stringResource(R.string.remote_desc), "",
+                        focusedIndex == localIndex, onRemoteClick, Modifier.settingsFocusSlot(localIndex)
                     ) }
                     STORAGE_ROW -> SettingsRecomposeScope(placement) { SettingsRow(
                         Icons.Default.Storage, stringResource(R.string.storage_overview),
