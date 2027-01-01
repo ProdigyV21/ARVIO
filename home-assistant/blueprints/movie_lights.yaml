@@ -1,0 +1,71 @@
+blueprint:
+  name: "ARVIO: movie lights"
+  description: >-
+    Dims the lights when a film or episode plays, and puts them back when it is paused or over.
+    Lights that are off stay off, and Live TV leaves the lights alone.
+  domain: automation
+  source_url: https://github.com/ProdigyV21/ARVIO/blob/main/home-assistant/blueprints/movie_lights.yaml
+  homeassistant:
+    min_version: 2026.10.0
+  input:
+    player:
+      name: ARVIO
+      selector:
+        entity:
+          filter:
+            - integration: arvio
+              domain: media_player
+    lights:
+      name: Lights
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: light
+    brightness:
+      name: Brightness while it plays
+      default: 10
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+
+# One run lasts as long as the film, so the next episode does not take the dimmed lights for the normal ones.
+mode: single
+max_exceeded: silent
+
+trigger_variables:
+  player: !input player
+
+triggers:
+  - trigger: template
+    value_template: "{{ is_state(player, 'playing') and state_attr(player, 'media_content_type') in ['movie', 'tvshow'] }}"
+
+actions:
+  - variables:
+      lights: !input lights
+      lit: "{{ expand(lights) | selectattr('state', 'eq', 'on') | map(attribute='entity_id') | list }}"
+      scene: "arvio_{{ this.entity_id.split('.')[1] }}"
+  - condition: "{{ lit | length > 0 }}"
+  - action: scene.create
+    data:
+      scene_id: "{{ scene }}"
+      snapshot_entities: "{{ lit }}"
+  - action: light.turn_on
+    target:
+      entity_id: "{{ lit }}"
+    data:
+      brightness_pct: !input brightness
+      transition: 2
+  - repeat:
+      sequence:
+        - wait_template: "{{ not (is_state(player, 'playing') and state_attr(player, 'media_content_type') in ['movie', 'tvshow']) }}"
+        # The player closes for a moment between two episodes.
+        - delay: 5
+      until: "{{ not (is_state(player, 'playing') and state_attr(player, 'media_content_type') in ['movie', 'tvshow']) }}"
+  - action: scene.turn_on
+    target:
+      entity_id: "scene.{{ scene }}"
+    data:
+      transition: 2

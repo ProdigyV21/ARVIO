@@ -1,0 +1,73 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "pair": {
+        "title": "Pair with {name}",
+        "description": "On the TV, open ARVIO's settings, choose Phone remote and switch on Control on this network. Leave that page open and enter the pairing code it shows.",
+        "data": { "code": "Pairing code" },
+        "data_description": { "code": "The six digits on the TV." }
+      },
+      "user": {
+        "title": "Connect to ARVIO",
+        "description": "On the TV, open ARVIO's settings, choose Phone remote and switch on Control on this network. Leave that page open: it shows the address and the pairing code.",
+        "data": { "host": "Host", "port": "Port", "code": "Pairing code" },
+        "data_description": {
+          "host": "The address on the TV, without what follows the colon.",
+          "port": "The number after the colon.",
+          "code": "The six digits on the TV."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the address",
+        "description": "On the TV, open ARVIO's settings and choose Phone remote. Leave that page open: it shows the address and the pairing code.",
+        "data": { "host": "Host", "port": "Port", "code": "Pairing code" },
+        "data_description": {
+          "host": "The address on the TV, without what follows the colon.",
+          "port": "The number after the colon.",
+          "code": "The six digits on the TV."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "ARVIO did not answer. Keep it open on the TV and check the address.",
+      "wrong_code": "That is not the code on the TV. Keep the Phone remote page open and try again."
+    },
+    "abort": {
+      "already_configured": "This device is already set up.",
+      "already_in_progress": "This device is already being set up.",
+      "another_tv": "This is the code of another device.",
+      "not_arvio": "This is not ARVIO.",
+      "reauth_successful": "Paired again.",
+      "reconfigure_successful": "The address was changed."
+    }
+  },
+  "entity": {
+    "number": {
+      "sleep": { "name": "Sleep timer" },
+      "speed": { "name": "Speed" },
+      "subtitle_delay": { "name": "Subtitle timing" }
+    },
+    "remote": {
+      "remote": { "name": "Remote" }
+    },
+    "select": {
+      "audio": { "name": "Audio" },
+      "source": { "name": "Source" },
+      "subtitle": { "name": "Subtitles", "state": { "off": "Off" } }
+    },
+    "sensor": {
+      "ends_at": { "name": "Ends at" }
+    }
+  },
+  "exceptions": {
+    "no_power": { "message": "ARVIO cannot switch the TV on or off. Use the TV's own integration for that, such as Android TV Remote." },
+    "no_profile": { "message": "Choose a profile in ARVIO on the TV first." },
+    "no_text_field": { "message": "Choose a text field on the TV first." },
+    "not_playable": { "message": "ARVIO cannot play {type} {id}. It plays movies, series, episodes and its own channels." },
+    "refused": { "message": "ARVIO could not do this." },
+    "unknown_key": { "message": "{key} is not a key. Use one of {keys}, or text: followed by what to type." },
+    "unpaired": { "message": "ARVIO is no longer paired with Home Assistant." },
+    "unreachable": { "message": "ARVIO does not answer. Open it on the TV first." }
+  }
+}

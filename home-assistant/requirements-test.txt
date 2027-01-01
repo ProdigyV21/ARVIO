@@ -1,0 +1,4 @@
+pytest-homeassistant-custom-component==0.13.375
+# What this Home Assistant ships with; the test package leaves it open.
+habluetooth==7.1.2
+ruff==0.17.8
