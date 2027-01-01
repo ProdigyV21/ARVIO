@@ -116,6 +116,8 @@ function Remote() {
     return () => document.removeEventListener("visibilitychange", again);
   }, [closed]);
 
+  // Closing it gives the keyboard back to the TV.
+  useEffect(() => { if (!panel) document.querySelector<HTMLIFrameElement>(".rc-tv-page iframe")?.contentWindow?.focus(); }, [panel]);
   const device = devices.find(({ id }) => id === chosen) ?? devices[0];
   useEffect(() => { if (device && !guestLink) markRemoteUsed(); }, [device, guestLink]);
   const send = (to: string, command: Record<string, unknown>) => {
@@ -126,11 +128,11 @@ function Remote() {
   // Somebody with TVs of their own gets back to them from a guest link. For anybody else the link is all there is.
   const close = !guestLink ? () => window.location.assign("/") : auth.isAuthenticated ? () => { removeStored(GUEST_LINK); setGuestLink(null); } : undefined;
 
-  if (device) return <>
+  // Stays when the TV goes: a guest link is shown only once.
+  const tvs = panel && <Panel devices={devices} chosen={device?.id} auth={guestLink ? null : auth} onChoose={(id) => { setChosen(id); saveStored(LAST_TV, id); setPanel(false); }} onClose={() => setPanel(false)} />;
+  return <>{device ? (
     <TvRemote key={device.id} device={device} lost={lost} send={send} calls={calls} host={{ wanted, opened: () => setWanted(null), close, tvs: () => setPanel(true), ...(guestLink ? {} : { guests: () => setPanel(true) }) }} />
-    {panel && <Panel devices={devices} chosen={device.id} auth={guestLink ? null : auth} onChoose={(id) => { setChosen(id); saveStored(LAST_TV, id); setPanel(false); }} onClose={() => setPanel(false)} />}
-  </>;
-  return (
+  ) : (
     <main className="rc">
       <header className="rc-head">
         <h1>{t("TV remote")}</h1>
@@ -145,7 +147,7 @@ function Remote() {
       ))}
       {ready && !guestLink && <HomeTvs wanted={wanted} />}
     </main>
-  );
+  )}{tvs}</>;
 }
 
 /** Keyed by the TV: another one starts the page anew. */
@@ -211,7 +213,7 @@ function ClosedNote({ reason }: { reason: NonNullable<Closed> }) {
   );
 }
 
-function Panel({ devices, chosen, auth, onChoose, onClose }: { devices: RemoteDevice[]; chosen: string; auth: AuthClient | null; onChoose: (id: string) => void; onClose: () => void }) {
+function Panel({ devices, chosen, auth, onChoose, onClose }: { devices: RemoteDevice[]; chosen?: string; auth: AuthClient | null; onChoose: (id: string) => void; onClose: () => void }) {
   const t = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { const element = dialog.current; if (element && !element.open) element.showModal(); }, []);

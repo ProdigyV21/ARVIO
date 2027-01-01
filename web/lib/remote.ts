@@ -74,9 +74,9 @@ export function remoteCalls(send: (command: Record<string, unknown>) => void) {
   let waiting: Array<{ resolve: (answer: PageAnswer) => void; reject: () => void }> = [];
   const asked = new Map<number, { command: Record<string, unknown>; resolve: (answer: PageAnswer) => void }>();
   const state = (tv: RemoteDevice) => pageAnswer(200, { v: String(version), device: tv.name, typing: tv.typing, playback: tv.playback && { ...tv.playback, position: positionNow(tv) } });
-  const ask = (command: Record<string, unknown>, wait = ANSWER_MS) => new Promise<PageAnswer>((resolve) => {
+  const ask = (command: Record<string, unknown>, wait = ANSWER_MS) => new Promise<PageAnswer>((resolve, reject) => {
     const r = ++count;
-    const timer = setTimeout(() => { asked.delete(r); resolve(pageAnswer(504, null)); }, wait);
+    const timer = setTimeout(() => { asked.delete(r); if (lost) reject(new Error("lost")); else resolve(pageAnswer(504, null)); }, wait);
     asked.set(r, { command: { ...command, r }, resolve: (answer) => { clearTimeout(timer); asked.delete(r); resolve(answer); } });
     send({ ...command, r });
   });
@@ -88,6 +88,7 @@ export function remoteCalls(send: (command: Record<string, unknown>) => void) {
         return new Promise((resolve, reject) => waiting.push({ resolve, reject }));
       }
       if (url.pathname.startsWith("/browse/")) return ask({ ...Object.fromEntries(url.searchParams), t: "browse", what: url.pathname.slice(8) });
+      if (lost) throw new Error("lost");
       const command = JSON.parse(options.body ?? "{}") as { t: string };
       if (ANSWERED.has(command.t)) return ask(command, options.wait);
       send(command);

@@ -4,6 +4,7 @@ import com.arflix.tv.data.repository.AuthRepository
 import com.arflix.tv.data.repository.LiveSyncChannel
 import com.arflix.tv.network.OkHttpProvider
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,7 +47,7 @@ class RemoteCloud @Inject constructor(
                 onMessage = {},
                 clock = ::remoteNow,
                 // Undispatched: presses keep their order.
-                onText = { socket, text -> if (!isCount(socket, text)) launch(start = CoroutineStart.UNDISPATCHED) { answer(text, desk)?.let(socket::send) } },
+                onText = { socket, text -> if (!isCount(socket, text)) launch(Dispatchers.Default, CoroutineStart.UNDISPATCHED) { answer(text, desk)?.let(socket::send) } },
             ).run()
         } finally {
             listening.value = null

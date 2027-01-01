@@ -48,6 +48,8 @@ test('the page hears what the TV does as soon as it changes, and that the TV is 
   const cut = calls.call(`/state?v=${second.v}`);
   calls.update(tv(null), true);
   await assert.rejects(cut);
+  await assert.rejects(calls.call('/command', { body: '{"t":"key","k":"up"}' }));
+  await assert.rejects(calls.call('/command', { body: '{"t":"text","v":"Dune"}' }));
 });
 
 test('a question gets its own answer, and is asked again when the connection was renewed meanwhile', async () => {
