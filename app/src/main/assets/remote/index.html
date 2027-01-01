@@ -269,7 +269,7 @@ function send(command){const at=Date.now();
   try{const r=await call('/command',{method:'POST',body:JSON.stringify(command),wait:4000});if(r.status===401){unpaired();return false}status(true);return r.ok}catch{status(false);return false}})}
 // A repeat waits until the one before it has arrived: on a slow network they would pile up and go on after the button is let go.
 let repeating=false;
-const key=(k,again)=>{if(again&&repeating)return;tap(k==='ok'?16:8);const b=document.querySelector('#pad [data-k="'+k+'"]');if(b){b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit')}const sent=send(k==='home'?{t:'home'}:{t:'key',k});if(again){repeating=true;sent.then(()=>repeating=false)}};
+const key=(k,again)=>{if(again&&repeating)return;tap(k==='ok'?16:8);const b=document.querySelector('#pad [data-k="'+k+'"]');if(b){b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit')}const sent=send(k==='home'?{t:'home'}:{t:'key',k});if(again){repeating=true;sent.then(()=>repeating=false)}return true};
 window.remoteKey=key;
 // A browser has its own way to close a page. In the app and on the web the TV's name leads to the other TVs.
 if(host.close){$('close').hidden=false;$('close').onclick=()=>host.close()}
@@ -279,7 +279,7 @@ if(host.guests){labelled($('guests'),T.guests).hidden=false;$('guests').onclick=
 window.remoteBack=()=>{if(sheet.open)closeSheet();else if($('type').classList.contains('on'))typing(false);else if(token&&tab!=='remote')open_('remote');else return false;return true};
 // Held buttons repeat, except those where a repeat would do something else.
 const REPEATS=['up','down','left','right','volumeup','volumedown','rewind','forward'];
-function hold(k,begun=()=>{}){let timer;if(REPEATS.includes(k)){const again=()=>{begun();key(k,true);timer=setTimeout(again,130)};timer=setTimeout(again,400)}return()=>clearTimeout(timer)}
+function hold(k,begun=()=>{}){let timer;if(REPEATS.includes(k)){const again=()=>{if(key(k,true))begun();timer=setTimeout(again,130)};timer=setTimeout(again,400)}return()=>clearTimeout(timer)}
 function press(b){let stop=()=>{},byPointer=false;const k=b.dataset.k;
  b.onpointerdown=e=>{if(e.button)return;byPointer=true;key(k);stop();stop=hold(k)};
  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>stop();b.oncontextmenu=e=>e.preventDefault();
