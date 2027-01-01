@@ -408,7 +408,7 @@ function tile(item,wide){return make('button',{className:'tile'+(wide?' wide':''
 const block=(title,items,wide)=>items.length?make('div',{className:'block'},make('h2',{textContent:title}),make('div',{className:'rail'},...items.map(i=>tile(i,wide)))):null;
 const waiting=()=>make('div',{className:'block wait'},make('div',{className:'rail'},...Array.from({length:5},()=>make('div',{className:'tile'},make('div',{className:'pic'}),make('div',{className:'name'})))));
 let home=null,asked=0;
-async function loadHome(){try{home=await load('home');$('idle').replaceChildren(...shelves(home.watching.slice(1)));resume();room();if(tab==='browse'&&!$('query').value.trim())drawHome()}catch(e){if(tab==='browse'&&!home)$('titles').replaceChildren(problem(e))}}
+async function loadHome(){try{home=await load('home');$('idle').replaceChildren(...shelves(home.watching.slice(1)));resume();room();if(tab==='browse'&&!$('query').value.trim())drawHome()}catch(e){if(tab==='browse'&&!home&&$('query').value.trim().length<2)$('titles').replaceChildren(problem(e))}}
 const shelves=watching=>[block(T.watching,watching,true),block(T.saved,home.saved),...(home.rows||[]).map(r=>block(r.title,r.items))].filter(Boolean);
 function drawHome(){const rows=shelves(home.watching);$('titles').replaceChildren(...rows.length?rows:[make('p',{className:'empty',textContent:T.browsehint})])}
 async function browse(){const mine=++asked,q=$('query').value.trim(),box=$('titles');

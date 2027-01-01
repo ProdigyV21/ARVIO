@@ -130,7 +130,7 @@ function Remote() {
     if (!channel.current?.send(text) && command.t !== "browse") waiting.current = [...waiting.current.slice(-4), { text, at: Date.now() }];
   };
   // Somebody with TVs of their own gets back to them from a guest link. For anybody else the link is all there is.
-  const close = !guestLink ? () => window.location.assign("/") : auth.isAuthenticated ? () => { removeStored(GUEST_LINK); window.location.reload(); } : undefined;
+  const close = !guestLink ? () => window.location.assign("/") : auth.isAuthenticated ? () => { removeStored(GUEST_LINK); setGuestLink(null); setChosen(loadStored(LAST_TV, "")); } : undefined;
 
   // Stays when the TV goes: a guest link is shown only once.
   const tvs = panel && <Panel devices={devices} chosen={device?.id} auth={guestLink ? null : auth} onChoose={(id) => { setChosen(id); saveStored(LAST_TV, id); setPanel(false); }} onClose={() => setPanel(false)} />;
