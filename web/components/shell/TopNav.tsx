@@ -181,6 +181,7 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
           {!guest && trialActive && (
             <MembershipCheckout
               className="trial-membership-link"
+              iconOnly={pc && !barSearch}
               entry="trial_nav"
               title={trialTitle}
             >
