@@ -87,6 +87,7 @@ object Shell {
         Players.host = player
         Hosts.telegram = telegram; Hosts.onnx = onnx; Hosts.speech = speech; Hosts.frames = frames; Hosts.sound = sound
         small = pip
+        Players.pip = pip
         android.app.Pip.enter = { Players.showing()?.let { pip?.start(it) } == true }
         registerGsonModels(arvio.compat.gson.ModelRegistry)
         registerRetrofitServices()

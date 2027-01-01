@@ -1,1 +1,14 @@
 # Unit tests of the Android app that are not run on iOS, with the reason.
+# About parts that iOS does not take over (exclude.txt).
+com/arflix/tv/data/repository/LauncherArtworkTest.kt
+com/arflix/tv/ui/screens/player/subtitles/bilingual/SubtitleTextTapTest.kt
+com/arflix/tv/util/CrashReportFilterTest.kt
+com/arflix/tv/util/DiagnosticsDependencyCompatibilityTest.kt
+com/arflix/tv/data/api/TrailerSelectionTest.kt            # Media3's own track choice
+# Measure speed on a computer, or use Java in a way only the test needs.
+com/arflix/tv/data/repository/IptvBenchmarkTest.kt
+com/arflix/tv/network/ApiProxyInterceptorBenchmark.kt
+com/arflix/tv/ui/screens/player/subtitles/RetimeConsistencyTest.kt
+com/arflix/tv/ui/screens/player/subtitles/bilingual/BilingualSettingsStoreTest.kt
+com/arflix/tv/ui/screens/details/EpisodeAirDateTest.kt    # sets the time zone of the whole program
+com/arflix/tv/data/news/NewsStoriesTest.kt                # a folder through java.nio

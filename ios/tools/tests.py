@@ -8,6 +8,8 @@ HERE = Path(__file__).resolve().parent
 ROOTS = [prepare.APP / "test/java", prepare.APP / "test/kotlin", prepare.APP / "testSideload/java", prepare.APP / "testSideload/kotlin"]
 NEEDS = re.compile(r"mockk|obolectric|MockWebServer|androidx\.test|java\.lang\.reflect|javaClass\.classLoader|::class\.java\.getResource|getDeclared(Method|Field)|objenesis|java\.text\.Bidi|DocumentBuilderFactory|app\.cash\.turbine|com\.squareup\.moshi|XZOutputStream|File\(\"(src|\.\.|app)")
 
+ASSERTS = "assertEquals assertNotEquals assertTrue assertFalse assertNull assertNotNull assertSame assertNotSame assertArrayEquals assertThrows fail".split()
+
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True); out = Path(ap.parse_args().out)
@@ -21,6 +23,10 @@ def main():
             if NEEDS.search(s) or any(fnmatch.fnmatch(rel, e) for e in exclude):
                 skipped += s.count("@Test"); continue
             s = prepare.transform(rel, s)
+            s = s.replace("import org.junit.Assert.*\n", "".join(f"import org.junit.Assert.{n}\n" for n in ASSERTS))
+            s = re.sub(r"kotlin\.system\.(measureTimeMillis|measureNanoTime)", r"org.junit.\1", s)
+            s = re.sub(r"^.*\.setSoLinger\(.*\n", "", s, flags=re.M)
+            s = re.sub(r"(?<![\w.])assert\(", "org.junit.Assert.assertTrue(", s)
             used = {}
             def name(m):
                 n = re.sub(r"\W+", "_", m.group(1), flags=re.ASCII).strip("_") or "test"

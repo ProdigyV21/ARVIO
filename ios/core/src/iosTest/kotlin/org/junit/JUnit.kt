@@ -8,6 +8,8 @@ typealias Before = kotlin.test.BeforeTest
 typealias After = kotlin.test.AfterTest
 typealias Ignore = kotlin.test.Ignore
 @Target(AnnotationTarget.PROPERTY, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.FIELD) annotation class Rule
+fun measureTimeMillis(f: () -> Unit): Long = measureNanoTime(f) / 1_000_000
+fun measureNanoTime(f: () -> Unit): Long { val t = System.nanoTime(); f(); return System.nanoTime() - t }
 fun interface ThrowingRunnable { fun run() }
 
 /** JUnit's checks, message first as there. */
@@ -43,6 +45,7 @@ object Assert {
     fun assertArrayEquals(e: ByteArray?, a: ByteArray?) { if (!e.contentEquals(a)) fail("expected <${e?.toList()}> but was <${a?.toList()}>") }
     fun assertArrayEquals(m: String?, e: ByteArray?, a: ByteArray?) { if (!e.contentEquals(a)) fail("${m ?: ""} bytes differ") }
     fun assertArrayEquals(e: IntArray?, a: IntArray?) { if (!e.contentEquals(a)) fail("expected <${e?.toList()}> but was <${a?.toList()}>") }
+    fun assertArrayEquals(e: ShortArray?, a: ShortArray?) { if (!e.contentEquals(a)) fail("expected <${e?.toList()}> but was <${a?.toList()}>") }
     fun assertArrayEquals(e: LongArray?, a: LongArray?) { if (!e.contentEquals(a)) fail("expected <${e?.toList()}> but was <${a?.toList()}>") }
     fun assertArrayEquals(e: Array<*>?, a: Array<*>?) { if (!(e contentDeepEquals a)) fail("expected <${e?.toList()}> but was <${a?.toList()}>") }
     fun assertArrayEquals(e: FloatArray, a: FloatArray, d: Float) { if (e.size != a.size || e.indices.any { abs(e[it] - a[it]) > d }) fail("expected <${e.toList()}> but was <${a.toList()}>") }

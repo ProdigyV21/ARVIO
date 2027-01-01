@@ -32,6 +32,7 @@ final class Pip: NSObject, CompatPipHost, AVPictureInPictureControllerDelegate, 
         }
         guard ok, let painter else { return false }
         player = p
+        text = ""
         paint = painter
         // It has to be on the screen to start from; it lies under the page, where the film was.
         let v = UIView(frame: p.view.convert(p.view.bounds, to: window))
@@ -59,6 +60,27 @@ final class Pip: NSObject, CompatPipHost, AVPictureInPictureControllerDelegate, 
     }
 
     func stop() { controller?.stopPictureInPicture() }
+
+    private var text = ""
+    func line(player p: CompatMpvHandle, text t: String) {
+        guard let player, p === player else { return }
+        queue.async { self.text = t }
+    }
+
+    /// The subtitle at the bottom of the picture.
+    private func write(_ base: UnsafeMutableRawPointer, _ step: Int) {
+        guard !text.isEmpty, let c = CGContext(data: base, width: size.w, height: size.h, bitsPerComponent: 8, bytesPerRow: step, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return }
+        c.translateBy(x: 0, y: CGFloat(size.h))
+        c.scaleBy(x: 1, y: -1)
+        UIGraphicsPushContext(c)
+        let p = NSMutableParagraphStyle()
+        p.alignment = .center
+        let w = CGFloat(size.w) * 0.9
+        let s = NSAttributedString(string: text, attributes: [.font: UIFont.systemFont(ofSize: CGFloat(size.h) * 0.075, weight: .semibold), .foregroundColor: UIColor.white, .strokeColor: UIColor.black, .strokeWidth: -4, .paragraphStyle: p])
+        let b = s.boundingRect(with: CGSize(width: w, height: CGFloat(size.h)), options: [.usesLineFragmentOrigin], context: nil)
+        s.draw(with: CGRect(x: (CGFloat(size.w) - w) / 2, y: CGFloat(size.h) * 0.94 - b.height, width: w, height: b.height), options: [.usesLineFragmentOrigin], context: nil)
+        UIGraphicsPopContext()
+    }
 
     // MARK: pictures
 
@@ -93,6 +115,7 @@ final class Pip: NSObject, CompatPipHost, AVPictureInPictureControllerDelegate, 
         }
         var v = vImage_Buffer(data: base, height: vImagePixelCount(size.h), width: vImagePixelCount(size.w), rowBytes: step)
         vImageOverwriteChannelsWithScalar_ARGB8888(255, &v, &v, 0x1, vImage_Flags(kvImageNoFlags))
+        if r >= 0 { write(base, step) }
         CVPixelBufferUnlockBaseAddress(b, [])
         guard r >= 0 else { return }
         var f: CMVideoFormatDescription?
