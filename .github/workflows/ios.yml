@@ -26,7 +26,7 @@ jobs:
         working-directory: ios
         run: |
           set +e
-          gradle $(cat ci/tasks.txt) --console=plain > /tmp/out.txt 2>&1; R=$?
+          xargs gradle --console=plain < ci/tasks.txt > /tmp/out.txt 2>&1; R=$?
           grep -vE '^(w: |> Task .*(UP-TO-DATE|NO-SOURCE|FROM-CACHE)$|Download)' /tmp/out.txt | grep -E '^e: |error|BUILD|wrong|Could not|FAILED|Exception' | sed "s#file://$GITHUB_WORKSPACE/##" | cut -c1-400 | head -3000
           tail -40 /tmp/out.txt | cut -c1-600
           exit $R
@@ -108,7 +108,8 @@ jobs:
         run: |
           sysctl -n hw.memsize hw.ncpu; xcodebuild -version
           set +e
-          gradle ${{ matrix.task }} --console=plain --no-parallel "-Dorg.gradle.jvmargs=-Xmx$([ $(sysctl -n hw.memsize) -gt 12000000000 ] && echo 10g || echo 6g) -XX:+UseParallelGC" > /tmp/out.txt 2>&1; R=$?
+          if [ "$(sysctl -n hw.memsize)" -gt 12000000000 ]; then M=10g; else M=6g; fi
+          gradle ${{ matrix.task }} --console=plain --no-parallel "-Dorg.gradle.jvmargs=-Xmx$M -XX:+UseParallelGC" > /tmp/out.txt 2>&1; R=$?
           grep -E '^e: |error|BUILD|wrong|Could not|FAILED|Exception|OutOfMemory' /tmp/out.txt | cut -c1-400 | head -300
           tail -40 /tmp/out.txt | cut -c1-600
           exit $R
@@ -131,7 +132,7 @@ jobs:
         if: matrix.kind == 'simulator'
         working-directory: ios
         timeout-minutes: 40
-        run: bash ci/test.sh $(cat ci/walk.txt)
+        run: bash ci/test.sh "$(cat ci/walk.txt)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

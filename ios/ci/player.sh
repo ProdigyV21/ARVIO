@@ -17,7 +17,7 @@ sed -i '' "s/\"--enable-filter=aformat\", /\"--enable-filter=aformat\", $ADD/" $
 make build platform=ios,isimulator > /tmp/player.txt 2>&1 || { tail -60 /tmp/player.txt | cut -c1-400; find dist -name "*.log" -maxdepth 2 | while read l; do echo "== $l"; tail -15 "$l" | cut -c1-300; done; exit 1; }
 ls dist/release dist/release/xcframework
 mkdir -p "$OUT/Libs"; cp -R Sources "$OUT/"; rm -rf "$OUT/Sources/BuildScripts"; cp LICENSE "$OUT/" 2>/dev/null || true
-for n in Libmpv Libavcodec Libavdevice Libavfilter Libavformat Libavutil Libswresample Libswscale; do ditto "dist/release/xcframework/$n.xcframework" "$OUT/Libs/$n.xcframework"; done
+for n in Libmpv Libavcodec Libavdevice Libavfilter Libavformat Libavutil Libswresample Libswscale; do unzip -q "dist/release/$n.xcframework.zip" -d "$OUT/Libs"; done; ls "$OUT/Libs"
 python3 - "$OUT/Package.swift" <<'P'
 import re, sys
 s = open("Package.swift").read()
