@@ -2,6 +2,7 @@ package com.arflix.tv.ui.screens.settings
 
 import android.app.Application
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,7 +42,10 @@ class PlaybackCacheSettingsRowsTest {
         assertEquals(listOf(53, 54, STORAGE_ROW), playback.takeLast(3))
         assertEquals(1, playback.count { it == 60 })
         assertTrue(ai.containsAll(LIVE_AI_SUBS_ROWS))
-        val all = listOf("language", SUBTITLES_MORE_SECTION, "ai_subtitles", "playback", PLAYBACK_MORE_SECTION, HOME_SECTION, "appearance", INTERFACE_MORE_SECTION, SYSTEM_SECTION)
+        // The key of dubbing has nothing to do with the AI subtitles.
+        assertFalse(LIVE_DUB_KEY_ROW in ai)
+        assertEquals(listOf(LIVE_DUB_KEY_ROW), tvGeneralRowsForSection(AI_DUBBING_SECTION))
+        val all = listOf("language", SUBTITLES_MORE_SECTION, "ai_subtitles", AI_DUBBING_SECTION, "playback", PLAYBACK_MORE_SECTION, HOME_SECTION, "appearance", INTERFACE_MORE_SECTION, SYSTEM_SECTION)
             .flatMap(::tvGeneralRowsForSection)
         assertEquals(all.size, all.distinct().size)
     }

@@ -9,14 +9,16 @@ import java.util.Locale
 internal enum class DubEngine {
     /** This device, for free; see [com.arflix.tv.ui.screens.player.dubbing.local.LocalDub]. */
     LOCAL,
-    /** Google, billed to the user's own key; see [GeminiDubStudio]. */
+    /** Google, billed to the user's own key; see [GeminiDubStudio]. Not offered at the moment, see [dubEngines]. */
     GOOGLE,
+    /** Google as well, free with a key that has no billing; see [FreeDubStudio]. */
+    GOOGLE_FREE,
 }
 
 /** What dubbing needs to run. */
 internal class DubbingSetup(
     val engine: DubEngine,
-    /** Empty for [DubEngine.LOCAL]. */
+    /** Empty for [DubEngine.LOCAL], and for [DubEngine.GOOGLE_FREE] as long as the viewer has no key for that; see [needsKey]. */
     val apiKey: String,
     /** BCP-47 code of the language to speak. */
     val languageCode: String,
@@ -25,8 +27,16 @@ internal class DubbingSetup(
     val title: String,
     val overview: String,
 ) {
+    /** Whoever chooses it is told how to get the key. */
+    val needsKey: Boolean get() = engine == DubEngine.GOOGLE_FREE && apiKey.isBlank()
+
     /** Tells the dubs of one film apart. */
-    val key: String get() = if (engine == DubEngine.LOCAL) "$languageCode|$LOCAL" else languageCode
+    val key: String
+        get() = when (engine) {
+            DubEngine.LOCAL -> "$languageCode|$LOCAL"
+            DubEngine.GOOGLE -> languageCode
+            DubEngine.GOOGLE_FREE -> "$languageCode|free"
+        }
 
     private companion object {
         /** Another name once the local dub has become better, so that what was kept of it before is made again. */
@@ -66,11 +76,16 @@ internal fun dubbingLanguages(preferred: String, secondary: String, device: Loca
         .map { if (it == "iw") "he" else it }
         .distinct()
 
-/** Who can dub into a language: the free one first. [isFastEnough]: this device can make that one. */
-internal fun dubEngines(languageCode: String, hasGoogle: Boolean, isFastEnough: Boolean): List<DubEngine> = listOfNotNull(
-    DubEngine.LOCAL.takeIf { isFastEnough && languageCode in LocalDub.languages },
-    DubEngine.GOOGLE.takeIf { hasGoogle },
-)
+/**
+ * Who can dub into a language. Google is there for everybody: whoever has no key for it yet is told so
+ * when they choose it, and otherwise they would never know of it; see [DubbingSetup.needsKey].
+ * [hasLocal]: this device can make its own, and the viewer has asked for that in Settings.
+ */
+internal fun dubEngines(languageCode: String, hasLocal: Boolean): List<DubEngine> =
+    listOfNotNull(
+        DubEngine.GOOGLE_FREE,
+        DubEngine.LOCAL.takeIf { hasLocal && languageCode in LocalDub.languages },
+    )
 
 /** Whether a film whose sound is in [filmLanguage] ("en", "en-us", or null when it is not known) is in the language [code] already. */
 internal fun isSpokenIn(filmLanguage: String?, code: String): Boolean =

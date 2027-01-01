@@ -1,8 +1,11 @@
 package com.arflix.tv.ui.screens.player.dubbing.local
 
 import com.arflix.tv.ui.screens.player.dubbing.DubAudioStore
+import com.arflix.tv.ui.screens.player.dubbing.DubLine
 import com.arflix.tv.ui.screens.player.dubbing.DubScene
 import com.arflix.tv.ui.screens.player.dubbing.DubVoice
+import com.arflix.tv.ui.screens.player.dubbing.ScriptLine
+import com.arflix.tv.ui.screens.player.dubbing.SubtitleScript
 import com.arflix.tv.ui.screens.player.subtitles.bilingual.TimedText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
@@ -115,10 +118,10 @@ class SubtitleScriptTest {
 
     @Test
     fun `a sentence over two subtitles is spoken as one, by one person only`() {
-        val person = Person("1")
+        fun by(who: String, line: ScriptLine) = line to DubLine(line.startUs, line.endUs, who, DubVoice.MAN, "", line.text)
         val lines = listOf(ScriptLine(0, 2_000_000, "אם תרצה"), ScriptLine(2_100_000, 4_000_000, "נלך מחר."), ScriptLine(4_100_000, 5_000_000, "טוב."))
-        assertEquals(listOf("אם תרצה נלך מחר.", "טוב."), LocalDubStudio.joined(lines.map { it to person }).map { it.text })
-        assertEquals(3, LocalDubStudio.joined(lines.zip(listOf(person, Person("2"), person))).size)
+        assertEquals(listOf("אם תרצה נלך מחר.", "טוב."), SubtitleScript.joined(lines.map { by("1", it) }).map { it.text })
+        assertEquals(3, SubtitleScript.joined(lines.zip(listOf("1", "2", "1")) { line, who -> by(who, line) }).size)
     }
 
     @Test

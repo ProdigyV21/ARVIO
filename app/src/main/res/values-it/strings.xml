@@ -265,7 +265,7 @@
     <string name="player_dubbing_local_hint">Legge ad alta voce i sottotitoli (%1$s) su questo dispositivo, senza costi</string>
     <string name="player_dubbing_local_kept">La parte già doppiata resta su questo dispositivo</string>
     <string name="player_dubbing_local_again">Doppiaggio gratuito: doppia di nuovo (%1$s)</string>
-    <string name="player_dubbing_local_again_hint">Elimina il doppiaggio gratuito salvato di questo video e ne crea uno nuovo</string>
+    <string name="player_dubbing_local_again_hint">Elimina il doppiaggio salvato di questo video e ne crea uno nuovo</string>
     <string name="player_dubbing_local_failed">Impossibile scaricare il doppiaggio gratuito. Controlla la connessione e selezionalo di nuovo per riprendere da lì</string>
     <string name="player_dubbing_local_no_room">Spazio libero insufficiente per il doppiaggio gratuito: servono %1$d MB e ne sono liberi %2$d</string>
     <string name="player_dubbing_local_no_subtitles">Il doppiaggio gratuito legge i sottotitoli ad alta voce. Scegli i sottotitoli in questa lingua (%1$s) e avvialo di nuovo</string>
@@ -273,4 +273,14 @@
     <string name="player_dubbing_local_pace">Doppiaggio interrotto: questo dispositivo è troppo lento per il doppiaggio gratuito</string>
     <string name="live_dubbing_pace">Doppiaggio interrotto: non riesce a stare al passo con questo canale</string>
     <string name="live_dubbing_untouched">Doppiaggio interrotto perché nessuno preme un tasto da molto tempo. Sceglilo di nuovo per continuare</string>
+    <string name="player_dubbing_free_hint">Legge la traduzione con una voce per ogni persona. Usa la tua chiave Google</string>
+    <string name="live_dubbing_free">Doppiaggio Google: %1$s</string>
+    <string name="live_dubbing_needs_key">Manca una chiave API per il doppiaggio. Aggiungi una chiave Google gratuita in Impostazioni: Lingua e sottotitoli, Doppiaggio IA</string>
+    <string name="ai_dubbing_section">Doppiaggio IA</string>
+    <string name="settings_desc_ai_dubbing">Ascolta film, serie e canali in diretta nella tua lingua</string>
+    <string name="local_dubbing_title">Doppiaggio locale su questo dispositivo</string>
+    <string name="local_dubbing_desc">Un secondo doppiaggio nel menu audio: questo dispositivo legge i sottotitoli ad alta voce, senza Google e senza limite giornaliero. Servono i sottotitoli e un download. Lingue: ebraico, inglese, spagnolo, tedesco, italiano e russo</string>
+    <string name="live_dubbing_key_title">Chiave Google per il doppiaggio</string>
+    <string name="live_dubbing_key_desc">Meglio una chiave gratuita che una a pagamento: creala in un progetto Google senza fatturazione. Così il doppiaggio è gratis, fino a un limite giornaliero. Tutte le lingue sono supportate</string>
+    <string name="live_dubbing_key_help">Creala su aistudio.google.com/apikey, in un progetto senza fatturazione. Con la fatturazione non è gratis. Google può usare l\'audio di ciò che guardi per migliorare i suoi prodotti</string>
 </resources>

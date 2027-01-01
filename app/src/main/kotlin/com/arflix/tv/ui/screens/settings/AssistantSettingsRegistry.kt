@@ -168,8 +168,10 @@ private val ON_OFF = listOf(ON, OFF)
 private fun onOff(on: Boolean) = if (on) ON else OFF
 
 /** Everything in Settings the assistant knows about. Anything secret has no value here. */
-internal fun assistantSettingSpecs(vm: SettingsViewModel, context: Context): List<SettingSpec> =
-    languageSpecs(vm) + playbackSpecs(vm, context) + appearanceSpecs(vm, context) + liveTvSpecs(vm) + deviceSpecs(vm) + pageSpecs()
+internal fun assistantSettingSpecs(vm: SettingsViewModel, context: Context): List<SettingSpec> {
+    LocalDubRow.check(context)
+    return languageSpecs(vm) + playbackSpecs(vm, context) + appearanceSpecs(vm, context) + liveTvSpecs(vm) + deviceSpecs(vm) + pageSpecs()
+}
 
 private fun switch(
     @StringRes title: Int,
@@ -256,6 +258,9 @@ private fun languageSpecs(vm: SettingsViewModel): List<SettingSpec> {
         // Turning these on needs an AI key and has a screen of its own to say so.
         link(R.string.live_ai_subs_title, R.string.live_ai_subs_desc, LIVE_AI_SUBS_ROWS.first()),
         link(R.string.live_ai_subs_auto_title, R.string.live_ai_subs_auto_desc, LIVE_AI_SUBS_ROWS.last()),
+        link(R.string.live_dubbing_key_title, R.string.live_dubbing_key_desc, LIVE_DUB_KEY_ROW),
+    ) + listOfNotNull(
+        link(R.string.local_dubbing_title, R.string.local_dubbing_desc, LocalDubRow.ID).takeIf { LocalDubRow.isShown },
     ) + if (!BuildConfig.AUDIO_SYNC_AVAILABLE) emptyList() else listOf(
         switch(R.string.subtitle_hearing_sync_title, R.string.subtitle_hearing_sync_desc, 48, read = { s().subtitleHearingSync }, write = vm::setSubtitleHearingSync),
     )

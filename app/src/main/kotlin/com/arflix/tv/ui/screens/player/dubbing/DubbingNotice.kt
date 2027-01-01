@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import com.arflix.tv.R
@@ -66,7 +67,8 @@ internal fun DubbingNotice(ending: DubMessage?, gap: DubGap?, loading: Int?) {
         Row(
             modifier = Modifier
                 .padding(top = 56.dp, start = 24.dp, end = 24.dp)
-                .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(16.dp))
+                // Why a dub ended, or did not start, is often told over the title and the plot of the film.
+                .background(Color.Black.copy(alpha = if (ending == null) 0.72f else 0.94f), RoundedCornerShape(16.dp))
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -76,7 +78,8 @@ internal fun DubbingNotice(ending: DubMessage?, gap: DubGap?, loading: Int?) {
             }
             Text(
                 text = stringResource(message.text, *message.values),
-                style = MaterialTheme.typography.labelLarge,
+                // The player is laid out from left to right in every language, but a sentence is not.
+                style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Content),
                 color = Color.White.copy(alpha = 0.9f),
             )
         }

@@ -269,7 +269,7 @@
     <string name="player_dubbing_local_hint">Leest de ondertitels (%1$s) gratis voor op dit apparaat</string>
     <string name="player_dubbing_local_kept">Het deel dat al is nagesynchroniseerd, blijft op dit apparaat bewaard</string>
     <string name="player_dubbing_local_again">Gratis nasynchronisatie: opnieuw in het %1$s</string>
-    <string name="player_dubbing_local_again_hint">Verwijdert de bewaarde gratis nasynchronisatie van deze video en maakt een nieuwe</string>
+    <string name="player_dubbing_local_again_hint">Verwijdert de bewaarde nasynchronisatie van deze video en maakt een nieuwe</string>
     <string name="player_dubbing_local_failed">De gratis nasynchronisatie kon niet worden gedownload. Controleer de verbinding en kies die opnieuw om verder te gaan</string>
     <string name="player_dubbing_local_no_room">Niet genoeg vrije ruimte voor de gratis nasynchronisatie: er is %1$d MB nodig en %2$d MB vrij</string>
     <string name="player_dubbing_local_no_subtitles">De gratis nasynchronisatie leest de ondertitels voor. Kies ondertitels in het %1$s en start opnieuw</string>
@@ -277,4 +277,14 @@
     <string name="player_dubbing_local_pace">Nasynchronisatie gestopt: dit apparaat is te traag voor de gratis nasynchronisatie</string>
     <string name="live_dubbing_pace">Nasynchronisatie gestopt: die kan deze zender niet bijhouden</string>
     <string name="live_dubbing_untouched">Nasynchronisatie gestopt, omdat er lang niet op een knop is gedrukt. Kies die opnieuw om verder te gaan</string>
+    <string name="player_dubbing_free_hint">Spreekt de vertaling uit met een stem voor elke persoon. Gebruikt je Google-sleutel</string>
+    <string name="live_dubbing_free">Google-nasynchronisatie in het %1$s</string>
+    <string name="live_dubbing_needs_key">Er ontbreekt een API-sleutel voor de nasynchronisatie. Voeg een gratis Google-sleutel toe in Instellingen: Taal en ondertitels, AI-nasynchronisatie</string>
+    <string name="ai_dubbing_section">AI-nasynchronisatie</string>
+    <string name="settings_desc_ai_dubbing">Hoor films, series en livezenders in je eigen taal</string>
+    <string name="local_dubbing_title">Lokale nasynchronisatie op dit apparaat</string>
+    <string name="local_dubbing_desc">Een tweede nasynchronisatie in het audiomenu: dit apparaat leest de ondertitels voor, zonder Google en zonder daglimiet. Vereist ondertitels en een download. Talen: Hebreeuws, Engels, Spaans, Duits, Italiaans en Russisch</string>
+    <string name="live_dubbing_key_title">Google-sleutel voor de nasynchronisatie</string>
+    <string name="live_dubbing_key_desc">Gebruik liever een gratis sleutel dan een betaalde: maak hem aan in een Google-project zonder facturering. Dan is de nasynchronisatie gratis, tot een daglimiet. Alle talen worden ondersteund</string>
+    <string name="live_dubbing_key_help">Maak hem op aistudio.google.com/apikey, in een project zonder facturering. Met facturering is het niet gratis. Google kan het geluid van wat je kijkt gebruiken om zijn producten te verbeteren</string>
 </resources>

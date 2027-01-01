@@ -265,7 +265,7 @@
     <string name="player_dubbing_local_hint">Бесплатно читает субтитры (%1$s) вслух на этом устройстве</string>
     <string name="player_dubbing_local_kept">Уже озвученная часть хранится на этом устройстве</string>
     <string name="player_dubbing_local_again">Бесплатная озвучка: озвучить заново (%1$s)</string>
-    <string name="player_dubbing_local_again_hint">Удаляет сохранённую бесплатную озвучку этого видео и создаёт новую</string>
+    <string name="player_dubbing_local_again_hint">Удаляет сохранённую озвучку этого видео и создаёт новую</string>
     <string name="player_dubbing_local_failed">Не удалось загрузить бесплатную озвучку. Проверьте соединение и выберите её снова, чтобы продолжить с того же места</string>
     <string name="player_dubbing_local_no_room">Недостаточно места для бесплатной озвучки: нужно %1$d МБ, свободно %2$d МБ</string>
     <string name="player_dubbing_local_no_subtitles">Бесплатная озвучка читает субтитры вслух. Выберите субтитры на этом языке (%1$s) и запустите её снова</string>
@@ -273,4 +273,14 @@
     <string name="player_dubbing_local_pace">Озвучка остановлена: это устройство слишком медленное для бесплатной озвучки</string>
     <string name="live_dubbing_pace">Озвучка остановлена: она не успевает за этим каналом</string>
     <string name="live_dubbing_untouched">Озвучка остановлена, потому что давно никто не нажимал кнопок. Выберите её снова, чтобы продолжить</string>
+    <string name="player_dubbing_free_hint">Озвучивает перевод отдельным голосом для каждого. Использует ваш ключ Google</string>
+    <string name="live_dubbing_free">Озвучка Google: %1$s</string>
+    <string name="live_dubbing_needs_key">Для озвучки не хватает ключа API. Добавьте бесплатный ключ Google в настройках: «Язык и субтитры», «ИИ-озвучка»</string>
+    <string name="ai_dubbing_section">ИИ-озвучка</string>
+    <string name="settings_desc_ai_dubbing">Слушайте фильмы, сериалы и прямые каналы на своём языке</string>
+    <string name="local_dubbing_title">Локальная озвучка на этом устройстве</string>
+    <string name="local_dubbing_desc">Вторая озвучка в меню звука: устройство само читает субтитры вслух, без Google и дневного лимита. Нужны субтитры и одна загрузка. Языки: иврит, английский, испанский, немецкий, итальянский и русский</string>
+    <string name="live_dubbing_key_title">Ключ Google для озвучки</string>
+    <string name="live_dubbing_key_desc">Лучше бесплатный ключ, а не платный: создайте его в проекте Google без оплаты. Тогда озвучка бесплатна до дневного лимита. Поддерживаются все языки</string>
+    <string name="live_dubbing_key_help">Создайте его на aistudio.google.com/apikey в проекте без оплаты. С подключённой оплатой это не бесплатно. Google может использовать звук того, что вы смотрите, для улучшения своих продуктов</string>
 </resources>

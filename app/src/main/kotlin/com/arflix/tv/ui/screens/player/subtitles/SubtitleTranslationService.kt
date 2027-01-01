@@ -52,11 +52,6 @@ private const val GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 // out of message.content so extractJsonArray() doesn't have to parse around it.
 private const val GROQ_REASONING_EFFORT = "low"
 private const val GROQ_REASONING_FORMAT = "hidden"
-// gemini-2.5-flash was retired by Google (HTTP 404 "no longer available", July 2026).
-// gemini-3.5-flash-lite: ~2x throughput (350 vs 165 tok/s) and ~3.5x cheaper than 3.5-flash,
-// positioned by Google for high-volume translation. Same v1beta API + thinkingLevel field.
-internal const val GEMINI_MODEL_ID = "gemini-3.5-flash-lite"
-private const val GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/$GEMINI_MODEL_ID:generateContent"
 
 // Transient-failure retry (server overload / flaky network). 503/500/502 and IOExceptions are
 // Google-side capacity blips that usually clear within ~1s; retry the same batch a couple times
@@ -127,6 +122,8 @@ class SubtitleTranslationService(
     private val customConfigProvider: () -> CustomAiConfig? = { null },
     /** ARVIO Premium's included translation, when the user chose it; the key above then steps in if it can't run. */
     private val premiumProvider: () -> PremiumAi? = { null },
+    private val geminiModels: GeminiLightModels = GeminiLightModels.shared,
+    private val geminiUrlOf: (model: String) -> String = ::geminiUrl,
 ) {
 
     private fun activeCustom(): CustomAiConfig? = customConfigProvider()?.takeIf { it.isActive }
@@ -279,17 +276,20 @@ class SubtitleTranslationService(
                 }
             })
         }
+        val model = geminiModels.pick(apiKey)
         val request = Request.Builder()
-            .url("$GEMINI_BASE_URL?key=$apiKey")
+            .url("${geminiUrlOf(model)}?key=$apiKey")
             .header("Content-Type", "application/json")
             .post(body.toString().toRequestBody("application/json".toMediaType()))
             .build()
-        return withContext(Dispatchers.IO) {
+        var anotherGoesOn = false
+        val answer = withContext(Dispatchers.IO) {
             runCatching {
                 client.newCall(request).execute().use { response ->
                     val responseBody = response.body?.string()
                     if (!response.isSuccessful || responseBody == null) {
                         Log.w(TAG, "$label gemini HTTP ${response.code}")
+                        anotherGoesOn = response.code == 429 && geminiModels.goesOnAfterLimit(apiKey, model, responseBody.orEmpty())
                         return@use null
                     }
                     JSONObject(responseBody).getJSONArray("candidates").getJSONObject(0)
@@ -301,6 +301,7 @@ class SubtitleTranslationService(
                 Log.w(TAG, "$label gemini failed: ${it.message}")
             }.getOrNull()
         }
+        return if (anotherGoesOn) matchGemini(systemPrompt, payload, apiKey, label) else answer
     }
 
     private suspend fun matchClaude(systemPrompt: String, payload: String, apiKey: String, label: String = "matchSubtitleLines"): String? =
@@ -680,8 +681,9 @@ class SubtitleTranslationService(
             })
         }
 
+        val model = geminiModels.pick(apiKey)
         val request = Request.Builder()
-            .url(GEMINI_BASE_URL)
+            .url(geminiUrlOf(model))
             .header("x-goog-api-key", apiKey)
             .header("Content-Type", "application/json")
             .post(body.toString().toRequestBody("application/json".toMediaType()))
@@ -699,6 +701,10 @@ class SubtitleTranslationService(
                         Log.w(TAG, "Gemini HTTP ${response.code} (transient) — retry ${transientAttempt + 1}/$GEMINI_MAX_TRANSIENT_RETRIES")
                         geminiBackoff(transientAttempt)
                         return@withContext translateGemini(lines, targetLanguage, apiKey, attempt, transientAttempt + 1)
+                    }
+                    if (response.code == 429 && geminiModels.goesOnAfterLimit(apiKey, model, responseBody)) {
+                        Log.w(TAG, "$model reached its limit, another model goes on")
+                        return@withContext translateGemini(lines, targetLanguage, apiKey, attempt, transientAttempt)
                     }
                     val errorMsg = if (response.code == 429) "RATE_LIMITED" else "HTTP ${response.code}: $responseBody"
                     return@withContext TranslationResult(lines, false, errorMsg)

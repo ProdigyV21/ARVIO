@@ -267,7 +267,7 @@
     <string name="player_dubbing_local_hint">تقرأ الترجمة المكتوبة (%1$s) بصوت عالٍ على هذا الجهاز، دون تكلفة</string>
     <string name="player_dubbing_local_kept">الجزء الذي تمت دبلجته محفوظ على هذا الجهاز</string>
     <string name="player_dubbing_local_again">الدبلجة المجانية: إعادة الدبلجة (%1$s)</string>
-    <string name="player_dubbing_local_again_hint">يحذف الدبلجة المجانية المحفوظة لهذا الفيديو وينشئ دبلجة جديدة</string>
+    <string name="player_dubbing_local_again_hint">يحذف الدبلجة المحفوظة لهذا الفيديو وينشئ دبلجة جديدة</string>
     <string name="player_dubbing_local_failed">تعذّر تنزيل الدبلجة المجانية. تحقق من الاتصال ثم اخترها مرة أخرى للمتابعة من حيث توقفت</string>
     <string name="player_dubbing_local_no_room">لا توجد مساحة كافية للدبلجة المجانية: تحتاج إلى %1$d م.ب، والمتاح %2$d م.ب</string>
     <string name="player_dubbing_local_no_subtitles">الدبلجة المجانية تقرأ الترجمة المكتوبة بصوت عالٍ. اختر ترجمة بهذه اللغة (%1$s) وابدأها من جديد</string>
@@ -275,4 +275,14 @@
     <string name="player_dubbing_local_pace">توقفت الدبلجة: هذا الجهاز بطيء جدًا للدبلجة المجانية</string>
     <string name="live_dubbing_pace">توقفت الدبلجة: لا يمكنها مجاراة هذه القناة</string>
     <string name="live_dubbing_untouched">توقفت الدبلجة لأنه لم يضغط أحد على أي زر منذ وقت طويل. اخترها مرة أخرى للمتابعة</string>
+    <string name="player_dubbing_free_hint">\u202Bينطق الترجمة بصوت لكل شخص. يستخدم مفتاح Google الخاص بك\u202C</string>
+    <string name="live_dubbing_free">دبلجة Google:‏ %1$s</string>
+    <string name="live_dubbing_needs_key">\u202Bمفتاح API للدبلجة غير موجود. أضف مفتاح Google مجانيًا في الإعدادات: اللغة والترجمات، دبلجة بالذكاء الاصطناعي\u202C</string>
+    <string name="ai_dubbing_section">دبلجة بالذكاء الاصطناعي</string>
+    <string name="settings_desc_ai_dubbing">استمع إلى الأفلام والمسلسلات والقنوات المباشرة بلغتك</string>
+    <string name="local_dubbing_title">دبلجة محلية على هذا الجهاز</string>
+    <string name="local_dubbing_desc">دبلجة ثانية في قائمة الصوت: يقرأ هذا الجهاز الترجمة بصوت عالٍ، من دون Google ومن دون حد يومي. تحتاج إلى ترجمة وإلى تنزيل لمرة واحدة. اللغات: العبرية والإنجليزية والإسبانية والألمانية والإيطالية والروسية</string>
+    <string name="live_dubbing_key_title">مفتاح Google للدبلجة</string>
+    <string name="live_dubbing_key_desc">يُنصح باستخدام مفتاح مجاني وليس مدفوعًا: أنشئه في مشروع Google بلا فوترة. عندها تكون الدبلجة مجانية حتى حد يومي. جميع اللغات مدعومة</string>
+    <string name="live_dubbing_key_help">أنشئه على aistudio.google.com/apikey في مشروع بلا فوترة. مع الفوترة لن تكون مجانية. قد تستخدم Google صوت ما تشاهده لتحسين منتجاتها</string>
 </resources>

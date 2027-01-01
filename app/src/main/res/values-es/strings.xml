@@ -297,7 +297,7 @@
     <string name="ai_scan_qr_title">Escanear código QR para configurar la clave</string>
     <string name="ai_scan_qr_desc">Abre un navegador en tu teléfono para introducir la clave API</string>
     <string name="ai_groq_disclaimer">Nivel gratuito de Groq: ~30 peticiones/min</string>
-    <string name="ai_gemini_disclaimer">Requiere una cuenta de Google con facturación activada. Coste: unos $0.05–0.10 por película</string>
+    <string name="ai_gemini_disclaimer">Basta una clave gratuita de Google, hasta un límite diario. Con una clave de pago: unos $0.05–0.10 por película</string>
     <string name="ai_premium_model">Incluido con ARVIO Premium</string>
     <string name="ai_premium_model_note">Sin clave API · Para cuentas con ARVIO Premium</string>
     <string name="ai_premium_usage">%1$s de %2$s horas usadas este mes</string>
@@ -309,7 +309,7 @@
     <string name="ai_key_not_set">No configurada</string>
     <string name="ai_model_dialog_subtitle">Selecciona el proveedor y modelo de IA para la traducción de subtítulos</string>
     <string name="ai_groq_model_note">Nivel gratuito: 30 RPM / 500K RPD</string>
-    <string name="ai_gemini_model_note">Mejor calidad · Requiere una cuenta de Google con facturación activada</string>
+    <string name="ai_gemini_model_note">Mejor calidad · Funciona con una clave gratuita de Google</string>
     <string name="ai_api_key_dialog_subtitle_groq">Introduce tu clave API de Groq</string>
     <string name="ai_api_key_dialog_subtitle_gemini">Introduce tu clave API de Gemini</string>
     <string name="ai_api_key_dialog_subtitle_claude">Introduce tu clave API de Anthropic</string>
@@ -2381,7 +2381,7 @@
     <string name="player_dubbing_local_hint">Lee en voz alta los subtítulos (%1$s) en este dispositivo, sin coste</string>
     <string name="player_dubbing_local_kept">La parte ya doblada se guarda en este dispositivo</string>
     <string name="player_dubbing_local_again">Doblaje gratuito: volver a doblar (%1$s)</string>
-    <string name="player_dubbing_local_again_hint">Elimina el doblaje gratuito guardado de este vídeo y crea uno nuevo</string>
+    <string name="player_dubbing_local_again_hint">Elimina el doblaje guardado de este vídeo y crea uno nuevo</string>
     <string name="player_dubbing_local_failed">No se pudo descargar el doblaje gratuito. Comprueba la conexión y elígelo de nuevo para continuar desde ahí</string>
     <string name="player_dubbing_local_no_room">No hay espacio suficiente para el doblaje gratuito: necesita %1$d MB y hay %2$d MB libres</string>
     <string name="player_dubbing_local_no_subtitles">El doblaje gratuito lee los subtítulos en voz alta. Elige subtítulos en este idioma (%1$s) y vuelve a iniciarlo</string>
@@ -2389,4 +2389,14 @@
     <string name="player_dubbing_local_pace">Doblaje detenido: este dispositivo es demasiado lento para el doblaje gratuito</string>
     <string name="live_dubbing_pace">Doblaje detenido: no puede seguir el ritmo de este canal</string>
     <string name="live_dubbing_untouched">Doblaje detenido porque nadie ha pulsado un botón en mucho tiempo. Vuelve a elegirlo para continuar</string>
+    <string name="player_dubbing_free_hint">Lee la traducción con una voz para cada persona. Usa tu clave de Google</string>
+    <string name="live_dubbing_free">Doblaje de Google: %1$s</string>
+    <string name="live_dubbing_needs_key">Falta una clave de API para el doblaje. Añade una clave gratuita de Google en Ajustes: Idioma y subtítulos, Doblaje con IA</string>
+    <string name="ai_dubbing_section">Doblaje con IA</string>
+    <string name="settings_desc_ai_dubbing">Escucha películas, series y canales en directo en tu idioma</string>
+    <string name="local_dubbing_title">Doblaje local en este dispositivo</string>
+    <string name="local_dubbing_desc">Un segundo doblaje en el menú de audio: este dispositivo lee los subtítulos en voz alta, sin Google y sin límite diario. Necesita subtítulos y una descarga única. Idiomas: hebreo, inglés, español, alemán, italiano y ruso</string>
+    <string name="live_dubbing_key_title">Clave de Google para el doblaje</string>
+    <string name="live_dubbing_key_desc">Mejor una clave gratuita que una de pago: créala en un proyecto de Google sin facturación. Así el doblaje es gratis, hasta un límite diario. Admite todos los idiomas</string>
+    <string name="live_dubbing_key_help">Créala en aistudio.google.com/apikey, en un proyecto sin facturación. Con facturación no es gratis. Google puede usar el sonido de lo que ves para mejorar sus productos</string>
 </resources>

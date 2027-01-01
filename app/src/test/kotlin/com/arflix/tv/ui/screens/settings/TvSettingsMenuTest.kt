@@ -20,6 +20,7 @@ import org.robolectric.annotation.ConscryptMode
 class TvSettingsMenuTest {
     @After fun reset() {
         KidsNavigation.hideLiveTv = false
+        LocalDubRow.isShown = false
     }
 
     private fun reachableRows(): List<Int> {
@@ -40,7 +41,7 @@ class TvSettingsMenuTest {
             23, 22, 41, 46, 56, 57, 58, 18, 47, // interface
             NEWS_TAB_ROW, 62, 63, MUSIC_TAB_ROW, MUSIC_PHONE_TAB_ROW, MUSIC_SOURCES_ROW, MUSIC_CACHE_ROW,
             25, 26, 35 // network
-        ) + LIVE_AI_SUBS_ROWS + DEVICE_ROWS
+        ) + LIVE_AI_SUBS_ROWS + LIVE_DUB_KEY_ROW + DEVICE_ROWS
         assertEquals(emptyList<Int>(), before - rows.toSet())
         assertTrue(LINK_TELEGRAM_ROW in rows)
         assertTrue(LINK_USENET_ROW in rows)
@@ -57,7 +58,7 @@ class TvSettingsMenuTest {
             assertEquals(TvSettingsLocation(TV_SETTINGS_MENU.indexOf(SOURCES_SECTION), page), tvSettingsLocation(page))
         }
         assertEquals(TvSettingsLocation(TV_SETTINGS_MENU.indexOf(HOME_SECTION), "catalogs"), tvSettingsLocation("catalogs"))
-        for (page in listOf("ai_subtitles", "news", DEVICE_SECTION, UPDATES_SECTION, PRIVACY_SECTION)) {
+        for (page in listOf("ai_subtitles", AI_DUBBING_SECTION, "news", DEVICE_SECTION, UPDATES_SECTION, PRIVACY_SECTION)) {
             assertNotNull(page, tvSettingsLocation(page)?.page)
         }
         assertEquals(TvSettingsLocation(TV_SETTINGS_MENU.indexOf("playback"), PLAYBACK_MORE_SECTION), tvSettingsLocation(PLAYBACK_MORE_SECTION))
@@ -69,6 +70,17 @@ class TvSettingsMenuTest {
         assertEquals(SYSTEM_SECTION, TV_SETTINGS_MENU[tvSettingsLocation("network")!!.menuIndex])
         assertNull(tvSettingsLocation(null))
         assertNull(tvSettingsLocation("nonsense"))
+    }
+
+    @Test fun dubbingHasAPageNextToTheSoundAndTheLocalOneOnlyWhereItRuns() {
+        val language = TV_SETTINGS_MENU.indexOf("language")
+        assertEquals(TvSettingsLocation(language, AI_DUBBING_SECTION), tvSettingsLocation(AI_DUBBING_SECTION))
+        assertEquals(MobilePages.AI_DUBBING, MobilePages.of(AI_DUBBING_SECTION))
+        assertEquals(MobilePages.SUBTITLES, MobilePages.parentOf(MobilePages.AI_DUBBING))
+        assertEquals(listOf(LIVE_DUB_KEY_ROW), tvGeneralRowsForSection(AI_DUBBING_SECTION))
+        LocalDubRow.isShown = true
+        assertEquals(listOf(LIVE_DUB_KEY_ROW, LocalDubRow.ID), tvGeneralRowsForSection(AI_DUBBING_SECTION))
+        assertEquals(MobilePages.AI_DUBBING, mobilePageOfRow(LocalDubRow.ID))
     }
 
     @Test fun goingBackLandsOnTheLinkThatOpenedThePage() {

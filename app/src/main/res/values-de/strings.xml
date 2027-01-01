@@ -1286,7 +1286,7 @@
     <string name="ai_scan_qr_title">QR-Code scannen zum Setzen des Schlüssels</string>
     <string name="ai_scan_qr_desc">Browser auf dem Telefon öffnen, um den API-Schlüssel einzugeben</string>
     <string name="ai_groq_disclaimer">Groq Gratis-Tarif: ~30 Anfragen/Min_</string>
-    <string name="ai_gemini_disclaimer">Erfordert ein Google-Konto mit aktivierter Abrechnung. Kosten: etwa 0,05–0,10 $ pro Film</string>
+    <string name="ai_gemini_disclaimer">Ein kostenloser Google-Schlüssel genügt, bis zu einem Tageslimit. Mit bezahltem Schlüssel: etwa 0,05–0,10 $ pro Film</string>
     <string name="ai_premium_model">In ARVIO Premium enthalten</string>
     <string name="ai_premium_model_note">Kein API-Schlüssel nötig · Für Konten mit ARVIO Premium</string>
     <string name="ai_premium_usage">%1$s von %2$s Stunden in diesem Monat verwendet</string>
@@ -1298,7 +1298,7 @@
     <string name="ai_key_not_set">Nicht gesetzt</string>
     <string name="ai_model_dialog_subtitle">KI-Anbieter und Modell für die Untertitelübersetzung wählen</string>
     <string name="ai_groq_model_note">Gratis-Tarif: 30 RPM / 500K RPD</string>
-    <string name="ai_gemini_model_note">Bessere Qualität · Erfordert ein Google-Konto mit aktivierter Abrechnung</string>
+    <string name="ai_gemini_model_note">Bessere Qualität · Funktioniert mit einem kostenlosen Google-Schlüssel</string>
     <string name="ai_api_key_dialog_subtitle_groq">Groq-API-Schlüssel eingeben</string>
     <string name="ai_api_key_dialog_subtitle_gemini">Gemini-API-Schlüssel eingeben</string>
     <string name="ai_key_saved_title">API-Schlüssel gespeichert</string>
@@ -2155,7 +2155,7 @@
     <string name="player_dubbing_local_hint">Liest die Untertitel (%1$s) auf diesem Gerät kostenlos vor</string>
     <string name="player_dubbing_local_kept">Der bereits synchronisierte Teil ist auf diesem Gerät gespeichert</string>
     <string name="player_dubbing_local_again">Kostenlose Synchronisation: erneut auf %1$s</string>
-    <string name="player_dubbing_local_again_hint">Löscht die gespeicherte kostenlose Synchronisation dieses Videos und erstellt eine neue</string>
+    <string name="player_dubbing_local_again_hint">Löscht die gespeicherte Synchronisation dieses Videos und erstellt eine neue</string>
     <string name="player_dubbing_local_failed">Die kostenlose Synchronisation konnte nicht heruntergeladen werden. Prüfe die Verbindung und wähle sie erneut, um dort weiterzumachen</string>
     <string name="player_dubbing_local_no_room">Nicht genug freier Speicher für die kostenlose Synchronisation: %1$d MB werden benötigt, %2$d MB sind frei</string>
     <string name="player_dubbing_local_no_subtitles">Die kostenlose Synchronisation liest Untertitel vor. Wähle Untertitel auf %1$s und starte sie erneut</string>
@@ -2163,4 +2163,14 @@
     <string name="player_dubbing_local_pace">Synchronisation beendet: Dieses Gerät ist zu langsam für die kostenlose Synchronisation</string>
     <string name="live_dubbing_pace">Synchronisation beendet: Sie kommt bei diesem Sender nicht mit</string>
     <string name="live_dubbing_untouched">Synchronisation beendet, weil lange keine Taste gedrückt wurde. Wähle sie erneut, um fortzufahren</string>
+    <string name="player_dubbing_free_hint">Spricht die Übersetzung mit einer eigenen Stimme für jede Person. Nutzt deinen Google-Schlüssel</string>
+    <string name="live_dubbing_free">Google-Synchronisation auf %1$s</string>
+    <string name="live_dubbing_needs_key">Für die Synchronisation fehlt ein API-Schlüssel. Füge einen kostenlosen Google-Schlüssel in den Einstellungen hinzu: Sprache und Untertitel, KI-Synchronisation</string>
+    <string name="ai_dubbing_section">KI-Synchronisation</string>
+    <string name="settings_desc_ai_dubbing">Filme, Serien und Live-Sender in deiner Sprache hören</string>
+    <string name="local_dubbing_title">Lokale Synchronisation auf diesem Gerät</string>
+    <string name="local_dubbing_desc">Zweite Synchronisation im Audiomenü: Dieses Gerät liest die Untertitel vor, ohne Google und ohne Tageslimit. Braucht Untertitel und einen Download. Sprachen: Hebräisch, Englisch, Spanisch, Deutsch, Italienisch und Russisch</string>
+    <string name="live_dubbing_key_title">Google-Schlüssel für die Synchronisation</string>
+    <string name="live_dubbing_key_desc">Am besten ein kostenloser Schlüssel, kein kostenpflichtiger: Erstelle ihn in einem Google-Projekt ohne Abrechnung. Dann ist die Synchronisation bis zu einem Tageslimit kostenlos. Alle Sprachen werden unterstützt</string>
+    <string name="live_dubbing_key_help">Erstelle ihn unter aistudio.google.com/apikey in einem Projekt ohne Abrechnung. Mit Abrechnung ist es nicht kostenlos. Google darf den Ton dessen, was du ansiehst, zur Verbesserung seiner Produkte verwenden</string>
 </resources>

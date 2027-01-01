@@ -263,7 +263,7 @@
     <string name="ai_scan_qr_title">掃描 QR Code 設定金鑰</string>
     <string name="ai_scan_qr_desc">在手機瀏覽器中開啟以輸入 API 金鑰</string>
     <string name="ai_groq_disclaimer">Groq 免費額度：約 30 次請求/分鐘_</string>
-    <string name="ai_gemini_disclaimer">需要已開通結算的 Google 帳號。費用：每部電影約 0.05–0.10 美元</string>
+    <string name="ai_gemini_disclaimer">使用免費的 Google 金鑰即可，每日有限額。使用付費金鑰：每部電影約 0.05–0.10 美元</string>
     <string name="ai_premium_model">ARVIO Premium 已包含</string>
     <string name="ai_premium_model_note">無需 API 金鑰 · 適用於 ARVIO Premium 帳號</string>
     <string name="ai_premium_usage">本月已使用 %1$s / %2$s 小時</string>
@@ -275,7 +275,7 @@
     <string name="ai_key_not_set">未設定</string>
     <string name="ai_model_dialog_subtitle">選擇用於字幕翻譯的 AI 服務商和模型</string>
     <string name="ai_groq_model_note">免費額度：30 次/分鐘 / 50 萬次/天</string>
-    <string name="ai_gemini_model_note">品質更好 · 需要已開通結算的 Google 帳號</string>
+    <string name="ai_gemini_model_note">品質更好 · 可使用免費的 Google 金鑰</string>
     <string name="ai_api_key_dialog_subtitle_groq">輸入 Groq API 金鑰</string>
     <string name="ai_api_key_dialog_subtitle_gemini">輸入 Gemini API 金鑰</string>
     <string name="ai_api_key_dialog_subtitle_claude">輸入你的 Anthropic API 金鑰</string>
@@ -2285,7 +2285,7 @@
     <string name="player_dubbing_local_hint">在此裝置上免費朗讀%1$s字幕</string>
     <string name="player_dubbing_local_kept">已配音的部分保存在此裝置上</string>
     <string name="player_dubbing_local_again">免費配音：重新配音（%1$s）</string>
-    <string name="player_dubbing_local_again_hint">刪除此影片已保存的免費配音並重新產生</string>
+    <string name="player_dubbing_local_again_hint">刪除此影片已保存的配音並重新產生</string>
     <string name="player_dubbing_local_failed">無法下載免費配音。請檢查網路連線，然後再次選擇以繼續下載</string>
     <string name="player_dubbing_local_no_room">可用空間不足，無法使用免費配音：需要 %1$d MB，剩餘 %2$d MB</string>
     <string name="player_dubbing_local_no_subtitles">免費配音會朗讀字幕。請選擇%1$s字幕，然後重新開始</string>
@@ -2293,4 +2293,14 @@
     <string name="player_dubbing_local_pace">配音已停止：此裝置速度太慢，無法使用免費配音</string>
     <string name="live_dubbing_pace">配音已停止：跟不上此頻道的播放</string>
     <string name="live_dubbing_untouched">由於長時間沒有人按鍵，配音已停止。再次選擇即可繼續</string>
+    <string name="player_dubbing_free_hint">為每個人用不同的聲音朗讀譯文。使用你的 Google 金鑰</string>
+    <string name="live_dubbing_free">Google %1$s配音</string>
+    <string name="live_dubbing_needs_key">配音缺少 API 金鑰。請在設定中新增免費的 Google 金鑰：「語言與字幕」、「AI 配音」</string>
+    <string name="ai_dubbing_section">AI 配音</string>
+    <string name="settings_desc_ai_dubbing">用您的語言收聽電影、影集和直播頻道</string>
+    <string name="local_dubbing_title">在此裝置上本機配音</string>
+    <string name="local_dubbing_desc">在播放器的音訊選單中增加第二種配音：由此裝置朗讀字幕，不使用 Google，也沒有每日上限。需要字幕和一次性下載。支援的語言：希伯來語、英語、西班牙語、德語、義大利語和俄語</string>
+    <string name="live_dubbing_key_title">配音的 Google 金鑰</string>
+    <string name="live_dubbing_key_desc">建議使用免費金鑰，而不是付費金鑰：在未啟用帳單的 Google 專案中建立。這樣配音免費，但有每日上限。支援所有語言</string>
+    <string name="live_dubbing_key_help">在 aistudio.google.com/apikey 未啟用帳單的專案中建立。啟用帳單後就不再免費。Google 可能會使用所看內容的聲音來改善其產品</string>
 </resources>

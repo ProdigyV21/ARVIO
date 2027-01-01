@@ -101,13 +101,22 @@ internal class PlayerDubbing(
                 return cues.after(fromMs)
             }
         }
-        val inFile = runCatching {
-            embeddedSubtitles.tracks()
-                .filter { !it.isForced && !it.isBitmap && subtitleLanguageServes(normalizeLanguageCode(it.languageTag.orEmpty()), languageCode) }
-                .maxByOrNull { embeddedSubtitles.cueCount(it.trackId) }
-                ?.let { found -> embeddedSubtitles.cues(found.trackId, fromMs).map { DubCue(it.startMs, it.endMs, it.text) } }
-        }.getOrNull().orEmpty()
-        return listOf(cues.after(fromMs), inFile).maxBy { it.lastOrNull()?.endMs ?: Long.MIN_VALUE }
+        return listOf(cues.after(fromMs), cuesInFile(languageCode, fromMs)).maxBy { it.lastOrNull()?.endMs ?: Long.MIN_VALUE }
+    }
+
+    private fun cuesInFile(languageCode: String, fromMs: Long): List<DubCue> = runCatching {
+        embeddedSubtitles.tracks()
+            .filter { !it.isForced && !it.isBitmap && subtitleLanguageServes(normalizeLanguageCode(it.languageTag.orEmpty()), languageCode) }
+            .maxByOrNull { embeddedSubtitles.cueCount(it.trackId) }
+            ?.let { found -> embeddedSubtitles.cues(found.trackId, fromMs).map { DubCue(it.startMs, it.endMs, it.text) } }
+    }.getOrNull().orEmpty()
+
+    /** The subtitles in the language the film is in that end after [fromMs]: those that are chosen, or else the ones inside the file. */
+    private fun originalCues(fromMs: Long): List<DubCue> {
+        val language = audioLanguage?.let(::normalizeLanguageCode) ?: return emptyList()
+        val chosen = textTrack?.takeIf { renderers.translatesTo == null && subtitleLanguageServes(it.language, language) }
+            ?.let { runCatching { renderers.shownCues() }.getOrNull() }.orEmpty().filter { it.endMs > fromMs }
+        return chosen.ifEmpty { cuesInFile(language, fromMs) }
     }
 
     /**
@@ -140,6 +149,7 @@ internal class PlayerDubbing(
         cuesOf = title
         textTrack = player.currentTracks.selectedText()
         controller.cues = { fromMs -> cuesIn(setup.languageCode, fromMs) }
+        controller.originalCues = ::originalCues
         controller.start(setup, player.currentTracks.selectedAudioFormat(), again)
         reload()
     }
@@ -218,15 +228,25 @@ internal class PlayerDubbing(
         val isKept = setup.key in kept
         val isOn = setup.key == spokenNow
         val isLocal = setup.engine == DubEngine.LOCAL
+        val isFree = setup.engine != DubEngine.GOOGLE
         val loading = model as? DubModelState.Loading
         val language = DubbingMenu.Row(
-            label = stringResource(if (isLocal) R.string.player_dubbing_local else R.string.player_dubbing_google, label),
+            label = stringResource(
+                when (setup.engine) {
+                    DubEngine.LOCAL -> R.string.player_dubbing_local
+                    DubEngine.GOOGLE -> R.string.player_dubbing_google
+                    DubEngine.GOOGLE_FREE -> R.string.live_dubbing_free
+                },
+                label,
+            ),
             detail = when {
                 isLocal && loading != null ->
                     stringResource(if (awaited == null) R.string.player_dubbing_local_loading else R.string.player_dubbing_local_loading_cancel, loading.percent)
                 isLocal && model !is DubModelState.Ready -> stringResource(R.string.player_dubbing_local_absent, missingMb)
-                isLocal && isKept -> stringResource(R.string.player_dubbing_local_kept)
+                setup.needsKey -> stringResource(R.string.live_dubbing_needs_key)
+                isFree && isKept -> stringResource(R.string.player_dubbing_local_kept)
                 isLocal -> stringResource(R.string.player_dubbing_local_hint, label)
+                isFree -> stringResource(R.string.player_dubbing_free_hint)
                 else -> stringResource(if (isKept) R.string.player_dubbing_kept_hint else R.string.player_dubbing_hint)
             },
             isOn = isOn,
@@ -234,15 +254,22 @@ internal class PlayerDubbing(
             onClick = {
                 when {
                     isOn -> stop(byUser = true)
+                    setup.needsKey -> ending = DubMessage(R.string.live_dubbing_needs_key)
                     isLocal && model !is DubModelState.Ready -> fetchOrCancel(setup, model, context)
                     else -> start(setup, again = false)
                 }
             },
         )
-        if (!isKept || (isLocal && model !is DubModelState.Ready)) return listOf(language)
+        if (!isKept || setup.needsKey || (isLocal && model !is DubModelState.Ready)) return listOf(language)
         val again = DubbingMenu.Row(
-            label = stringResource(if (isLocal) R.string.player_dubbing_local_again else R.string.player_dubbing_google_again, label),
-            detail = stringResource(if (isLocal) R.string.player_dubbing_local_again_hint else R.string.player_dubbing_again_hint),
+            label = stringResource(
+                when (setup.engine) {
+                    DubEngine.LOCAL -> R.string.player_dubbing_local_again
+                    DubEngine.GOOGLE, DubEngine.GOOGLE_FREE -> R.string.player_dubbing_google_again
+                },
+                label,
+            ),
+            detail = stringResource(if (isFree) R.string.player_dubbing_local_again_hint else R.string.player_dubbing_again_hint),
             isOn = false,
             isAction = true,
             onClick = {

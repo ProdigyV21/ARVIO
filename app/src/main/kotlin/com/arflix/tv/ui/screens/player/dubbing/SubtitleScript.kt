@@ -1,7 +1,5 @@
-package com.arflix.tv.ui.screens.player.dubbing.local
+package com.arflix.tv.ui.screens.player.dubbing
 
-import com.arflix.tv.ui.screens.player.dubbing.DubAudioStore
-import com.arflix.tv.ui.screens.player.dubbing.DubScene
 import com.arflix.tv.ui.screens.player.subtitles.bilingual.TimedText
 import kotlin.math.abs
 
@@ -106,6 +104,27 @@ internal class SubtitleScript(private val isHebrew: Boolean) {
         private const val MOST_MISSED = 0.4
         private const val FEWEST_FRAMES = 3
         private const val SHORTEST_PAUSE = 2
+
+        private const val JOIN_US = 300_000L
+        private const val LONGEST_JOINED_US = 8_000_000L
+        private const val MOST_LETTERS = 140
+
+        /** A sentence that goes on from one subtitle to the next is spoken as one. [said]: each line, and how it is to be spoken. */
+        internal fun joined(said: List<Pair<ScriptLine, DubLine>>): List<DubLine> {
+            val lines = ArrayList<DubLine>()
+            for ((written, line) in said) {
+                val before = lines.lastOrNull()
+                val goesOn = before != null && before.speaker == line.speaker && before.voice == line.voice && !written.isNewTurn &&
+                    !endsSentence(before.text) && line.startUs - before.endUs <= JOIN_US &&
+                    line.endUs - before.startUs <= LONGEST_JOINED_US && before.text.length + line.text.length < MOST_LETTERS
+                if (goesOn && before != null) {
+                    lines[lines.lastIndex] = before.copy(endUs = line.endUs, text = "${before.text} ${line.text}", listener = before.listener ?: line.listener)
+                } else {
+                    lines += line
+                }
+            }
+            return lines
+        }
 
         /** The words of a subtitle that are spoken, for one after the other who speaks. Empty when nobody does. */
         internal fun turnsOf(cue: String, isHebrew: Boolean): List<String> {

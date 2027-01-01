@@ -255,7 +255,7 @@
     <string name="ai_scan_qr_title">Escanear código QR para definir chave</string>
     <string name="ai_scan_qr_desc">Abra um navegador no celular para inserir a chave de API</string>
     <string name="ai_groq_disclaimer">Plano gratuito Groq: ~30 requisições/min</string>
-    <string name="ai_gemini_disclaimer">Requer uma conta Google com faturamento ativado. Custo: cerca de US$ 0,05–0,10 por filme</string>
+    <string name="ai_gemini_disclaimer">Basta uma chave gratuita do Google, até um limite diário. Com uma chave paga: cerca de US$ 0,05–0,10 por filme</string>
     <string name="ai_premium_model">Incluído no ARVIO Premium</string>
     <string name="ai_premium_model_note">Não precisa de chave de API · Para contas ARVIO Premium</string>
     <string name="ai_premium_usage">%1$s de %2$s horas usadas neste mês</string>
@@ -267,7 +267,7 @@
     <string name="ai_key_not_set">Não configurada</string>
     <string name="ai_model_dialog_subtitle">Selecione o provedor de IA e o modelo para tradução de legendas</string>
     <string name="ai_groq_model_note">Plano gratuito: 30 RPM / 500K RPD</string>
-    <string name="ai_gemini_model_note">Melhor qualidade · Requer conta Google com faturamento ativado</string>
+    <string name="ai_gemini_model_note">Melhor qualidade · Funciona com uma chave gratuita do Google</string>
     <string name="ai_api_key_dialog_subtitle_groq">Insira sua chave de API da Groq</string>
     <string name="ai_api_key_dialog_subtitle_gemini">Insira sua chave de API do Gemini</string>
     <string name="ai_key_saved_title">Chave de API salva</string>
@@ -1760,7 +1760,7 @@
     <string name="player_dubbing_local_hint">Lê as legendas (%1$s) em voz alta neste dispositivo, sem custo</string>
     <string name="player_dubbing_local_kept">A parte já dublada fica guardada neste dispositivo</string>
     <string name="player_dubbing_local_again">Dublagem grátis: dublar de novo (%1$s)</string>
-    <string name="player_dubbing_local_again_hint">Apaga a dublagem grátis guardada deste vídeo e faz uma nova</string>
+    <string name="player_dubbing_local_again_hint">Apaga a dublagem guardada deste vídeo e faz uma nova</string>
     <string name="player_dubbing_local_failed">Não foi possível baixar a dublagem grátis. Verifique a conexão e escolha de novo para continuar de onde parou</string>
     <string name="player_dubbing_local_no_room">Não há espaço livre suficiente para a dublagem grátis: ela precisa de %1$d MB, e há %2$d MB livres</string>
     <string name="player_dubbing_local_no_subtitles">A dublagem grátis lê as legendas em voz alta. Escolha legendas neste idioma (%1$s) e inicie de novo</string>
@@ -1768,4 +1768,14 @@
     <string name="player_dubbing_local_pace">Dublagem interrompida: este dispositivo é lento demais para a dublagem grátis</string>
     <string name="live_dubbing_pace">Dublagem interrompida: ela não consegue acompanhar este canal</string>
     <string name="live_dubbing_untouched">Dublagem interrompida porque ninguém aperta um botão há muito tempo. Escolha-a novamente para continuar</string>
+    <string name="player_dubbing_free_hint">Fala a tradução com uma voz para cada pessoa. Usa a sua chave do Google</string>
+    <string name="live_dubbing_free">Dublagem do Google: %1$s</string>
+    <string name="live_dubbing_needs_key">Falta uma chave de API para a dublagem. Adicione uma chave gratuita do Google em Configurações: Idioma e legendas, Dublagem com IA</string>
+    <string name="ai_dubbing_section">Dublagem com IA</string>
+    <string name="settings_desc_ai_dubbing">Ouça filmes, séries e canais ao vivo no seu idioma</string>
+    <string name="local_dubbing_title">Dublagem local neste dispositivo</string>
+    <string name="local_dubbing_desc">Uma segunda dublagem no menu de áudio: este dispositivo lê as legendas em voz alta, sem o Google e sem limite diário. Precisa de legendas e de um único download. Idiomas: hebraico, inglês, espanhol, alemão, italiano e russo</string>
+    <string name="live_dubbing_key_title">Chave do Google para a dublagem</string>
+    <string name="live_dubbing_key_desc">Prefira uma chave gratuita a uma paga: crie-a em um projeto do Google sem faturamento. Assim a dublagem é grátis, até um limite diário. Todos os idiomas são compatíveis</string>
+    <string name="live_dubbing_key_help">Crie-a em aistudio.google.com/apikey, em um projeto sem faturamento. Com faturamento não é grátis. O Google pode usar o som do que você assiste para melhorar seus produtos</string>
 </resources>

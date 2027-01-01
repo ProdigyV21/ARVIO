@@ -3,6 +3,8 @@ package com.arflix.tv.ui.screens.player.dubbing.local
 import com.arflix.tv.ui.screens.player.dubbing.DubAudioStore
 import com.arflix.tv.ui.screens.player.dubbing.DubScene
 import com.arflix.tv.ui.screens.player.dubbing.DubVoice
+import com.arflix.tv.ui.screens.player.dubbing.ScriptLine
+import com.arflix.tv.ui.screens.player.dubbing.SubtitleScript
 import kotlin.math.abs
 import kotlin.math.sqrt
 

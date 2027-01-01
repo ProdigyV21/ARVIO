@@ -50,49 +50,24 @@ internal class GeminiDubStudio(
     override fun write(scene: DubScene, writer: DubStudio.Writer): Closeable {
         val film = playing()
         val subtitles = film.subtitles(scene.soundFromUs / 1_000, scene.untilUs / 1_000)
-        val request = Request.Builder()
-            .url("$HOST/v1beta/models/$WRITER:streamGenerateContent?alt=sse")
-            .header("x-goog-api-key", apiKey)
-            .post(writerRequest(scene, film, subtitles).toRequestBody(JSON))
-            .build()
-        val call = client.newCall(request)
-        call.enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) = lost(DubFailure.CONNECTION, 0L, "$e")
+        val lines = DubLineReader(scene)
+        return ask(apiKey, WRITER, writerRequest(scene, film, subtitles), object : Answer {
+            override fun onText(text: String) = lines.read(text).forEach(writer::onLine)
 
-            override fun onResponse(call: Call, response: Response) = response.use {
-                if (!it.isSuccessful) {
-                    val body = runCatching { it.body?.string() }.getOrNull().orEmpty()
-                    lost(failureOf(it.code, body), retryMs(body), "${it.code} ${body.take(300)}")
-                    return
-                }
-                val lines = DubLineReader(scene)
-                var end = ""
-                try {
-                    val source = checkNotNull(it.body).source()
-                    while (true) {
-                        val event = source.readUtf8Line() ?: break
-                        if (!event.startsWith("data:")) continue
-                        lines.read(textOf(event.substring(5))).forEach(writer::onLine)
-                        endOf(event.substring(5))?.let { reason -> end = reason }
-                    }
-                } catch (e: Exception) {
-                    lost(DubFailure.CONNECTION, 0L, "$e")
-                    return
-                }
-                when (end) {
-                    COMPLETE -> writer.onWritten()
-                    "" -> lost(DubFailure.CONNECTION, 0L, "it broke off")
-                    else -> lost(DubFailure.REFUSED, 0L, end)
-                }
-            }
+            override fun onEnd() = writer.onWritten()
 
-            private fun lost(failure: DubFailure, retryMs: Long, detail: String) {
-                if (call.isCanceled()) return
-                DubLog.w("the lines did not come ($failure): $detail")
-                writer.onLost(failure, retryMs)
-            }
+            override fun onLost(failure: DubFailure, retryMs: Long) = writer.onLost(failure, retryMs)
         })
-        return Closeable { call.cancel() }
+    }
+
+    /** What a model writes. It comes from another thread, a piece at a time. */
+    internal interface Answer {
+        fun onText(text: String)
+
+        fun onEnd()
+
+        /** There is no more, though something may have come. [retryMs]: when to ask again, 0 if not told. */
+        fun onLost(failure: DubFailure, retryMs: Long)
     }
 
     override fun speak(line: DubLine, actor: String, onSpoken: (ShortArray) -> Unit, onLost: (DubFailure) -> Unit): Closeable {
@@ -183,7 +158,60 @@ internal class GeminiDubStudio(
                 .build()
         }
 
+        /** Has [model] answer [body]. Nothing more is heard of it once the result is closed. */
+        internal fun ask(apiKey: String, model: String, body: String, answer: Answer): Closeable {
+            val request = Request.Builder()
+                .url("$HOST/v1beta/models/$model:streamGenerateContent?alt=sse")
+                .header("x-goog-api-key", apiKey)
+                .post(body.toRequestBody(JSON))
+                .build()
+            val call = client.newCall(request)
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) = lost(DubFailure.CONNECTION, 0L, "$e")
+
+                override fun onResponse(call: Call, response: Response) = response.use {
+                    if (!it.isSuccessful) {
+                        val text = runCatching { it.body?.string() }.getOrNull().orEmpty()
+                        lost(failureOf(it.code, text), retryMs(text), "${it.code} ${text.take(300)}")
+                        return
+                    }
+                    var end = ""
+                    try {
+                        val source = checkNotNull(it.body).source()
+                        while (true) {
+                            val event = source.readUtf8Line() ?: break
+                            if (!event.startsWith("data:")) continue
+                            answer.onText(textOf(event.substring(5)))
+                            endOf(event.substring(5))?.let { reason -> end = reason }
+                        }
+                    } catch (e: Exception) {
+                        lost(DubFailure.CONNECTION, 0L, "$e")
+                        return
+                    }
+                    when (end) {
+                        COMPLETE -> answer.onEnd()
+                        "" -> lost(DubFailure.CONNECTION, 0L, "it broke off")
+                        else -> lost(DubFailure.REFUSED, 0L, end)
+                    }
+                }
+
+                private fun lost(failure: DubFailure, retryMs: Long, detail: String) {
+                    if (call.isCanceled()) return
+                    DubLog.w("$model did not answer ($failure): $detail")
+                    answer.onLost(failure, retryMs)
+                }
+            })
+            return Closeable { call.cancel() }
+        }
+
         internal fun writerRequest(scene: DubScene, film: DubFilm, subtitles: List<String>): String {
+            // The words come last: by then the model has made up its mind about everything they depend on.
+            val fields = listOfNotNull("start", "end", "who", "voice", "to".takeIf { hidesListener(film.language) }, "how", "text")
+            return listRequest(scene, instructions(scene, film, subtitles), fields)
+        }
+
+        /** Asks for a list, each entry with these [fields] in this order, about the sound of [scene]. */
+        internal fun listRequest(scene: DubScene, instructions: String, fields: List<String>): String {
             val parts = JSONArray()
                 .put(
                     JSONObject().put(
@@ -191,15 +219,14 @@ internal class GeminiDubStudio(
                         JSONObject().put("mimeType", "audio/wav").put("data", Base64.encodeToString(wav(scene.sound), Base64.NO_WRAP)),
                     ),
                 )
-                .put(JSONObject().put("text", instructions(scene, film, subtitles)))
-            // The words come last: by then the model has made up its mind about everything they depend on.
-            val fields = listOfNotNull("start", "end", "who", "voice", "to".takeIf { hidesListener(film.language) }, "how", "text")
+                .put(JSONObject().put("text", instructions))
             val properties = JSONObject()
             for (field in fields) {
                 properties.put(
                     field,
                     when (field) {
                         "start", "end" -> JSONObject().put("type", "NUMBER")
+                        "number" -> JSONObject().put("type", "INTEGER")
                         "voice" -> JSONObject().put("type", "STRING").put("enum", JSONArray(DubVoice.entries.map { it.word }))
                         "to" -> JSONObject().put("type", "STRING").put("enum", JSONArray(DubListener.entries.map { it.word } + "other"))
                         else -> JSONObject().put("type", "STRING")
@@ -231,6 +258,32 @@ internal class GeminiDubStudio(
         internal fun instructions(scene: DubScene, film: DubFilm, subtitles: List<String>): String = buildString {
             val language = film.language
             append("You write the $language script for dubbing ")
+            appendFilm(scene, film)
+            append(
+                """
+                Give one line for every time somebody speaks, in the order they start:
+                start, end: seconds from the beginning of this sound with one decimal, like 7.4, exactly where the first and the last word are heard.
+                """.trimIndent(),
+            )
+            append('\n')
+            appendSpeaker(language)
+            append(
+                """
+                text: what a dubbing studio would record: natural spoken $language that says everything the original says, with the right gender for the speaker and for the person addressed. It has to take the same time to say${pace(language)}.
+                A new speaker is always a new line, however short. Split what one person says at a pause when it is longer than 6 seconds.
+                Leave out singing and sounds without words. Do not invent anything. If nobody speaks, the list is empty.
+                """.trimIndent(),
+            )
+            append('\n')
+            appendBefore(scene)
+            if (subtitles.isNotEmpty()) {
+                append("The subtitles of this part, for names and meaning. Their timing and split can differ, so trust your ears for who speaks and when. Where they are in $language, use their words if they fit:\n")
+                subtitles.forEach { append(it).append('\n') }
+            }
+        }
+
+        /** Ends the sentence with what is dubbed, and says what it is about. */
+        internal fun StringBuilder.appendFilm(scene: DubScene, film: DubFilm) {
             val title = if (film.title.isBlank()) null else "\"${film.title}\""
             append(
                 when {
@@ -241,25 +294,23 @@ internal class GeminiDubStudio(
             )
             append(". The sound is ${seconds(scene.untilUs - scene.soundFromUs)} seconds of it.\n")
             if (film.overview.isNotBlank()) append("What it is about: ${film.overview.trim().take(MAX_OVERVIEW)}\n")
+        }
+
+        /** Who says a line, and how. */
+        internal fun StringBuilder.appendSpeaker(language: String) {
             append(
                 """
-                Give one line for every time somebody speaks, in the order they start:
-                start, end: seconds from the beginning of this sound with one decimal, like 7.4, exactly where the first and the last word are heard.
                 who: a short name that stays the same for the same person.
                 voice: man, woman, boy or girl, by the sound of the voice. Boy and girl are for children only.
                 """.trimIndent(),
             )
             append('\n')
             if (hidesListener(language)) append("to: who it is said to: man (or boy), woman (or girl), or other for several people, for nobody and when it cannot be told.\n")
-            append(
-                """
-                how: how it is said, in two or three English words.
-                text: what a dubbing studio would record: natural spoken $language that says everything the original says, with the right gender for the speaker and for the person addressed. It has to take the same time to say${pace(language)}.
-                A new speaker is always a new line, however short. Split what one person says at a pause when it is longer than 6 seconds.
-                Leave out singing and sounds without words. Do not invent anything. If nobody speaks, the list is empty.
-                """.trimIndent(),
-            )
-            append('\n')
+            append("how: how it is said, in two or three English words.\n")
+        }
+
+        /** Who was heard before [scene], and what they said in the part of its sound that is known already. */
+        internal fun StringBuilder.appendBefore(scene: DubScene) {
             if (scene.cast.isNotEmpty()) {
                 append("Heard before in this film: ")
                 append(scene.cast.joinToString { "${it.name} (${it.voice.word})" })
@@ -269,17 +320,13 @@ internal class GeminiDubStudio(
                 append("The first ${seconds(scene.fromUs - scene.soundFromUs)} seconds are already written; they are only there so that you recognise the voices. Start with what is said after them.\n")
                 for (line in scene.before) append("${seconds(line.startUs - scene.soundFromUs)} ${line.speaker}: ${line.text}\n")
             }
-            if (subtitles.isNotEmpty()) {
-                append("The subtitles of this part, for names and meaning. Their timing and split can differ, so trust your ears for who speaks and when. Where they are in $language, use their words if they fit:\n")
-                subtitles.forEach { append(it).append('\n') }
-            }
         }
 
         /** Whether the writing leaves open if a word is said to a man or to a woman, so that the voice has to be told. */
-        private fun hidesListener(language: String): Boolean = language == "Hebrew"
+        internal fun hidesListener(language: String): Boolean = language == "Hebrew"
 
         /** The voices take their time, and Hebrew and Arabic are written without most of their vowels. */
-        private fun pace(language: String): String = when (language) {
+        internal fun pace(language: String): String = when (language) {
             "Hebrew", "Arabic" -> ": about 13 letters for every second between start and end"
             "Chinese", "Japanese", "Korean" -> ""
             else -> ": about 15 letters for every second between start and end"
@@ -353,7 +400,7 @@ internal class GeminiDubStudio(
             Regex("\"retryDelay\"\\s*:\\s*\"([0-9.]+)s\"").find(body)?.groupValues?.get(1)?.toDoubleOrNull()
                 ?.let { (it * 1_000).toLong() } ?: 0L
 
-        private fun seconds(us: Long): String = String.format(Locale.US, "%.1f", us / 1_000_000.0)
+        internal fun seconds(us: Long): String = String.format(Locale.US, "%.1f", us / 1_000_000.0)
 
         private fun wav(pcm: ByteArray): ByteArray = ByteBuffer.allocate(44 + pcm.size).order(ByteOrder.LITTLE_ENDIAN)
             .put("RIFF".toByteArray()).putInt(36 + pcm.size).put("WAVEfmt ".toByteArray()).putInt(16)

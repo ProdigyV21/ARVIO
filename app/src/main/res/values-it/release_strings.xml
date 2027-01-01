@@ -524,7 +524,7 @@
     <string name="ai_scan_qr_title">Scansiona il QR code per impostare la chiave</string>
     <string name="ai_scan_qr_desc">Apri un browser sul telefono per inserire la chiave API</string>
     <string name="ai_groq_disclaimer">Piano gratuito Groq: ~30 richieste/min_</string>
-    <string name="ai_gemini_disclaimer">Richiede un account Google con fatturazione attiva. Costo: circa 0,05–0,10 $ a film</string>
+    <string name="ai_gemini_disclaimer">Basta una chiave Google gratuita, fino a un limite giornaliero. Con una chiave a pagamento: circa 0,05–0,10 $ a film</string>
     <string name="ai_premium_model">Incluso in ARVIO Premium</string>
     <string name="ai_premium_model_note">Nessuna chiave API necessaria · Per gli account ARVIO Premium</string>
     <string name="ai_premium_usage">%1$s ore su %2$s usate questo mese</string>
@@ -536,7 +536,7 @@
     <string name="ai_key_not_set">Non impostata</string>
     <string name="ai_model_dialog_subtitle">Seleziona il provider IA e il modello per la traduzione dei sottotitoli</string>
     <string name="ai_groq_model_note">Piano gratuito: 30 RPM / 500K RPD</string>
-    <string name="ai_gemini_model_note">Qualità migliore · Richiede un account Google con fatturazione attiva</string>
+    <string name="ai_gemini_model_note">Qualità migliore · Funziona con una chiave Google gratuita</string>
     <string name="ai_api_key_dialog_subtitle_groq">Inserisci la tua chiave API Groq</string>
     <string name="ai_api_key_dialog_subtitle_gemini">Inserisci la tua chiave API Gemini</string>
     <string name="ai_api_key_dialog_subtitle_claude">Inserisci la tua chiave API Anthropic</string>
