@@ -40,6 +40,8 @@ class Bitmap private constructor(val sk: SkBitmap, val config: Config, private v
     fun compress(f: CompressFormat, q: Int, o: java.io.OutputStream): Boolean { val d = SkImage.makeFromBitmap(sk).encodeToData(f.f, if (f == CompressFormat.WEBP_LOSSLESS) 100 else q) ?: return false; o.write(d.bytes); return true }
     fun sameAs(o: Bitmap?) = o != null && o.w == w && o.h == h && o.sk.readPixels().contentEquals(sk.readPixels())
     companion object {
+        /** Red, green, blue and alpha of every dot, one byte each. */
+        fun fromRgba(b: ByteArray, w: Int, h: Int): Bitmap { val s = SkBitmap(); val i = org.jetbrains.skia.ImageInfo(w, h, org.jetbrains.skia.ColorType.RGBA_8888, org.jetbrains.skia.ColorAlphaType.UNPREMUL); s.allocPixels(i); s.installPixels(i, b, w * 4); return Bitmap(s, Config.ARGB_8888, true) }
         internal fun info(w: Int, h: Int, a: ColorAlphaType = ColorAlphaType.PREMUL) = ImageInfo(w, h, ColorType.BGRA_8888, a, org.jetbrains.skia.ColorSpace.sRGB)
         private fun bytes(o: IntArray, off: Int, stride: Int, w: Int, h: Int): ByteArray { val b = ByteArray(w * h * 4); for (j in 0 until h) for (i in 0 until w) { val c = o[off + j * stride + i]; val p = (j * w + i) * 4; b[p] = c.toByte(); b[p + 1] = (c shr 8).toByte(); b[p + 2] = (c shr 16).toByte(); b[p + 3] = (c shr 24).toByte() }; return b }
         fun createBitmap(w: Int, h: Int, c: Config): Bitmap { require(w > 0 && h > 0) { "width and height must be > 0" }; val s = SkBitmap(); s.allocPixels(info(w, h)); s.erase(0); return Bitmap(s, c, true) }

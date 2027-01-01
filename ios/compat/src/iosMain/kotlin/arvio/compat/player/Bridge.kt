@@ -62,3 +62,7 @@ internal object Bridge {
     private fun rewrite(s: String, base: String, b: Bridged): String { val u = java.net.URI(base); fun full(x: String) = try { address(b, u.resolve(x).toString()) } catch (_: Exception) { x }
         return s.lineSequence().joinToString("\n") { l -> if (l.startsWith("#")) Regex("URI=\"([^\"]+)\"").replace(l) { m -> if (m.groupValues[1].startsWith("data:")) m.value else "URI=\"${full(m.groupValues[1])}\"" } else if (l.isBlank()) l else full(l.trim()) } }
 }
+
+/** Where a stream can be read from by something else than the player. */
+class DirectAddress(val url: String, val headers: Map<String, String>, val agent: String?)
+fun directAddress(factory: DataSource.Factory, uri: Uri): DirectAddress = plan(factory, uri, false).let { DirectAddress(it.url, it.headers, it.agent) }

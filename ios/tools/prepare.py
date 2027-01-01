@@ -70,6 +70,18 @@ def patch(texts, report):
         if texts[rel].count(old) != 1:
             sys.exit(f"patches.py: found {texts[rel].count(old)} times in {rel}: {old[:80]}")
         texts[rel] = texts[rel].replace(old, new)
+    for rel, start, end, new in patches.CUTS:
+        s = texts.get(rel, "")
+        i = s.find(start)
+        j = -1 if i < 0 else len(s) if end == "\0" else s.find(end, i)
+        if j < 0 or s.count(start) != 1:
+            sys.exit(f"patches.py: cut does not fit in {rel}: {start[:60]} ... {end[:60]}")
+        texts[rel] = s[:i] + new + s[j:]
+    for rel, lines in patches.DROP_IMPORTS.items():
+        for l in lines:
+            if f"import {l}\n" not in texts.get(rel, ""):
+                sys.exit(f"patches.py: no import {l} in {rel}")
+            texts[rel] = texts[rel].replace(f"import {l}\n", "")
     report.append(f"patches: {len(patches.PATCHES)}")
 
 
