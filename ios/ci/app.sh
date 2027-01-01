@@ -33,5 +33,5 @@ if [ "$SDK" = iphoneos ]; then
   rm -rf build/ipa && mkdir -p build/ipa/Payload && ditto "$APP" build/ipa/Payload/ARVIO.app
   (cd build/ipa && zip -qry ../out/ARVIO.ipa Payload); ls -l build/out
 else
-  ditto "$APP" build/out/ARVIO.app
+  true
 fi

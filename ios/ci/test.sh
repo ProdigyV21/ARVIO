@@ -1,11 +1,17 @@
 #!/bin/bash
-# test.sh <steps>: walks through the app on an iPhone and an iPad simulator. The pictures end up in the log (and the artifact).
+# test.sh build | run <steps>: walks through the app on an iPhone and an iPad simulator. The pictures end up in the log (and the artifact).
 cd "$(dirname "$0")/.."
-STEPS="$PWD/ci/steps/${1:-start}.txt"; OUT="$PWD/build/out/shots"; mkdir -p "$OUT"
+if [ "$1" = build ]; then
+  xcodebuild -project app/ARVIO.xcodeproj -scheme ARVIOUITests -sdk iphonesimulator -configuration Debug -destination "generic/platform=iOS Simulator" \
+    -derivedDataPath build/dd ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build-for-testing > /tmp/bt.txt 2>&1 || { grep -E "error:" /tmp/bt.txt | sort -u | head -20; tail -20 /tmp/bt.txt | cut -c1-400; exit 1; }
+  (cd build/dd/Build/Products && zip -qry ../../../out/walk.zip ./*.xctestrun Debug-iphonesimulator/*.app); ls -lh build/out
+  exit 0
+fi
+STEPS="$PWD/ci/steps/${2:-start}.txt"; OUT="$PWD/build/shots"; mkdir -p "$OUT" build/walk
 [ -f "$STEPS" ] || exit 1
-xcodebuild -project app/ARVIO.xcodeproj -scheme ARVIOUITests -sdk iphonesimulator -configuration Debug -destination "generic/platform=iOS Simulator" \
-  -derivedDataPath build/dd ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build-for-testing > /tmp/bt.txt 2>&1 || { grep -E "error:" /tmp/bt.txt | sort -u | head -20; tail -20 /tmp/bt.txt | cut -c1-400; exit 1; }
-RUN=$(ls build/dd/Build/Products/*.xctestrun | head -1)
+unzip -q build/out/walk.zip -d build/walk; find build/walk -name "ARVIO*" -type f -perm +111 -exec codesign -s - -f {} \; 2>/dev/null
+for A in build/walk/Debug-iphonesimulator/*.app; do codesign -s - -f --deep "$A" 2>&1 | tail -1; done
+RUN=$(ls build/walk/*.xctestrun | head -1)
 xcrun simctl list devices available | grep -E "iPhone|iPad" | head -30
 PHONE=$(xcrun simctl list devices available | grep -E "iPhone 1[67] \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
 PAD=$(xcrun simctl list devices available | grep -E "iPad (Air|Pro) 11" | tail -1 | grep -oE "[0-9A-F-]{36}")
