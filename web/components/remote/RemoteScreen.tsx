@@ -178,7 +178,8 @@ function TvPage({ host, preview }: { host: PageHost; preview?: boolean }) {
       const { paddingTop, paddingBottom } = getComputedStyle(frame.parentElement!);
       frame.contentDocument?.documentElement.style.setProperty("--top", paddingTop);
       frame.contentDocument?.documentElement.style.setProperty("--bottom", paddingBottom);
-      frame.contentWindow?.focus();
+      // Not away from the panel, which stays open while a TV comes back.
+      if (!document.querySelector("dialog[open]")) frame.contentWindow?.focus();
     }} />;
 }
 
