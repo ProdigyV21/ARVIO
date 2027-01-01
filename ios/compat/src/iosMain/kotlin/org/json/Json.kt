@@ -51,7 +51,7 @@ class JSONObject() {
 }
 class JSONArray() {
     internal val a = ArrayList<Any?>()
-    constructor(s: String) : this(JSONTokener(s))
+    constructor(s: String?) : this(JSONTokener(s ?: throw NullPointerException()))
     constructor(t: JSONTokener) : this() { val v = t.nextValue(); if (v !is JSONArray) throw JSONException("Value $v of type ${v::class.simpleName} cannot be converted to JSONArray"); a.addAll(v.a) }
     constructor(c: Collection<*>?) : this() { c?.forEach { a.add(J.wrap(it)) } }
     constructor(c: Array<*>) : this(c.toList())

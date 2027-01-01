@@ -17,7 +17,7 @@ object Log {
 }
 object Base64 {
     const val DEFAULT = 0; const val NO_PADDING = 1; const val NO_WRAP = 2; const val CRLF = 4; const val URL_SAFE = 8; const val NO_CLOSE = 16
-    fun encodeToString(b: ByteArray, f: Int): String { var s = (if (f and URL_SAFE != 0) kotlin.io.encoding.Base64.UrlSafe else kotlin.io.encoding.Base64).encode(b); if (f and NO_PADDING != 0) s = s.trimEnd('='); if (f and NO_WRAP == 0 && s.isNotEmpty()) { val nl = if (f and CRLF != 0) "\r\n" else "\n"; s = s.chunked(76).joinToString(nl, postfix = nl) }; return s }
+    fun encodeToString(x: ByteArray?, f: Int): String { val b = x ?: throw NullPointerException(); var s = (if (f and URL_SAFE != 0) kotlin.io.encoding.Base64.UrlSafe else kotlin.io.encoding.Base64).encode(b); if (f and NO_PADDING != 0) s = s.trimEnd('='); if (f and NO_WRAP == 0 && s.isNotEmpty()) { val nl = if (f and CRLF != 0) "\r\n" else "\n"; s = s.chunked(76).joinToString(nl, postfix = nl) }; return s }
     fun encodeToString(b: ByteArray, o: Int, n: Int, f: Int) = encodeToString(b.copyOfRange(o, o + n), f)
     fun encode(b: ByteArray, f: Int): ByteArray = encodeToString(b, f).encodeToByteArray()
     fun decode(s: String, f: Int): ByteArray {

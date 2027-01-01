@@ -43,3 +43,11 @@ internal fun pcmOf(data: ByteArray): Pair<Int, FloatArray> {
     fun get(at: Int): Int = (data[at].toInt() and 255) or (data[at + 1].toInt() and 255 shl 8) or (data[at + 2].toInt() and 255 shl 16) or (data[at + 3].toInt() shl 24)
     return get(0) to FloatArray((data.size - 4) / 4) { Float.fromBits(get(4 + it * 4)) }
 }
+
+/** Receives the player's own decoded audio (mono) as it is handed to the audio output. */
+internal interface PlaybackPcmListener {
+    fun wantsPlaybackPcm(mediaTimeUs: Long, durationUs: Long): Boolean
+
+    /** [mono] is only valid during the call. */
+    fun onPlaybackPcm(mono: FloatArray, frames: Int, sampleRate: Int, mediaTimeUs: Long)
+}

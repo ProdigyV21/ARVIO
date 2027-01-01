@@ -44,11 +44,12 @@ typealias StackOverflowError = java.lang.StackOverflowError
 typealias StackTraceElement = java.lang.StackTraceElement
 typealias StringBuffer = java.lang.StringBuffer
 typealias Process = java.lang.Process
+typealias Object = java.lang.Object
 
 val <T : Any> KClass<T>.java: Class<T> get() = JClass.of(this)
 val <T : Any> KClass<T>.javaObjectType: Class<T> get() = JClass.of(this)
 val <T : Any> KClass<T>.javaPrimitiveType: Class<T>? get() = JClass.of(this)
-val <T : Any> Class<T>.kotlin: KClass<T> get() = kclass
+val <T : Any> Class<T>.kotlin: KClass<T> get() = kclass as KClass<T>
 val <T : Any> T.javaClass: Class<T> get() = JClass.of(this::class as KClass<T>)
 
 /** One lock per object, as the JVM has. */
@@ -62,8 +63,9 @@ inline fun <R> synchronized(lock: Any, block: () -> R): R {
     }
 }
 
-val Throwable.stackTrace: Array<StackTraceElement>
+var Throwable.stackTrace: Array<StackTraceElement>
     get() = getStackTrace().map { java.lang.StackTraceElement(it) }.toTypedArray()
+    set(v) {}
 
 fun Throwable.printStackTrace(out: java.io.PrintStream) = out.println(stackTraceToString())
 fun Throwable.initCause(cause: Throwable?): Throwable = this

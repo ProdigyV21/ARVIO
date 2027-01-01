@@ -182,7 +182,10 @@ class DateTimeFormatter internal constructor(private val e: Engine, val zone: Zo
     }
 }
 class DateTimeFormatterBuilder {
-    private val p = ArrayList<Part>()
+    private var p = ArrayList<Part>()
+    private val outer = ArrayList<ArrayList<Part>>()
+    fun optionalStart() = apply { outer.add(p); p = ArrayList() }
+    fun optionalEnd() = apply { val o = Part.Opt(p.toList()); p = outer.removeAt(outer.size - 1); p.add(o) }
     fun appendPattern(s: String) = apply { p.addAll(partsOf(s)) }
     fun appendLiteral(c: Char) = apply { p.add(Part.Lit(c.toString())) }
     fun appendLiteral(s: String) = apply { p.add(Part.Lit(s)) }
@@ -191,5 +194,6 @@ class DateTimeFormatterBuilder {
     fun parseCaseInsensitive() = this
     fun parseLenient() = this
     fun toFormatter() = toFormatter(Locale.getDefault())
-    fun toFormatter(l: Locale) = DateTimeFormatter(Engine(p.toList(), l, false))
+    fun toFormatter(l: Locale): DateTimeFormatter { while (outer.isNotEmpty()) optionalEnd(); return of(l) }
+    private fun of(l: Locale) = DateTimeFormatter(Engine(p.toList(), l, false))
 }

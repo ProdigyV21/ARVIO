@@ -25,6 +25,12 @@ class BigDecimal(private val text: String) : Number(), Comparable<BigDecimal> {
     operator fun plus(o: BigDecimal) = BigDecimal(v + o.v)
     operator fun minus(o: BigDecimal) = BigDecimal(v - o.v)
     operator fun times(o: BigDecimal) = BigDecimal(v * o.v)
+    operator fun div(o: BigDecimal) = BigDecimal(v / o.v)
+    fun multiply(o: BigDecimal) = this * o
+    fun divide(o: BigDecimal) = this / o
+    fun add(o: BigDecimal) = this + o
+    fun subtract(o: BigDecimal) = this - o
+    fun longValueExact(): Long { if (v != kotlin.math.floor(v) || kotlin.math.abs(v) > 9.2e18) throw ArithmeticException("Rounding necessary"); return toLong() }
     override fun compareTo(other: BigDecimal) = v.compareTo(other.v)
     override fun equals(other: Any?) = other is BigDecimal && other.v == v
     override fun hashCode() = v.hashCode()

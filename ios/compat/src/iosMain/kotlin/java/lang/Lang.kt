@@ -45,6 +45,29 @@ class StackTraceElement(private val text: String) {
 }
 
 open class Process
+/** A thing to wait on, inside synchronized(it). */
+open class Object {
+    private val c = platform.Foundation.NSCondition()
+    private var turn = 0L
+    fun notifyAll() { c.lock(); turn++; c.broadcast(); c.unlock() }
+    fun notify() = notifyAll()
+    fun wait(ms: kotlin.Long = 0) {
+        val me = Thread.currentThread()
+        if (me.takeInterrupt()) throw InterruptedException()
+        val end = if (ms > 0) System.nanoTime() + ms * 1_000_000 else kotlin.Long.MAX_VALUE
+        c.lock()
+        val t = turn
+        Monitors.exit(this)
+        while (turn == t && !me.isInterrupted) {
+            val left = end - System.nanoTime()
+            if (left <= 0) break
+            c.waitUntilDate(platform.Foundation.NSDate.dateWithTimeIntervalSinceNow(minOf(left / 1e9, .2)))
+        }
+        c.unlock()
+        Monitors.enter(this)
+        if (me.takeInterrupt()) throw InterruptedException()
+    }
+}
 class StringBuffer(private val b: kotlin.text.StringBuilder = kotlin.text.StringBuilder()) : CharSequence by b, Appendable by b {
     override fun toString() = b.toString()
 }
@@ -101,7 +124,7 @@ object Monitors {
     }
 }
 
-class Class<T : Any> private constructor(val kclass: KClass<T>, val component: Class<*>? = null) : java.lang.reflect.Type {
+class Class<T> private constructor(val kclass: KClass<*>, val component: Class<*>? = null) : java.lang.reflect.Type {
     val simpleName: String get() = kclass.simpleName ?: ""
     val name: String get() = kclass.qualifiedName ?: simpleName
     val canonicalName: String? get() = kclass.qualifiedName
@@ -112,7 +135,7 @@ class Class<T : Any> private constructor(val kclass: KClass<T>, val component: C
     val componentType: Class<*>? get() = component
     val isEnum: kotlin.Boolean get() = false
     fun isInstance(o: Any?): kotlin.Boolean = o != null && kclass.isInstance(o)
-    fun cast(o: Any?): T = o as T
+    fun cast(o: Any?): T { if (o != null && !kclass.isInstance(o)) throw ClassCastException("${o::class.simpleName} cannot be cast to $simpleName"); return o as T }
     fun isAssignableFrom(other: Class<*>): kotlin.Boolean = kclass == other.kclass
     fun getResourceAsStream(name: String): java.io.InputStream? = null
     fun getDeclaredMethod(name: String, vararg types: Any?): java.lang.reflect.Method = throw NoSuchMethodException(name)
@@ -232,10 +255,10 @@ private object Current { var thread: Thread? = null }
 open class ThreadLocal<T> {
     private val map = HashMap<kotlin.Long, T>()
     protected open fun initialValue(): T? = null
-    fun get(): T? = synchronized(map) {
+    fun get(): T = synchronized(map) {
         val id = Thread.currentThread().id
         if (id !in map) map[id] = initialValue() as T
-        map[id]
+        arvio.compat.plat(map[id])
     }
     fun set(v: T?) { synchronized(map) { map[Thread.currentThread().id] = v as T } }
     fun remove() { synchronized(map) { map.remove(Thread.currentThread().id) } }
@@ -318,6 +341,8 @@ object Math {
     fun floorDiv(a: kotlin.Long, b: kotlin.Long) = a.floorDiv(b)
     fun toRadians(a: kotlin.Double) = a / 180.0 * PI
     fun addExact(a: kotlin.Long, b: kotlin.Long): kotlin.Long { val r = a + b; if (((a xor r) and (b xor r)) < 0) throw ArithmeticException("long overflow"); return r }
+    fun subtractExact(a: kotlin.Long, b: kotlin.Long): kotlin.Long { val r = a - b; if (((a xor b) and (a xor r)) < 0) throw ArithmeticException("long overflow"); return r }
+    fun rint(a: kotlin.Double) = kotlin.math.round(a)
     fun multiplyExact(a: kotlin.Long, b: kotlin.Long): kotlin.Long { val r = a * b; if (a != 0L && (r / a != b || (a == -1L && b == kotlin.Long.MIN_VALUE))) throw ArithmeticException("long overflow"); return r }
     fun toIntExact(a: kotlin.Long): Int { if (a.toInt().toLong() != a) throw ArithmeticException("integer overflow"); return a.toInt() }
 }
@@ -328,6 +353,8 @@ class Runtime private constructor() {
     fun totalMemory(): kotlin.Long = maxMemory()
     fun freeMemory(): kotlin.Long = maxMemory() / 2
     fun gc() {}
+    /** Android ends the app this way to start it anew. */
+    fun exit(code: Int) { platform.posix.exit(code) }
     fun exec(cmd: Any): Process = throw java.io.IOException("not possible on iOS")
     fun exec(cmd: Array<String>): Process = throw java.io.IOException("not possible on iOS")
     companion object { private val one = Runtime(); fun getRuntime(): Runtime = one }
@@ -373,7 +400,20 @@ object Character {
     const val OTHER_SYMBOL: Byte = 28
     const val SURROGATE: Byte = 19
 
-    object UnicodeBlock { fun of(c: Char): Any? = null; fun of(cp: Int): Any? = null }
+    /** The blocks the app asks for; any other letter is OTHER. */
+    enum class UnicodeBlock {
+        BASIC_LATIN, LATIN_1_SUPPLEMENT, LATIN_EXTENDED_A, LATIN_EXTENDED_B, LATIN_EXTENDED_ADDITIONAL, IPA_EXTENSIONS, PHONETIC_EXTENSIONS, PHONETIC_EXTENSIONS_SUPPLEMENT,
+        SPACING_MODIFIER_LETTERS, SUPERSCRIPTS_AND_SUBSCRIPTS, LETTERLIKE_SYMBOLS, HALFWIDTH_AND_FULLWIDTH_FORMS, OTHER;
+        companion object {
+            fun of(c: Char): UnicodeBlock = of(c.code)
+            fun of(cp: Int): UnicodeBlock = when (cp) {
+                in 0..0x7F -> BASIC_LATIN; in 0x80..0xFF -> LATIN_1_SUPPLEMENT; in 0x100..0x17F -> LATIN_EXTENDED_A; in 0x180..0x24F -> LATIN_EXTENDED_B; in 0x250..0x2AF -> IPA_EXTENSIONS
+                in 0x2B0..0x2FF -> SPACING_MODIFIER_LETTERS; in 0x1D00..0x1D7F -> PHONETIC_EXTENSIONS; in 0x1D80..0x1DBF -> PHONETIC_EXTENSIONS_SUPPLEMENT; in 0x1E00..0x1EFF -> LATIN_EXTENDED_ADDITIONAL
+                in 0x2070..0x209F -> SUPERSCRIPTS_AND_SUBSCRIPTS; in 0x2100..0x214F -> LETTERLIKE_SYMBOLS; in 0xFF00..0xFFEF -> HALFWIDTH_AND_FULLWIDTH_FORMS
+                else -> OTHER
+            }
+        }
+    }
     enum class UnicodeScript {
         LATIN, CYRILLIC, GREEK, HEBREW, ARABIC, HAN, HIRAGANA, KATAKANA, HANGUL, THAI, DEVANAGARI, COMMON, INHERITED, UNKNOWN, BENGALI, TAMIL, TELUGU, ARMENIAN, GEORGIAN;
         companion object {

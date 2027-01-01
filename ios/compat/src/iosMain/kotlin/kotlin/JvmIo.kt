@@ -82,6 +82,8 @@ fun File.walkBottomUp(): FileTreeWalk = FileTreeWalk(this, false)
 fun File.walk(): FileTreeWalk = walkTopDown()
 class FileTreeWalk(private val root: File, private val topDown: Boolean, private val depth: Int = Int.MAX_VALUE) : Sequence<File> {
     fun maxDepth(d: Int) = FileTreeWalk(root, topDown, d)
+    /** A folder that can't be read is passed over here in any case. */
+    fun onFail(f: (File, java.io.IOException) -> Unit) = this
     private fun go(f: File, d: Int): Sequence<File> = sequence { if (topDown) yield(f); if (d > 0 && f.isDirectory) f.listFiles()?.forEach { yieldAll(go(it, d - 1)) }; if (!topDown) yield(f) }
     override fun iterator() = go(root, depth).iterator()
 }

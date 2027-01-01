@@ -17,6 +17,7 @@ class Headers private constructor(private val nv: List<String>) : Iterable<Pair<
     fun name(i: Int) = nv[i * 2]
     fun value(i: Int) = nv[i * 2 + 1]
     operator fun get(n: String): String? { var i = nv.size - 2; while (i >= 0) { if (nv[i].equals(n, true)) return nv[i + 1]; i -= 2 }; return null }
+    fun getDate(n: String): java.util.Date? = get(n)?.let { try { java.util.Date(java.time.ZonedDateTime.parse(it, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli()) } catch (_: Exception) { null } }
     fun names(): Set<String> = java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER).also { s -> for (i in 0 until size) s.add(name(i)) }
     fun values(n: String): List<String> = (0 until size).filter { name(it).equals(n, true) }.map { value(it) }
     fun toMultimap(): Map<String, List<String>> = java.util.TreeMap<String, MutableList<String>>(String.CASE_INSENSITIVE_ORDER).also { m -> for (i in 0 until size) m.getOrPut(name(i).lowercase()) { ArrayList() }.add(value(i)) }

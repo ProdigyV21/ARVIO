@@ -3,6 +3,8 @@ DEC = "com/arflix/tv/ui/screens/player/audiosync/AudioSyncDecoder.kt"
 SYNC = "com/arflix/tv/ui/screens/player/audiosync/ArvioAudioSync.kt"
 AI = "com/arflix/tv/ui/screens/player/engine/exoplayer/AiSubtitleRenderersFactory.kt"
 
+P = "com/arflix/tv/"
+
 PATCHES = [
     # The screen with a crash report is a screen of its own process on Android.
     ("com/arflix/tv/MainActivity.kt", """            val crashIntent = android.content.Intent(this, com.arflix.tv.ui.screens.crash.CrashReportActivity::class.java).apply {
@@ -38,6 +40,27 @@ PATCHES = [
     (AI, """        subtitlePositionUs = adjustedUs
         baseRenderer.render(adjustedUs, elapsedRealtimeUs)
 """, "        subtitlePositionUs = adjustedUs\n"),
+
+    # Small differences between Kotlin for Android and Kotlin for iOS.
+    (P + "ui/components/ProfileAvatarVisual.kt", "private interface ProfileAvatarVisualEntryPoint", "internal interface ProfileAvatarVisualEntryPoint"),
+    (P + "ui/screens/player/audiosync/asr/SharedRecognizer.kt", "    @get:Synchronized\n", ""),
+    (P + "ui/screens/player/audiosync/asr/SharedRecognizer.kt", "        get() = instance != null", "        get() = synchronized(this) { instance != null }"),
+    (P + "ui/screens/player/audiosync/asr/AsrSyncEngine.kt", "!= true) return queue.poll()", "!= true) return queue.poll()!!"),
+    (P + "remote/RemoteControl.kt", "suspend fun run(activity: Activity) = coroutineScope {", "suspend fun run(activity: Activity): Unit = coroutineScope {"),
+    (P + "ui/screens/player/mobile/ArvioMobilePlayer.kt", "onReceive(c: Context?, intent: Intent?)", "onReceive(c: Context, intent: Intent)"),
+    (P + "data/repository/IptvXmlTvParser.kt", "textBuffer.append(ch, start, length)", "textBuffer.appendRange(ch, start, start + length)"),
+    (P + "network/IptvProviderRequestGuard.kt", "now - provider.starts.first >=", "now - provider.starts.first() >="),
+    (P + "data/repository/simkl/SimklSyncService.kt", "cachedLibraryItems.getOrPut(normalized) { linkedMapOf() }", "cachedLibraryItems.getOrPut(normalized) { JLinkedHashMap() }"),
+    # What listens to the sound gets it from the reader, not from the player's output.
+    (P + "ui/screens/player/audiosync/AudioSubtitleSyncController.kt", "    /** Wraps the player's audio output so its decoded audio can be used when demux-time capture can't. */\n    fun wrapAudioSink(sink: AudioSink): AudioSink = PlaybackAudioTap(sink, this)\n", ""),
+    (P + "ui/screens/player/dubbing/DubbingController.kt", """        override fun createExtractors(): Array<Extractor> =
+            AudioSyncExtractorsFactory(factory, newTap()).createExtractors()
+
+        override fun createExtractors(uri: Uri, responseHeaders: Map<String, List<String>>): Array<Extractor> =
+            AudioSyncExtractorsFactory(factory, newTap()).createExtractors(uri, responseHeaders)
+""", """        override val soundTaps get() = AudioSyncExtractorsFactory(factory, newTap()).soundTaps
+        override val lineTaps get() = factory.lineTaps
+"""),
 ]
 
 """Pieces to leave out or replace: (file, where it starts, where the text goes on again, new text)."""
@@ -91,6 +114,8 @@ DROP_IMPORTS = {
           "android.os.Build", "androidx.media3.common.MimeTypes", "androidx.media3.common.util.MediaFormatUtil", "androidx.media3.decoder.ffmpeg.AudioSyncFfmpegDecoder",
           "java.nio.ByteBuffer", "java.nio.ByteOrder"],
     SYNC: ["androidx.media3.exoplayer.audio.AudioSink"],
+    P + "ui/screens/player/audiosync/AudioSubtitleSyncController.kt": ["androidx.media3.exoplayer.audio.AudioSink"],
+    P + "ui/screens/player/dubbing/DubbingController.kt": ["androidx.media3.extractor.Extractor"],
     AI: ["androidx.media3.exoplayer.Renderer", "androidx.media3.exoplayer.audio.AudioRendererEventListener", "androidx.media3.exoplayer.audio.AudioSink",
          "androidx.media3.exoplayer.audio.DefaultAudioSink", "androidx.media3.exoplayer.audio.MediaCodecAudioRenderer",
          "androidx.media3.exoplayer.mediacodec.MediaCodecSelector", "androidx.media3.exoplayer.video.VideoRendererEventListener"],

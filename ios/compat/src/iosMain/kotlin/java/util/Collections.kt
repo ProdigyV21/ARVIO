@@ -34,7 +34,7 @@ open class LinkedHashMap<K, V>(n: Int = 16, load: Float = 0.75f, private val acc
         e.prev = null; e.next = null
     }
     private fun touch(e: Node<K, V>) { if (accessOrder && tail !== e) { unlink(e); link(e) } }
-    protected open fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>): Boolean = false
+    protected open fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean = false
     override val size: Int get() = map.size
     override fun containsKey(key: K) = map.containsKey(key)
     override fun get(key: K): V? = map[key]?.let { touch(it); it.v }
@@ -100,6 +100,9 @@ open class TreeMap<K, V>(cmp: kotlin.Comparator<in K>? = null) : AbstractMutable
     fun higherKey(k: K) = higherEntry(k)?.key
     fun pollFirstEntry(): MutableMap.MutableEntry<K, V>? = a.removeFirstOrNull()
     fun pollLastEntry(): MutableMap.MutableEntry<K, V>? = a.removeLastOrNull()
+    /** The entries from [a] to [b]; clearing it clears them here too. */
+    fun subMap(from: K, inFrom: Boolean, to: K, inTo: Boolean): TreeMap<K, V> { val me = this; val r = object : TreeMap<K, V>(cmp) { override fun clear() { for (k in keys.toList()) me.remove(k); super.clear() } }; a.forEach { val x = cmp.compare(it.key, from); val y = cmp.compare(it.key, to); if ((x > 0 || (inFrom && x == 0)) && (y < 0 || (inTo && y == 0))) r[it.key] = it.v }; return r }
+    fun subMap(from: K, to: K): TreeMap<K, V> = subMap(from, true, to, false)
     fun headMap(k: K, inclusive: Boolean = false): TreeMap<K, V> = TreeMap<K, V>(cmp).also { r -> a.forEach { val c = cmp.compare(it.key, k); if (c < 0 || (inclusive && c == 0)) r[it.key] = it.v } }
     fun tailMap(k: K, inclusive: Boolean = true): TreeMap<K, V> = TreeMap<K, V>(cmp).also { r -> a.forEach { val c = cmp.compare(it.key, k); if (c > 0 || (inclusive && c == 0)) r[it.key] = it.v } }
     fun descendingMap(): kotlin.collections.Map<K, V> = LinkedHashMap<K, V>().also { r -> a.asReversed().forEach { r[it.key] = it.v } }
@@ -110,7 +113,8 @@ open class TreeMap<K, V>(cmp: kotlin.Comparator<in K>? = null) : AbstractMutable
     }
 }
 
-open class TreeSet<E>(cmp: kotlin.Comparator<in E>? = null) : AbstractMutableSet<E>() {
+open class TreeSet<E>(private val cmp: kotlin.Comparator<in E>? = null) : AbstractMutableSet<E>() {
+    fun subSet(from: E, inFrom: Boolean, to: E, inTo: Boolean): TreeSet<E> { val r = TreeSet<E>(cmp); val n = synchronized(this) { m.subMap(from, inFrom, to, inTo).keys.toList() }; r.addAll(n); return r }
     constructor(from: Collection<E>) : this(null as kotlin.Comparator<in E>?) { addAll(from) }
     private val m = TreeMap<E, Boolean>(cmp)
     override val size: Int get() = m.size

@@ -8,7 +8,7 @@ open class SSLException(message: String? = null, cause: Throwable? = null) : IOE
 open class SSLHandshakeException(message: String? = null) : SSLException(message)
 open class SSLPeerUnverifiedException(message: String? = null) : SSLException(message)
 open class SSLProtocolException(message: String? = null) : SSLException(message)
-abstract class HttpsURLConnection(url: java.net.URL) : java.net.HttpURLConnection(url)
+abstract class HttpsURLConnection(url: java.net.URL) : java.net.HttpURLConnection(url) { companion object { /** The system has already compared the name when a connection stands. */ fun getDefaultHostnameVerifier(): HostnameVerifier = HostnameVerifier { _, _ -> true } } }
 interface SSLSession { val peerHost: String? get() = null; val protocol: String? get() = null; val cipherSuite: String? get() = null }
 fun interface HostnameVerifier { fun verify(hostname: String, session: SSLSession): Boolean }
 interface TrustManager

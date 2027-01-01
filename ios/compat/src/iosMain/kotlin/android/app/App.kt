@@ -22,10 +22,12 @@ open class Application : ContextWrapper(null), android.content.ComponentCallback
 }
 open class Activity : ContextWrapper(null) {
     private var i: Intent? = Intent(Intent.ACTION_MAIN)
-    var intent: Intent?
-        get() = i
+    /** Java calls it possibly empty; the app doesn't. */
+    var intent: Intent
+        get() = arvio.compat.plat(i)
         set(v) { i = v }
     open fun setIntent(x: Intent?) { i = x }
+    val onBackInvokedDispatcher get() = android.window.OnBackInvokedDispatcher
     val application: Application get() = ActivityThread.app!!
     val window: android.view.Window by lazy { android.view.Window(this, true) }
     val windowManager: android.view.WindowManager get() = window.windowManager

@@ -18,7 +18,6 @@ com/arflix/tv/player/dv/DolbyVisionStripTransformer.kt
 com/arflix/tv/player/dv/HevcDvRpuStripper.kt
 com/arflix/tv/player/dv/HevcHdr10PlusStripper.kt
 com/arflix/tv/ui/screens/player/audiosync/PlaybackAudioTap.kt
-com/arflix/tv/ui/screens/player/subtitles/Mp4SubtitleIndex.kt
 com/arflix/tv/ui/screens/player/subtitles/bilingual/SubtitleSampleDecoder.kt
 com/arflix/tv/ui/screens/tv/live/IptvHlsExtractorFactory.kt
 com/arflix/tv/ui/screens/tv/live/IptvTsPayloadReaders.kt

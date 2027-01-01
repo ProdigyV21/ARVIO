@@ -20,6 +20,9 @@ class FileChannel internal constructor(private val h: Int, private val onClose: 
     fun write(b: ByteBuffer): Int { val n = b.remaining(); java.io.writeAll(h, b.array(), b.arrayOffset() + b.position(), n); b.position(b.limit()); return n }
     fun write(b: ByteBuffer, at: Long): Int { val n = b.remaining(); if (n > 0) b.array().usePinned { pwrite(h, it.addressOf(b.arrayOffset() + b.position()), n.toULong(), at) }; b.position(b.limit()); return n }
     fun truncate(n: Long): FileChannel { ftruncate(h, n); return this }
+    enum class MapMode { READ_ONLY, READ_WRITE, PRIVATE }
+    /** In memory here: what is written stays there and doesn't reach the file. */
+    fun map(mode: MapMode, at: Long, n: Long): ByteBuffer { val b = ByteBuffer.allocate(n.toInt()); while (b.hasRemaining()) { if (read(b, at + b.position()) <= 0) break }; b.clear(); return b }
     fun force(meta: Boolean) { fsync(h) }
     override fun close() = onClose()
 }

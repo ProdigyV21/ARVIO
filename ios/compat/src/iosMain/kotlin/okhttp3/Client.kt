@@ -49,7 +49,7 @@ abstract class EventListener {
 }
 interface Callback { fun onFailure(call: Call, e: IOException); fun onResponse(call: Call, response: Response) }
 interface Call {
-    fun request(): Request; fun execute(): Response; fun enqueue(responseCallback: Callback); fun cancel(); fun isExecuted(): Boolean; fun isCanceled(): Boolean; fun timeout(): okio.Timeout; fun clone(): Call
+    fun request(): Request; fun execute(): Response; fun enqueue(responseCallback: Callback); fun cancel(); fun isExecuted(): Boolean; fun isCanceled(): Boolean; fun timeout(): CallTimeout; fun clone(): Call
     fun interface Factory { fun newCall(request: Request): Call }
 }
 class Dispatcher(executor: java.util.concurrent.ExecutorService? = null) {
@@ -107,19 +107,22 @@ open class OkHttpClient internal constructor(b: Builder) : Call.Factory, WebSock
         fun build() = OkHttpClient(this)
     }
 }
-object OkHttp { const val VERSION = "5.3.2" }
+object OkHttp { const val VERSION = "5.3.2"; fun initialize(c: android.content.Context) {} }
+/** How long a whole call may take, from start to the last byte. */
+interface CallTimeout { fun timeout(timeout: Long, unit: TimeUnit): CallTimeout; fun timeoutNanos(): Long }
 
 internal class RealCall(val client: OkHttpClient, private val original: Request, val socket: Boolean = false) : Call {
     private val ran = java.util.concurrent.atomic.AtomicBoolean(false); private var stop = false
     internal val events = client.eventListenerFactory.create(this)
     internal var exchange: okhttp3.internal.Exchange? = null
-    internal val deadline: Long = if (client.callTimeoutMillis > 0) System.nanoTime() + client.callTimeoutMillis * 1_000_000L else 0L
+    private var span = client.callTimeoutMillis * 1_000_000L
+    @kotlin.concurrent.Volatile internal var deadline: Long = if (client.callTimeoutMillis > 0) System.nanoTime() + client.callTimeoutMillis * 1_000_000L else 0L
     override fun request() = original
     override fun isExecuted() = ran.get()
     override fun isCanceled() = stop
     override fun cancel() { if (stop) return; stop = true; exchange?.cancel(); events.canceled(this) }
     override fun clone(): Call = RealCall(client, original)
-    override fun timeout() = okio.Timeout.NONE
+    override fun timeout() = object : CallTimeout { override fun timeout(timeout: Long, unit: TimeUnit) = apply { deadline = if (timeout > 0) System.nanoTime() + unit.toNanos(timeout) else 0L; span = unit.toNanos(timeout) }; override fun timeoutNanos() = span }
     override fun execute(): Response { check(ran.compareAndSet(false, true)) { "Already Executed" }; client.dispatcher.started(this); events.callStart(this); try { return run() } finally { client.dispatcher.done(this) } }
     override fun enqueue(responseCallback: Callback) { check(ran.compareAndSet(false, true)) { "Already Executed" }; events.callStart(this); client.dispatcher.enqueue(this, responseCallback) }
     internal fun runAsync(cb: Callback) {

@@ -51,7 +51,7 @@ abstract class Context {
     fun deleteFile(n: String) = File(filesDir, n).delete()
     open fun getSharedPreferences(n: String, mode: Int): SharedPreferences = Prefs.of(n)
     open fun getSystemService(n: String): Any? = Services.named(n)
-    fun <T : Any> getSystemService(c: Class<T>): T? = Services.typed(c.kclass) as T?
+    fun <T : Any> getSystemService(c: Class<T>): T = arvio.compat.plat(Services.typed(c.kclass))
     open fun getPackageName(): String = "com.arvio.tv"
     val packageName: String get() = getPackageName()
     val opPackageName: String get() = packageName

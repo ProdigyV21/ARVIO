@@ -182,6 +182,9 @@ class ServerSocket(port: Int = 0, backlog: Int = 50, bind: InetAddress? = null) 
 
 class DatagramPacket(var data: ByteArray, var length: Int = data.size, var address: InetAddress? = null, var port: Int = 0) { var offset = 0 }
 open class DatagramSocket(port: Int = 0) : java.io.Closeable {
+    /** Not at a port yet; bind follows. */
+    constructor(at: java.net.SocketAddress?) : this(0) { if (at != null) bind(at) }
+    fun bind(at: java.net.SocketAddress?) { val a = at as? InetSocketAddress; memScoped { val (p, n) = sockaddrFor(a?.address ?: InetAddress.getByAddress(ByteArray(4)), a?.port ?: 0); if (bind(h, p, n) != 0) throw SocketException("bind failed: ${strerror(errno)?.toKString()}") } }
     private var h = socket(AF_INET, SOCK_DGRAM, 0)
     var soTimeout: Int = 0
         set(v) { field = v; setTimeout(h, SO_RCVTIMEO, v) }

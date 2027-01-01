@@ -21,6 +21,8 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import arvio.compat.player.*
 import org.json.JSONArray
 
+fun interface VideoFrameMetadataListener { fun onVideoFrameAboutToBeRendered(presentationTimeUs: Long, releaseTimeNs: Long, format: Format, mediaFormat: Any?) }
+
 /** Media3's player as the app knows it, with mpv doing the playing. Everything happens on the main thread, as on Android. */
 class ExoPlayer internal constructor(private val b: Builder) : Player, MpvEvents {
     class PreloadConfiguration(val targetPreloadDurationUs: Long) { companion object { val DEFAULT = PreloadConfiguration(C.TIME_UNSET) } }
@@ -189,7 +191,7 @@ class ExoPlayer internal constructor(private val b: Builder) : Player, MpvEvents
     override val isCurrentMediaItemLive get() = loaded && dur <= 0.0; override val isCurrentMediaItemDynamic get() = isCurrentMediaItemLive; override val currentLiveOffset get() = if (isCurrentMediaItemLive) totalBufferedDuration else C.TIME_UNSET; override val isCurrentMediaItemSeekable get() = loaded && dur > 0.0
     override var volume = 1f; set(v) { field = v.coerceIn(0f, 1f); m.set("volume", (100 * kotlin.math.cbrt(field.toDouble())).toString()); tell(Player.EVENT_VOLUME_CHANGED) { it.onVolumeChanged(field) } }
     override val audioAttributes get() = b.attrs; override var videoSize = VideoSize.UNKNOWN; private set; override var currentCues = CueGroup.EMPTY_TIME_ZERO; private set; override var currentTracks = Tracks.EMPTY; private set; override val mediaMetadata get() = currentMediaItem?.mediaMetadata ?: MediaMetadata.EMPTY
-    var preloadConfiguration = PreloadConfiguration.DEFAULT; var videoScalingMode = 1; var skipSilenceEnabled = false; var pauseAtEndOfMediaItems = false; var videoChangeFrameRateStrategy = 0; fun setAudioAttributes(a: AudioAttributes, f: Boolean) {}; fun setVideoEffects(l: List<Any>) {}; fun setHandleAudioBecomingNoisy(x: Boolean) {}; fun setWakeMode(x: Int) {}; fun setForegroundMode(x: Boolean) {}; fun setPriority(x: Int) {}
+    var preloadConfiguration = PreloadConfiguration.DEFAULT; var videoScalingMode = 1; var skipSilenceEnabled = false; var pauseAtEndOfMediaItems = false; var videoChangeFrameRateStrategy = 0; fun setVideoChangeFrameRateStrategy(x: Int) { videoChangeFrameRateStrategy = x }; /** mpv keeps the rate of the film itself. */ fun setVideoFrameMetadataListener(l: VideoFrameMetadataListener) {}; fun clearVideoFrameMetadataListener(l: VideoFrameMetadataListener) {}; fun setAudioAttributes(a: AudioAttributes, f: Boolean) {}; fun setVideoEffects(l: List<Any>) {}; fun setHandleAudioBecomingNoisy(x: Boolean) {}; fun setWakeMode(x: Int) {}; fun setForegroundMode(x: Boolean) {}; fun setPriority(x: Int) {}
     val rendererCount get() = 3; fun getRendererType(i: Int) = i + 1
     private companion object { var sessions = 1000
     /** Languages as Media3 gives them: two letters where they exist. */

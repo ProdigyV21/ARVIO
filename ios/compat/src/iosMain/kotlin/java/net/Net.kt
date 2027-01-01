@@ -17,7 +17,7 @@ open class UnknownServiceException(message: String? = null) : IOException(messag
 open class URISyntaxException(input: String, reason: String) : Exception("$reason: $input")
 
 object URLEncoder {
-    fun encode(s: String, enc: String): String = encode(s, Charset.forName(enc))
+    fun encode(s: String?, enc: String): String = encode(s ?: throw NullPointerException(), Charset.forName(enc))
     fun encode(s: String, c: Charset = Charset.UTF8): String {
         val o = StringBuilder(s.length + 16)
         for (b in c.encodeString(s)) {
@@ -64,7 +64,7 @@ class URI private constructor(private val t: String, u: Unit) : Comparable<URI> 
     val authority: String? get() = rawAuthority?.let { dec(it) }
     val rawPath: String? get() = if (isOpaque) null else m.groups[5]?.value
     fun getPath(): String? = rawPath?.let { dec(it) }
-    val path: String? get() = getPath()
+    val path: String get() = arvio.compat.plat(getPath())
     val rawQuery: String? get() = m.groups[7]?.value
     val query: String? get() = rawQuery?.let { dec(it) }
     val rawFragment: String? get() = m.groups[9]?.value
@@ -72,7 +72,8 @@ class URI private constructor(private val t: String, u: Unit) : Comparable<URI> 
     val rawUserInfo: String? get() = rawAuthority?.let { if ('@' in it) it.substringBeforeLast('@') else null }
     val userInfo: String? get() = rawUserInfo?.let { dec(it) }
     private val hp: String? get() = rawAuthority?.substringAfterLast('@')
-    val host: String? get() = hp?.let { h -> if (h.startsWith("[")) h.substring(0, h.indexOf(']') + 1) else h.substringBefore(':') }?.takeIf { it.isNotEmpty() && it.all { c -> c.isLetterOrDigit() || c in "-._[]:" } && '_' !in it }
+    val host: String get() = arvio.compat.plat(hostOrNull())
+    private fun hostOrNull(): String? = hp?.let { h -> if (h.startsWith("[")) h.substring(0, h.indexOf(']') + 1) else h.substringBefore(':') }?.takeIf { it.isNotEmpty() && it.all { c -> c.isLetterOrDigit() || c in "-._[]:" } && '_' !in it }
     val port: Int get() = hp?.let { h -> (if (h.startsWith("[")) h.substringAfter("]:", "") else h.substringAfter(':', "")).toIntOrNull() } ?: -1
     val isOpaque: Boolean get() = scheme != null && m.groups[3] == null && m.groups[5]?.value?.startsWith("/") != true
     val isAbsolute: Boolean get() = scheme != null

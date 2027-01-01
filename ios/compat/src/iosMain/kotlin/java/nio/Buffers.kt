@@ -100,7 +100,7 @@ class FloatBuffer(private val b: ByteBuffer) : Buffer(b.capacity() / 4) {
     fun get(d: FloatArray): FloatBuffer { for (i in d.indices) d[i] = get(); return this }
     fun put(s: Float): FloatBuffer { b.putInt(4 * pos++, s.toBits()); return this }
     fun put(d: FloatArray): FloatBuffer { d.forEach { put(it) }; return this }
-    companion object { fun wrap(d: FloatArray) = FloatBuffer(ByteBuffer.allocate(d.size * 4)).also { it.put(d); it.rewind() } }
+    companion object { fun wrap(x: FloatArray?): FloatBuffer { val d = x ?: throw NullPointerException(); return FloatBuffer(ByteBuffer.allocate(d.size * 4)).also { it.put(d); it.rewind() } } }
 }
 class IntBuffer(private val b: ByteBuffer) : Buffer(b.capacity() / 4) { fun get(): Int = b.getInt(4 * pos++); fun put(v: Int): IntBuffer { b.putInt(4 * pos++, v); return this } }
 class LongBuffer(private val b: ByteBuffer) : Buffer(b.capacity() / 8) {

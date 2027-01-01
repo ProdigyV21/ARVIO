@@ -7,6 +7,7 @@ import java.nio.charset.Charset
 open class XmlPullParserException(m: String?, c: Throwable? = null) : Exception(m, c)
 interface XmlPullParser {
     val eventType: Int; val name: String; val text: String?; val depth: Int; val attributeCount: Int; val lineNumber: Int; val isEmptyElementTag: Boolean
+    fun getText(): String? = text
     fun next(): Int; fun nextTag(): Int; fun nextText(): String; fun nextToken(): Int = next(); fun setFeature(n: String, v: Boolean); fun setInput(i: InputStream, e: String?); fun setInput(r: java.io.Reader); fun getAttributeValue(ns: String?, n: String): String?; fun getAttributeValue(i: Int): String; fun getAttributeName(i: Int): String
     companion object { const val START_DOCUMENT = 0; const val END_DOCUMENT = 1; const val START_TAG = 2; const val END_TAG = 3; const val TEXT = 4; const val FEATURE_PROCESS_NAMESPACES = "http://xmlpull.org/v1/doc/features.html#process-namespaces" }
 }

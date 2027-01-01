@@ -7,13 +7,14 @@ import platform.Foundation.*
 import platform.posix.*
 
 typealias IOException = okio.IOException
+fun IOException(cause: Throwable?): okio.IOException = okio.IOException(cause?.toString(), cause)
 typealias EOFException = okio.EOFException
 typealias FileNotFoundException = okio.FileNotFoundException
 open class InterruptedIOException(message: String? = null) : okio.IOException(message)
 open class UnsupportedEncodingException(message: String? = null) : okio.IOException(message)
 open class UncheckedIOException(cause: okio.IOException) : RuntimeException(cause)
 open class NotSerializableException(message: String? = null) : okio.IOException(message)
-interface Closeable : AutoCloseable { override fun close() }
+fun interface Closeable : AutoCloseable { override fun close() }
 interface Flushable { fun flush() }
 interface Serializable
 

@@ -28,8 +28,20 @@ def transform(rel, s):
     s = re.sub(r"^import kotlin\.jvm\.\w+\n", "", s, flags=re.M)
     extra = []
     m = kt.mask(s)
-    if re.search(r"\bDispatchers\s*\.\s*IO\b", m) and "import kotlinx.coroutines.IO\n" not in s:
-        extra.append("kotlinx.coroutines.IO")
+    # These carry thread-bound values along with a coroutine, which Kotlin's own don't do on iOS.
+    for n in ("Dispatchers", "withContext"):
+        s = re.sub(rf"\bkotlinx\.coroutines\.{n}\b", f"arvio.compat.{n}", s)
+        if "import kotlinx.coroutines.*\n" in s and re.search(rf"\b{n}\b", m):
+            extra.append(f"arvio.compat.{n}")
+    # Kotlin on iOS has a ThreadLocal of its own, and no names inside another name for Character.
+    for n in ("ThreadLocal", "Character"):
+        if re.search(rf"(?<![\w.]){n}\b", m) and not re.search(rf"^import [\w.]+\.{n}$", s, re.M):
+            extra.append(f"java.lang.{n}")
+    # Kotlin refuses these Java ways on iOS.
+    s = replace_code(s, r"(?<![\w.])String(?=\()", "jString")
+    s = replace_code(s, r"(?<=\.)setCharAt(?=\()", "jSetCharAt")
+    s = re.sub(r"(fun removeEldestEntry\(\w+: )(?:\w+\.)*(?:Mutable)?(?:Map\.)?(?:Mutable)?Entry(<[^()]*>)\??\)", r"\1MutableMap.MutableEntry\2?)", s)
+    s = s.replace("import android.view.ViewGroup.LayoutParams.MATCH_PARENT\n", "import android.view.ViewGroup.LayoutParams.Companion.MATCH_PARENT\n")
     # java.util.LinkedHashMap can be subclassed and can keep access order; Kotlin's own can't on iOS.
     if "LinkedHashMap" in m:
         s = replace_code(s, r"(?<![\w.])LinkedHashMap\b", "JLinkedHashMap")
@@ -199,11 +211,17 @@ def write(out, rel, text):
 GSON_SEED = re.compile(r"\b(Gson|gson|retrofit2|TypeToken|moshi|Moshi|JsonParser|fromJson)\b")
 
 
+# They look like models for JSON, but never are one.
+NO_MODEL = {"SharedSearches", "StalkerChannelListLoader", "ReleaseCalendarRepository.TitleRead", "ReleaseCalendarRepository.TimeServiceHealth"}
+
+
 def gson_models(pr, report):
     """Adds to each file a function that registers its JSON models."""
     wanted, queue = set(), []
 
     def want(c):
+        if c and c.path in NO_MODEL:
+            return
         if c and c.fqn not in wanted and not c.local and c.kind == "class" and "annotation" not in c.mods and "sealed" not in c.mods and "abstract" not in c.mods and "inner" not in c.mods:
             if "enum" in c.mods or (c.params and not c.ctor_private and all(p.prop for p in c.params)):
                 wanted.add(c.fqn)
@@ -484,9 +502,9 @@ def hilt_graph(pr, report):
             expr, single_ = f'error("not provided: {k}")', False
         ty = re.sub(r"@.*", "", k)
         if single_:
-            lines.append(f"    private val s_{fn_name(k)} = lazy {{ {expr} }}\n    fun {fn_name(k)}(): {ty} = s_{fn_name(k)}.value")
+            lines.append(f"    private val s_{fn_name(k)} = lazy {{ {expr} }}\n    internal fun {fn_name(k)}(): {ty} = s_{fn_name(k)}.value")
         else:
-            lines.append(f"    fun {fn_name(k)}(): {ty} = {expr}")
+            lines.append(f"    internal fun {fn_name(k)}(): {ty} = {expr}")
         return fn_name(k) + "()"
 
     vm = []

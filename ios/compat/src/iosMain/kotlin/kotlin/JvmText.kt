@@ -20,6 +20,15 @@ fun String(chars: CharArray): String = chars.concatToString()
 fun String(chars: CharArray, offset: Int, length: Int): String = chars.concatToString(offset, offset + length)
 fun String(codePoints: IntArray, offset: Int, length: Int): String = buildString { for (i in offset until offset + length) appendCodePoint(codePoints[i]) }
 fun String(b: StringBuilder): String = b.toString()
+/** What String(...) in the app's code is turned into; Kotlin marks the plain name as gone. */
+fun jString(): String = ""
+fun jString(s: String): String = s
+fun jString(chars: CharArray): String = chars.concatToString()
+fun jString(chars: CharArray, offset: Int, length: Int): String = chars.concatToString(offset, offset + length)
+fun jString(bytes: ByteArray, charset: Charset = Charsets.UTF_8): String = charset.decodeBytes(bytes, 0, bytes.size)
+fun jString(bytes: ByteArray, offset: Int, length: Int, charset: Charset = Charsets.UTF_8): String = charset.decodeBytes(bytes, offset, length)
+fun jString(codePoints: IntArray, offset: Int, length: Int): String = buildString { for (i in offset until offset + length) appendCodePoint(codePoints[i]) }
+fun jString(b: StringBuilder): String = b.toString()
 fun ByteArray.toString(charset: Charset): String = charset.decodeBytes(this, 0, size)
 
 fun String.format(vararg args: Any?): String = java.util.Formatter.format(Locale.getDefault(), this, args)
@@ -51,11 +60,15 @@ fun StringBuilder.append(c: CharArray, off: Int, n: Int): StringBuilder = append
 fun StringBuilder.delete(a: Int, b: Int): StringBuilder = deleteRange(a, minOf(b, length))
 fun StringBuilder.deleteCharAt(i: Int): StringBuilder = deleteAt(i)
 fun StringBuilder.replace(a: Int, b: Int, s: String): StringBuilder = setRange(a, minOf(b, length), s)
+fun StringBuilder.jSetCharAt(i: Int, c: Char) { set(i, c) }
 fun StringBuilder.setCharAt(i: Int, c: Char) { set(i, c) }
 fun String.toPattern(flags: Int = 0): java.util.regex.Pattern = java.util.regex.Pattern.compile(this, flags)
 fun Regex.toPattern(): java.util.regex.Pattern = java.util.regex.Pattern.compile(pattern)
 fun String.getChars(a: Int, b: Int, d: CharArray, at: Int) { toCharArray(d, at, a, b) }
 fun String.toCharArrayJvm(): CharArray = toCharArray()
+fun Int.toBigDecimal(): java.math.BigDecimal = java.math.BigDecimal(this)
+fun Long.toBigDecimal(): java.math.BigDecimal = java.math.BigDecimal(toString())
+fun Double.toBigDecimal(): java.math.BigDecimal = java.math.BigDecimal(this)
 fun String.toBigDecimal(): java.math.BigDecimal = java.math.BigDecimal(this)
 fun String.toBigDecimalOrNull(): java.math.BigDecimal? = toDoubleOrNull()?.let { java.math.BigDecimal(this) }
 fun String.toBigInteger(radix: Int = 10): java.math.BigInteger = java.math.BigInteger(this, radix)

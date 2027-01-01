@@ -99,17 +99,17 @@ class JsonObject : JsonElement() {
     fun size() = m.size
     fun isEmpty() = m.isEmpty()
     fun has(k: String) = k in m
-    operator fun get(k: String): JsonElement? = m[k]
-    fun getAsJsonArray(k: String): JsonArray? = m[k]?.let { it as? JsonArray ?: throw ClassCastException("${it::class.simpleName} cannot be cast to JsonArray") }
-    fun getAsJsonObject(k: String): JsonObject? = m[k]?.let { it as? JsonObject ?: throw ClassCastException("${it::class.simpleName} cannot be cast to JsonObject") }
-    fun getAsJsonPrimitive(k: String): JsonPrimitive? = m[k]?.let { it as? JsonPrimitive ?: throw ClassCastException("${it::class.simpleName} cannot be cast to JsonPrimitive") }
+    operator fun get(k: String): JsonElement = arvio.compat.plat(m[k])
+    fun getAsJsonArray(k: String): JsonArray = arvio.compat.plat(m[k]?.let { it as? JsonArray ?: throw ClassCastException("${it::class.simpleName} cannot be cast to JsonArray") })
+    fun getAsJsonObject(k: String): JsonObject = arvio.compat.plat(m[k]?.let { it as? JsonObject ?: throw ClassCastException("${it::class.simpleName} cannot be cast to JsonObject") })
+    fun getAsJsonPrimitive(k: String): JsonPrimitive = arvio.compat.plat(m[k]?.let { it as? JsonPrimitive ?: throw ClassCastException("${it::class.simpleName} cannot be cast to JsonPrimitive") })
     override fun equals(other: Any?) = other is JsonObject && other.m == m
     override fun hashCode() = m.hashCode()
 }
 class JsonParser {
     fun parse(s: String) = parseString(s)
     companion object {
-        fun parseString(s: String): JsonElement = whole(JsonReader(s))
+        fun parseString(s: String?): JsonElement = whole(JsonReader(s!!))
         fun parseReader(r: java.io.Reader): JsonElement = whole(JsonReader(r))
         fun parseReader(r: JsonReader): JsonElement { val was = r.isLenient; r.isLenient = true; try { return guarded(r) } finally { r.isLenient = was } }
         private fun whole(r: JsonReader): JsonElement { r.isLenient = true; val e = guarded(r); try { if (e !is JsonNull && r.peek() != JsonToken.END_DOCUMENT) throw JsonSyntaxException("Did not consume the entire document.") } catch (x: java.io.IOException) { throw JsonSyntaxException(x) }; return e }

@@ -4,6 +4,9 @@ package kotlin.collections
 import java.util.TreeMap
 import java.util.TreeSet
 
+fun LongArray.binarySearch(e: Long, from: Int = 0, to: Int = size): Int { var lo = from; var hi = to - 1; while (lo <= hi) { val m = (lo + hi) ushr 1; val c = this[m].compareTo(e); if (c < 0) lo = m + 1 else if (c > 0) hi = m - 1 else return m }; return -(lo + 1) }
+fun IntArray.binarySearch(e: Int, from: Int = 0, to: Int = size): Int { var lo = from; var hi = to - 1; while (lo <= hi) { val m = (lo + hi) ushr 1; val c = this[m].compareTo(e); if (c < 0) lo = m + 1 else if (c > 0) hi = m - 1 else return m }; return -(lo + 1) }
+fun FloatArray.binarySearch(e: Float, from: Int = 0, to: Int = size): Int { var lo = from; var hi = to - 1; while (lo <= hi) { val m = (lo + hi) ushr 1; val c = this[m].compareTo(e); if (c < 0) lo = m + 1 else if (c > 0) hi = m - 1 else return m }; return -(lo + 1) }
 // Methods that java.util.Map, List and Collection have on the JVM.
 fun <K, V> Map<out K, V>.getOrDefault(key: K, default: V): V = (this as Map<K, V>).let { if (it.containsKey(key)) it[key] as V else default }
 fun <K, V> MutableMap<K, V>.putIfAbsent(key: K, value: V): V? = this[key] ?: run { this[key] = value; null }

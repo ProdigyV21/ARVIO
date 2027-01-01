@@ -36,7 +36,7 @@ open class TextView(c: Context) : View(c) {
     open val text: CharSequence get() = value.text
     fun setText(s: CharSequence?) { val t = s?.toString().orEmpty(); if (t != value.text) { value = TextFieldValue(t, TextRange(value.selection.end.coerceAtMost(t.length))); tell() } }
     fun setText(r: Int) = setText(context.getString(r))
-    var hint: CharSequence? by mutableStateOf(null); fun setTextColor(c: Int) { color = c }; fun setHintTextColor(c: Int) { hintColor = c }; fun setTextSize(u: Int, v: Float) { size = v }
+    var hint: CharSequence? by mutableStateOf(null); fun setHint(h: CharSequence?) { hint = h }; fun setTextColor(c: Int) { color = c }; fun setHintTextColor(c: Int) { hintColor = c }; fun setTextSize(u: Int, v: Float) { size = v }
     var textSize: Float
         get() = size
         set(v) { size = v }

@@ -58,7 +58,8 @@ class NetworkCapabilities internal constructor(private val caps: Set<Int>, priva
 }
 class NetworkRequest { class Builder { fun addCapability(c: Int) = this; fun addTransportType(t: Int) = this; fun build() = NetworkRequest() } }
 class NetworkInfo internal constructor(val isConnected: Boolean) { val isConnectedOrConnecting get() = isConnected; val type = 1; val typeName = "" }
-class LinkProperties { val linkAddresses: List<Any> = emptyList(); val dnsServers: List<java.net.InetAddress> = emptyList(); val interfaceName: String? = null }
+class LinkAddress(val address: java.net.InetAddress)
+class LinkProperties { val privateDnsServerName: String? = null; val linkAddresses: List<LinkAddress> = emptyList(); val dnsServers: List<java.net.InetAddress> = emptyList(); val interfaceName: String? = null }
 class ConnectivityManager internal constructor() {
     open class NetworkCallback(f: Int = 0) { open fun onAvailable(network: Network) {}; open fun onLost(network: Network) {}; open fun onLosing(network: Network, ms: Int) {}; open fun onUnavailable() {}; open fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {}; open fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {} }
     private val l = java.util.concurrent.CopyOnWriteArrayList<NetworkCallback>(); private var now: Network? = null; private var caps: NetworkCapabilities? = null; private var n = 0L; private val first = java.util.concurrent.CountDownLatch(1); private val q = platform.darwin.dispatch_queue_create("arvio.net", null)

@@ -108,8 +108,8 @@ class LocalDate private constructor(val year: Int, val monthValue: Int, val dayO
         fun now(z: ZoneId) = Instant.now().atZone(z).toLocalDate()
         fun now(c: Clock) = c.instant().atZone(c.zone).toLocalDate()
         fun from(t: TemporalAccessor) = t.fields().date(t)
-        fun parse(s: CharSequence) = Iso(s).run { date().also { end() } }
-        fun parse(s: CharSequence, f: DateTimeFormatter) = f.parse(s, { from(it) })
+        fun parse(t: CharSequence?) = Iso(t ?: throw NullPointerException("text")).run { date().also { end() } }
+        fun parse(t: CharSequence?, f: DateTimeFormatter) = f.parse(t ?: throw NullPointerException("text"), { from(it) })
     }
 }
 
@@ -153,8 +153,8 @@ class LocalTime private constructor(val hour: Int, val minute: Int, val second: 
         fun now() = LocalDateTime.now().toLocalTime()
         fun now(z: ZoneId) = LocalDateTime.now(z).toLocalTime()
         fun from(t: TemporalAccessor) = t.fields().time(t)
-        fun parse(s: CharSequence) = Iso(s).run { time().also { end() } }
-        fun parse(s: CharSequence, f: DateTimeFormatter) = f.parse(s, { from(it) })
+        fun parse(t: CharSequence?) = Iso(t ?: throw NullPointerException("text")).run { time().also { end() } }
+        fun parse(t: CharSequence?, f: DateTimeFormatter) = f.parse(t ?: throw NullPointerException("text"), { from(it) })
     }
 }
 
@@ -211,8 +211,8 @@ class LocalDateTime private constructor(private val d: LocalDate, private val t:
         fun now(z: ZoneId) = ofInstant(Instant.now(), z)
         fun now(c: Clock) = ofInstant(c.instant(), c.zone)
         fun from(t: TemporalAccessor) = t.fields().let { LocalDateTime(it.date(t), it.time(t)) }
-        fun parse(s: CharSequence) = Iso(s).run { dateTime().also { end() } }
-        fun parse(s: CharSequence, f: DateTimeFormatter) = f.parse(s, { from(it) })
+        fun parse(t: CharSequence?) = Iso(t ?: throw NullPointerException("text")).run { dateTime().also { end() } }
+        fun parse(t: CharSequence?, f: DateTimeFormatter) = f.parse(t ?: throw NullPointerException("text"), { from(it) })
     }
 }
 
@@ -300,8 +300,8 @@ class ZonedDateTime private constructor(private val l: LocalDateTime, val offset
         fun now(z: ZoneId) = ofInstant(Instant.now(), z)
         fun now(c: Clock) = ofInstant(c.instant(), c.zone)
         fun from(t: TemporalAccessor): ZonedDateTime { if (t is ZonedDateTime) return t; val f = t.fields(); val z = f.zone ?: f.offset ?: throw DateTimeException("Unable to obtain ZonedDateTime from $t"); val l = LocalDateTime.of(f.date(t), f.time(t)); return f.offset?.let { ofInstant(l.toInstant(it), z) } ?: of(l, z) }
-        fun parse(s: CharSequence): ZonedDateTime = Iso(s).run { val l = dateTime(); val o = if (i < s.length && s[i] != '[') offset() else null; val z = if (i < s.length && s[i] == '[') ZoneId.of(s.substring(i + 1, s.length - 1)).also { i = s.length } else null; end(); if (o == null && z == null) fail(); if (o != null) ofInstant(l.toInstant(o), z ?: o) else of(l, z!!) }
-        fun parse(s: CharSequence, f: DateTimeFormatter) = f.parse(s, { from(it) })
+        fun parse(t: CharSequence?): ZonedDateTime = Iso(t ?: throw NullPointerException("text")).run { val l = dateTime(); val o = if (i < s.length && s[i] != '[') offset() else null; val z = if (i < s.length && s[i] == '[') ZoneId.of(s.substring(i + 1, s.length - 1)).also { i = s.length } else null; end(); if (o == null && z == null) fail(); if (o != null) ofInstant(l.toInstant(o), z ?: o) else of(l, z!!) }
+        fun parse(t: CharSequence?, f: DateTimeFormatter) = f.parse(t ?: throw NullPointerException("text"), { from(it) })
     }
 }
 class OffsetDateTime private constructor(private val l: LocalDateTime, val offset: ZoneOffset) : TemporalAccessor, Comparable<OffsetDateTime> {
@@ -332,8 +332,8 @@ class OffsetDateTime private constructor(private val l: LocalDateTime, val offse
         fun now() = ofInstant(Instant.now(), ZoneId.systemDefault())
         fun now(z: ZoneId) = ofInstant(Instant.now(), z)
         fun from(t: TemporalAccessor) = ZonedDateTime.from(t).toOffsetDateTime()
-        fun parse(s: CharSequence) = Iso(s).run { val l = dateTime(); val o = offset(); end(); OffsetDateTime(l, o) }
-        fun parse(s: CharSequence, f: DateTimeFormatter) = f.parse(s, { from(it) })
+        fun parse(t: CharSequence?) = Iso(t ?: throw NullPointerException("text")).run { val l = dateTime(); val o = offset(); end(); OffsetDateTime(l, o) }
+        fun parse(t: CharSequence?, f: DateTimeFormatter) = f.parse(t ?: throw NullPointerException("text"), { from(it) })
     }
 }
 
@@ -371,7 +371,7 @@ class Instant private constructor(val epochSecond: Long, val nano: Int) : Tempor
         fun ofEpochSecond(n: Long) = Instant(n, 0)
         fun ofEpochSecond(n: Long, a: Long) = Instant(n + a.floorDiv(1_000_000_000L), a.mod(1_000_000_000L).toInt())
         fun from(t: TemporalAccessor): Instant = if (t is Instant) t else t.fields().instant ?: ZonedDateTime.from(t).toInstant()
-        fun parse(s: CharSequence): Instant = Iso(s).run { val l = dateTime(); val o = offset(); end(); l.toInstant(o) }
+        fun parse(t: CharSequence?): Instant = Iso(t ?: throw NullPointerException("text")).run { val l = dateTime(); val o = offset(); end(); l.toInstant(o) }
     }
 }
 
@@ -408,7 +408,7 @@ class Duration private constructor(val seconds: Long, val nano: Int) : TemporalA
         fun ofDays(n: Long) = Duration(n * 86400, 0)
         fun between(a: TemporalAccessor, b: TemporalAccessor): Duration { val n = ChronoUnit.split(a); val m = ChronoUnit.split(b); return ofNanosec(m.first - n.first, (m.second - n.second).toLong()) }
         private val RX = Regex("([-+]?)P(?:([-+]?[0-9]+)D)?(T(?:([-+]?[0-9]+)H)?(?:([-+]?[0-9]+)M)?(?:([-+]?[0-9]+)(?:[.,]([0-9]{0,9}))?S)?)?", RegexOption.IGNORE_CASE)
-        fun parse(s: CharSequence): Duration {
+        fun parse(t: CharSequence?): Duration { val s = t ?: throw NullPointerException("text")
             val m = RX.matchEntire(s) ?: throw DateTimeParseException("Text cannot be parsed to a Duration", s, 0)
             fun g(i: Int) = m.groups[i]?.value?.removePrefix("+")?.toLongOrNull()
             if (m.groups[3]?.value.equals("T", true) || (g(2) == null && g(4) == null && g(5) == null && g(6) == null)) throw DateTimeParseException("Text cannot be parsed to a Duration", s, 0)
@@ -446,8 +446,8 @@ class YearMonth private constructor(val year: Int, val monthValue: Int) : Tempor
         fun now(z: ZoneId) = from(LocalDate.now(z))
         fun now(c: Clock) = from(LocalDate.now(c))
         fun from(t: TemporalAccessor): YearMonth = t.fields().let { YearMonth(it.year ?: throw DateTimeException("Unable to obtain YearMonth"), it.month ?: throw DateTimeException("Unable to obtain YearMonth")) }
-        fun parse(s: CharSequence) = Iso(s).run { val y = num(4, 4); need('-'); val m = num(2, 2); end(); of(y, m) }
-        fun parse(s: CharSequence, f: DateTimeFormatter) = f.parse(s, { from(it) })
+        fun parse(t: CharSequence?) = Iso(t ?: throw NullPointerException("text")).run { val y = num(4, 4); need('-'); val m = num(2, 2); end(); of(y, m) }
+        fun parse(t: CharSequence?, f: DateTimeFormatter) = f.parse(t ?: throw NullPointerException("text"), { from(it) })
     }
 }
 abstract class Clock {

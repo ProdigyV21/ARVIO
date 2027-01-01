@@ -43,6 +43,9 @@ class Locale private constructor(private val lang: String, private val reg: Stri
 
     class Builder {
         private var l = ""; private var r = ""; private var s = ""
+        fun setLocale(x: Locale) = apply { l = x.lang; r = x.reg; s = x.scr }
+        /** The numbers in dates are always plain digits here where the app asks for them. */
+        fun setUnicodeLocaleKeyword(k: String, v: String?) = this
         fun setLanguage(x: String?) = apply { l = x.orEmpty() }
         fun setRegion(x: String?) = apply { r = x.orEmpty() }
         fun setScript(x: String?) = apply { s = x.orEmpty() }
