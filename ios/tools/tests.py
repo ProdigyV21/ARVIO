@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Makes the Android app's own unit tests ready to run on iOS: all that don't lean on a mock library or an Android stand-in."""
+import argparse, fnmatch, re, shutil
+from pathlib import Path
+import prepare
+
+HERE = Path(__file__).resolve().parent
+ROOTS = [prepare.APP / "test/java", prepare.APP / "test/kotlin", prepare.APP / "testSideload/java", prepare.APP / "testSideload/kotlin"]
+NEEDS = re.compile(r"mockk|obolectric|MockWebServer|androidx\.test|java\.lang\.reflect|javaClass\.classLoader|::class\.java\.getResource|getDeclared(Method|Field)|objenesis|java\.text\.Bidi|DocumentBuilderFactory|app\.cash\.turbine|com\.squareup\.moshi|XZOutputStream|File\(\"(src|\.\.|app)")
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True); out = Path(ap.parse_args().out)
+    shutil.rmtree(out, ignore_errors=True)
+    exclude = [l.split("#")[0].strip() for l in (HERE / "tests-exclude.txt").read_text().splitlines()]
+    exclude = [e for e in exclude if e]
+    made = skipped = tests = 0
+    for root in ROOTS:
+        for p in sorted(root.rglob("*.kt")) if root.exists() else []:
+            rel = p.relative_to(root).as_posix(); s = p.read_text()
+            if NEEDS.search(s) or any(fnmatch.fnmatch(rel, e) for e in exclude):
+                skipped += s.count("@Test"); continue
+            s = prepare.transform(rel, s)
+            used = {}
+            def name(m):
+                n = re.sub(r"\W+", "_", m.group(1), flags=re.ASCII).strip("_") or "test"
+                used[n] = used.get(n, 0) + 1
+                return f"fun {n}{'' if used[n] == 1 else used[n]}("
+            s = re.sub(r"fun `([^`]+)`\(", name, s)
+            # What a test throws on purpose is checked by a wrapper.
+            s = re.sub(r"@Test\(expected = ([\w.]+)::class\)(\s+)fun (\w+)\(\)( = runBlocking(?:<Unit>)?)? \{", r"@Test\2fun \3() { org.junit.Assert.assertThrows(\1::class.java) { expected_\3() } }\2private fun expected_\3()\4 {", s)
+            s = re.sub(r"@Test\([^)]*\)", "@Test", s)
+            s = re.sub(r"^@RunWith\(.*\)\n", "", s, flags=re.M)
+            s = re.sub(r"^import org\.junit\.runner\..*\n", "", s, flags=re.M)
+            tests += s.count("@Test"); made += 1
+            t = out / rel; t.parent.mkdir(parents=True, exist_ok=True); t.write_text(s)
+    print(f"tests: {tests} in {made} files; {skipped} not for iOS")
+
+
+if __name__ == "__main__":
+    main()

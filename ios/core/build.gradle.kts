@@ -14,6 +14,15 @@ val prepareSources = tasks.register<Exec>("prepareSources") {
     inputs.dir(rootDir.resolve("overrides"))
     outputs.dir(layout.buildDirectory.dir("prepared"))
 }
+// The Android app's own unit tests, run against what iOS makes of the same code.
+val prepareTests = tasks.register<Exec>("prepareTests") {
+    workingDir = rootDir
+    commandLine("python3", "tools/tests.py", "--out", layout.buildDirectory.dir("prepared-tests").get().asFile.path)
+    inputs.dir(rootDir.resolve("../app/src/test"))
+    inputs.dir(rootDir.resolve("../app/src/testSideload"))
+    inputs.dir(rootDir.resolve("tools"))
+    outputs.dir(layout.buildDirectory.dir("prepared-tests"))
+}
 kotlin {
     iosArm64()
     iosSimulatorArm64()
@@ -29,5 +38,16 @@ kotlin {
             kotlin.srcDir(prepareSources.map { layout.buildDirectory.dir("prepared/kotlin") })
             dependencies { api(project(":compat")) }
         }
+        iosTest {
+            kotlin.srcDir(prepareTests.map { layout.buildDirectory.dir("prepared-tests") })
+            dependencies {
+                implementation(kotlin("test"))
+                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+            }
+        }
     }
+}
+tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().configureEach {
+    ignoreFailures = true
+    testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT }
 }

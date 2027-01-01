@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   compile:
-    if: ${{ !contains(github.event.head_commit.message, '[app]') && !contains(github.event.head_commit.message, '[player]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[app]') && !contains(github.event.head_commit.message, '[player]') && !contains(github.event.head_commit.message, '[test]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -28,6 +28,30 @@ jobs:
           set +e
           gradle $(cat ci/tasks.txt) --console=plain > /tmp/out.txt 2>&1; R=$?
           grep -vE '^(w: |> Task .*(UP-TO-DATE|NO-SOURCE|FROM-CACHE)$|Download)' /tmp/out.txt | grep -E '^e: |error|BUILD|wrong|Could not|FAILED|Exception' | sed "s#file://$GITHUB_WORKSPACE/##" | cut -c1-400 | head -3000
+          tail -40 /tmp/out.txt | cut -c1-600
+          exit $R
+  # The Android app's unit tests, on iOS.
+  unit:
+    if: ${{ contains(github.event.head_commit.message, '[test]') }}
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3", cache-read-only: false }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-2.4.21-1
+      - name: tests
+        working-directory: ios
+        run: |
+          set +e
+          gradle :core:iosSimulatorArm64Test --console=plain --no-parallel "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC" > /tmp/out.txt 2>&1; R=$?
+          grep -E '^e: |BUILD|Could not|FAILED|OutOfMemory|Uncaught' /tmp/out.txt | cut -c1-400 | head -100
+          python3 ci/results.py core/build/test-results/iosSimulatorArm64Test
           tail -40 /tmp/out.txt | cut -c1-600
           exit $R
   # mpv and FFmpeg; kept, and only built again when its script changes.
