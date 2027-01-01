@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { load } = require('./load.cjs');
 
 const remote = load('lib/remote.ts', { './http': {} });
@@ -10,7 +12,7 @@ test('the list of TVs follows what the relay says', () => {
   let tvs = remote.readRemoteMessage([], state('tv-1', null, 'Living room'), 5);
   tvs = remote.readRemoteMessage(tvs, state('tv-2', { title: 'Dune' }), 6);
   tvs = remote.readRemoteMessage(tvs, state('tv-1', { title: 'Alien' }, 'Living room'), 7);
-  assert.deepEqual(plain(tvs), [{ id: 'tv-1', name: 'Living room', playback: { title: 'Alien' }, at: 7 }, { id: 'tv-2', name: 'TV', playback: { title: 'Dune' }, at: 6 }]);
+  assert.deepEqual(plain(tvs), [{ id: 'tv-1', name: 'Living room', typing: false, playback: { title: 'Alien' }, at: 7 }, { id: 'tv-2', name: 'TV', typing: false, playback: { title: 'Dune' }, at: 6 }]);
   for (const noise of ['pong', 'null', '{}', '{"type":"state"}', '{"type":"other","id":"tv-1"}']) assert.equal(remote.readRemoteMessage(tvs, noise), tvs);
   assert.equal(remote.readRemoteMessage(tvs, '{"type":"gone","id":"tv-1"}').map((tv) => tv.id).join(), 'tv-2');
 });
@@ -25,23 +27,55 @@ test('the position counts along while it plays and stops at the end', () => {
 test('a title survives its way through the address, anything else does not', () => {
   const title = { type: 'tv', id: 1399, title: 'Game & #1', season: 0, episode: 2 };
   assert.deepEqual(plain(remote.readTitleHash(remote.titleHash(title))), title);
-  assert.deepEqual(plain(remote.openCommand(title)), { t: 'open', play: true, type: 'tv', id: 1399, season: 0, episode: 2 });
-  assert.deepEqual(plain(remote.openCommand({ type: 'movie', id: 603, title: 'x' })), { t: 'open', play: true, type: 'movie', id: 603 });
   for (const wrong of ['', '#guest=abc', '#open=%', '#open=null', '#open={"type":"app","id":1}', '#open={"type":"movie","id":"1"}']) assert.equal(remote.readTitleHash(wrong), null, wrong);
 });
 
-test('a title is asked for until the TV plays exactly that', () => {
-  const film = { type: 'movie', id: 603, title: 'x' }, episode = { type: 'tv', id: 603, title: 'x', season: 0, episode: 2 };
-  for (const other of [null, undefined, { type: 'tv', id: 603 }, { type: 'movie', id: 604 }]) assert.equal(remote.isPlaying(other, film), false);
-  assert.equal(remote.isPlaying({ type: 'movie', id: 603 }, film), true);
-  assert.equal(remote.isPlaying({ type: 'tv', id: 603, season: 0, episode: 1 }, episode), false);
-  assert.equal(remote.isPlaying({ type: 'tv', id: 603, season: 0, episode: 2 }, episode), true);
-  assert.equal(remote.isPlaying({ type: 'tv', id: 603, season: 0, episode: 1 }, { type: 'tv', id: 603, title: 'x' }), true);
+const tick = () => new Promise((done) => setTimeout(done));
+const tv = (playback, more = {}) => ({ id: 'tv-1', name: 'Living room', typing: false, playback, at: Date.now(), ...more });
+
+test('the page hears what the TV does as soon as it changes, and that the TV is out of reach', async () => {
+  const calls = remote.remoteCalls(() => {});
+  calls.update(tv({ title: 'Dune', playing: false, position: 5_000, duration: 60_000, speed: 1 }), false);
+  const first = await (await calls.call('/state?v=')).json();
+  assert.deepEqual(plain({ ...first, playback: first.playback.position }), { v: first.v, device: 'Living room', typing: false, playback: 5_000 });
+  let second;
+  void calls.call(`/state?v=${first.v}`).then(async (answer) => { second = await answer.json(); });
+  await tick();
+  assert.equal(second, undefined);
+  calls.update(tv(null, { typing: true }), false);
+  await tick();
+  assert.deepEqual([second.playback, second.typing], [null, true]);
+  const cut = calls.call(`/state?v=${second.v}`);
+  calls.update(tv(null), true);
+  await assert.rejects(cut);
 });
 
-test('a subtitle that is only a number on its site gets a readable name', () => {
-  const names = (...labels) => plain(remote.trackNames(labels.map((label) => ({ label, selected: false }))));
-  assert.deepEqual(names('English - 4167735', 'French - 88123', 'English · 4167733', 'English · Forced', 'Movie 2019'), ['English 1', 'French 1', 'English 2', 'English · Forced', 'Movie 2019']);
+test('a question gets its own answer, and is asked again when the connection was renewed meanwhile', async () => {
+  const sent = [];
+  const calls = remote.remoteCalls((command) => sent.push(plain(command)));
+  calls.update(tv(null), false);
+  const search = calls.call('/browse/search?q=dune%202'), open = calls.call('/command', { body: '{"t":"open","type":"movie","id":1,"play":true}' });
+  assert.deepEqual(sent[0], { q: 'dune 2', t: 'browse', what: 'search', r: 1 });
+  calls.reconnected();
+  assert.deepEqual(sent.slice(2), [sent[0]]);
+  calls.hear(JSON.stringify({ type: 'answer', id: 'tv-2', r: 1, status: 200, body: 'of another TV' }));
+  calls.hear(JSON.stringify({ type: 'answer', id: 'tv-1', r: 2, status: 409, body: { error: 'no_profile' } }));
+  calls.hear(JSON.stringify({ type: 'answer', id: 'tv-1', r: 1, status: 200, body: { items: [] } }));
+  assert.deepEqual([(await open).ok, (await open).status], [false, 409]);
+  assert.deepEqual(plain(await (await search).json()), { items: [] });
+});
+
+test('a press waits for nobody, and a TV that does not answer is no success', async () => {
+  const calls = remote.remoteCalls(() => {});
+  assert.equal((await calls.call('/command', { body: '{"t":"key","k":"up"}' })).ok, true);
+  assert.equal((await calls.call('/command', { body: '{"t":"text","v":"Dune"}', wait: 5 })).ok, false);
+});
+
+test('ARVIO Web shows the page the TV serves', () => {
+  const page = fs.readFileSync(path.join(__dirname, '../../app/src/main/assets/remote/index.html'), 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(require('../lib/remotePage.json').html, page, 'run node scripts/generate-translations.mjs in web');
+  // What RemoteScreen.tsx fills in.
+  for (const place of ['/*CONFIG*/null', 'url(/inter.ttf)']) assert.equal(page.split(place).length, 2, place);
 });
 
 test('a TV address needs no port, and nothing but a TV address passes', () => {

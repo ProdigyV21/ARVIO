@@ -31,6 +31,7 @@ import type { EpisodeInfo, MediaItem, PersonCredit, PersonDetails, WatchHistoryE
 import { EpisodeCard } from "./EpisodeCard";
 import { preconnectOrigin } from "@/lib/preconnect";
 import { arvioAppLink } from "@/lib/appLink";
+import { useEntitlement } from "@/lib/entitlementContext";
 import { isRemoteUsed, titleHash } from "@/lib/remote";
 import { isAndroid } from "@/lib/externalPlayers";
 import { config as appConfig } from "@/lib/config";
@@ -256,7 +257,8 @@ function DetailsView({ item }: { item: MediaItem }) {
   const inWatchlist = watchlist.some((entry) => entry.mediaType === item.mediaType && entry.id === item.id);
   // Android phones and tablets: hand the title to the ARVIO app (full codec support).
   const appLink = useMemo(() => (isAndroid() ? arvioAppLink(displayItem, displayItem.mediaType === "tv" ? selectedEpisode : null) : null), [displayItem, selectedEpisode]);
-  const remoteLink = isRemoteUsed() && displayItem.id > 0 ? `/remote${titleHash({
+  const member = useEntitlement()?.entitled;
+  const remoteLink = (member || isRemoteUsed()) && displayItem.id > 0 ? `/remote${titleHash({
     type: displayItem.mediaType, id: displayItem.id, title: displayItem.title, ...(isTv && selectedEpisode ? { season: selectedEpisode.season, episode: selectedEpisode.episode } : {})
   })}` : null;
   const detailWatched = isWatched(displayItem, selectedEpisode?.season, selectedEpisode?.episode);

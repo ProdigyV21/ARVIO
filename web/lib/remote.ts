@@ -1,7 +1,7 @@
 /*
  * The remote for ARVIO on a TV. From anywhere it goes through the account's relay, which is part of
- * Premium (resolver-worker/src/remoteRelay.ts). At home the TV serves its own remote, for free and
- * without an account: this page then only leads to the TV's address.
+ * Premium (resolver-worker/src/remoteRelay.ts). At home the TV serves the same remote itself, for free
+ * and without an account: this page then only leads to the TV's address.
  */
 import type { AuthClient } from "./auth";
 import { config } from "./config";
@@ -10,15 +10,10 @@ import type { LiveChannelAccess } from "./liveSync";
 import { loadStored, saveStored } from "./storage";
 import type { MediaType } from "./types";
 
-export interface RemoteTrack { label: string; selected: boolean }
-export interface RemotePlayback {
-  title: string; subtitle: string; artwork?: string; type?: string; id?: number; season?: number; episode?: number; live: boolean; playing: boolean;
-  position: number; duration: number; speed: number;
-  audio: RemoteTrack[]; subtitles: RemoteTrack[]; subtitleDelay: number;
-  next: boolean; previous: boolean; sleepLeft?: number;
-}
+/** What this file reads of it; the TV's page reads the rest. */
+export interface RemotePlayback { title: string; playing: boolean; position: number; duration: number; speed: number }
 /** `at`: when its position was true, on this device's clock. */
-export interface RemoteDevice { id: string; name: string; playback: RemotePlayback | null; at: number }
+export interface RemoteDevice { id: string; name: string; typing: boolean; playback: RemotePlayback | null; at: number }
 export interface RemoteTitle { type: MediaType; id: number; title: string; season?: number; episode?: number }
 export interface RemoteGuest { id: string; name: string; expiresAt: string }
 
@@ -26,13 +21,13 @@ export interface RemoteGuest { id: string; name: string; expiresAt: string }
 
 /** The TVs after a message from the relay. */
 export function readRemoteMessage(devices: RemoteDevice[], text: string, now = Date.now()): RemoteDevice[] {
-  let message: { type?: unknown; id?: unknown; name?: unknown; playback?: unknown };
+  let message: { type?: unknown; id?: unknown; name?: unknown; typing?: unknown; playback?: unknown };
   try { message = JSON.parse(text); } catch { return devices; }
   if (typeof message?.id !== "string") return devices;
   const id = message.id;
   if (message.type === "gone") return devices.filter((device) => device.id !== id);
   if (message.type !== "state") return devices;
-  const device = { id, name: String(message.name ?? "TV"), playback: (message.playback as RemotePlayback | null) ?? null, at: now };
+  const device = { id, name: String(message.name ?? "TV"), typing: message.typing === true, playback: (message.playback as RemotePlayback | null) ?? null, at: now };
   return devices.some((known) => known.id === id) ? devices.map((known) => (known.id === id ? device : known)) : [...devices, device];
 }
 
@@ -58,20 +53,69 @@ export const inviteRemoteGuest = async (auth: AuthClient, name: string, hours: n
 export const revokeRemoteGuest = async (auth: AuthClient, id: string) =>
   remoteRequest<{ ok: boolean }>({ action: "revoke", id }, await auth.accessToken());
 
-/** Subtitle sites give only a number ("English - 4167735"), so those are counted: "English 1". */
-export function trackNames(tracks: RemoteTrack[]): string[] {
-  const count = new Map<string, number>();
-  return tracks.map(({ label }) => {
-    const language = /^(.+) [-·] \d{4,}$/.exec(label)?.[1];
-    if (!language) return label;
-    count.set(language, (count.get(language) ?? 0) + 1);
-    return `${language} ${count.get(language)}`;
+// ── The TV's own page ──
+
+/** What the page reads of an answer: as much of a Response as it uses. */
+interface PageAnswer { ok: boolean; status: number; json: () => Promise<unknown> }
+const pageAnswer = (status: number, body: unknown): PageAnswer => ({ ok: status === 200, status, json: async () => body });
+/** Only these can fail for a reason worth showing. A press is sent and forgotten, so that quick ones do not wait for each other. */
+const ANSWERED = new Set(["open", "channel", "text"]);
+const ANSWER_MS = 15_000;
+
+/**
+ * The calls the TV's page makes (app/src/main/assets/remote/index.html), for one TV and through the
+ * relay instead of the home network: `/state`, `/browse/…` and `/command`, answered as RemoteServer.kt does.
+ */
+export function remoteCalls(send: (command: Record<string, unknown>) => void) {
+  let device: RemoteDevice | null = null;
+  let lost = false;
+  let version = 0;
+  let count = 0;
+  let waiting: Array<{ resolve: (answer: PageAnswer) => void; reject: () => void }> = [];
+  const asked = new Map<number, { command: Record<string, unknown>; resolve: (answer: PageAnswer) => void }>();
+  const state = (tv: RemoteDevice) => pageAnswer(200, { v: String(version), device: tv.name, typing: tv.typing, playback: tv.playback && { ...tv.playback, position: positionNow(tv) } });
+  const ask = (command: Record<string, unknown>, wait = ANSWER_MS) => new Promise<PageAnswer>((resolve) => {
+    const r = ++count;
+    const timer = setTimeout(() => { asked.delete(r); resolve(pageAnswer(504, null)); }, wait);
+    asked.set(r, { command: { ...command, r }, resolve: (answer) => { clearTimeout(timer); asked.delete(r); resolve(answer); } });
+    send({ ...command, r });
   });
+  return {
+    async call(path: string, options: { body?: string; wait?: number } = {}): Promise<PageAnswer> {
+      const url = new URL(path, "http://tv");
+      if (url.pathname === "/state") {
+        if (device && !lost && url.searchParams.get("v") !== String(version)) return state(device);
+        return new Promise((resolve, reject) => waiting.push({ resolve, reject }));
+      }
+      if (url.pathname.startsWith("/browse/")) return ask({ ...Object.fromEntries(url.searchParams), t: "browse", what: url.pathname.slice(8) });
+      const command = JSON.parse(options.body ?? "{}") as { t: string };
+      if (ANSWERED.has(command.t)) return ask(command, options.wait);
+      send(command);
+      return pageAnswer(200, { ok: true });
+    },
+    /** What the relay last said about the TV. `gone`: no connection for longer than a renewal takes. */
+    update(next: RemoteDevice, gone: boolean) {
+      const settle = gone !== lost || next !== device ? waiting.splice(0) : [];
+      if (next !== device) version++;
+      device = next;
+      lost = gone;
+      for (const { resolve, reject } of settle) if (gone) reject(); else resolve(state(next));
+    },
+    hear(text: string) {
+      let message: { type?: unknown; id?: unknown; r?: unknown; status?: unknown; body?: unknown };
+      try { message = JSON.parse(text); } catch { return; }
+      if (message?.type === "answer" && message.id === device?.id) asked.get(Number(message.r))?.resolve(pageAnswer(Number(message.status), message.body));
+    },
+    /** An answer still on its way was lost with the old connection. Only looking something up may be asked twice. */
+    reconnected() {
+      for (const { command } of asked.values()) if (command.t === "browse") send(command);
+    }
+  };
 }
 
 // ── Titles on their way to a TV ──
 
-/** Behind the `#`, so it reaches no server. The page that opens asks before anything plays. */
+/** Behind the `#`, so it reaches no server. The page that opens shows the title: nothing plays before a tap there. */
 export const titleHash = (title: RemoteTitle) => `#open=${encodeURIComponent(JSON.stringify(title))}`;
 
 export function readTitleHash(hash: string): RemoteTitle | null {
@@ -83,13 +127,6 @@ export function readTitleHash(hash: string): RemoteTitle | null {
     return type === "tv" && Number.isSafeInteger(season) && Number.isSafeInteger(episode) ? { ...known, season, episode } : known;
   } catch { return null; }
 }
-
-export const openCommand = ({ type, id, season, episode }: RemoteTitle) =>
-  ({ t: "open", play: true, type, id, ...(season !== undefined && episode !== undefined ? { season, episode } : {}) });
-
-/** Whether the TV plays what it was asked to; without an episode the TV picks one itself. */
-export const isPlaying = (playback: RemotePlayback | null | undefined, { type, id, season, episode }: RemoteTitle) =>
-  playback?.type === type && playback.id === id && (episode === undefined || (playback.season === season && playback.episode === episode));
 
 // ── TVs at home ──
 
