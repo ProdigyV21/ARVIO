@@ -283,8 +283,8 @@ open class PrintStream(private val o: OutputStream) : FilterOutputStream(o) {
     open fun println(s: Any? = "") { o.write((s.toString() + "\n").encodeToByteArray()) }
     open fun print(s: Any?) { o.write(s.toString().encodeToByteArray()) }
     object Log : PrintStream(ByteArrayOutputStream(16)) {
-        override fun println(s: Any?) { NSLog("%@", s.toString()) }
-        override fun print(s: Any?) { NSLog("%@", s.toString()) }
+        override fun println(s: Any?) { arvio.compat.note(s.toString()) }
+        override fun print(s: Any?) { arvio.compat.note(s.toString()) }
         override fun write(b: Int) {}
         override fun write(b: ByteArray, off: Int, len: Int) {}
     }

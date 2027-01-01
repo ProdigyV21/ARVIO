@@ -128,7 +128,7 @@ internal class RealCall(val client: OkHttpClient, private val original: Request,
     internal fun runAsync(cb: Callback) {
         try {
             val r = try { run() } catch (e: IOException) { cb.onFailure(this, e); return } catch (e: Throwable) { cancel(); cb.onFailure(this, IOException("canceled due to $e", e)); throw e }
-            try { cb.onResponse(this, r) } catch (e: IOException) { platform.Foundation.NSLog("%@", "OkHttp callback failure: $e") }
+            try { cb.onResponse(this, r) } catch (e: IOException) { arvio.compat.note("OkHttp callback failure: $e") }
         } finally { client.dispatcher.done(this) }
     }
     private fun run(): Response = try { Chain(0, original, client.connectTimeoutMillis, client.readTimeoutMillis, client.writeTimeoutMillis).proceed(original).also { if (stop) { it.close(); throw IOException("Canceled") } } } catch (e: IOException) { events.callFailed(this, e); throw e }

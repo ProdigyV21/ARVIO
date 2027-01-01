@@ -51,9 +51,9 @@ jobs:
         working-directory: ios
         run: |
           set +e
-          gradle :core:iosSimulatorArm64Test --console=plain --no-parallel "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC" > /tmp/out.txt 2>&1; R=$?
+          gradle :core:linkDebugTestIosSimulatorArm64 --console=plain --no-parallel "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC" > /tmp/out.txt 2>&1; R=$?
           grep -E '^e: |BUILD|Could not|FAILED|OutOfMemory|Uncaught' /tmp/out.txt | cut -c1-400 | head -100
-          python3 ci/results.py core/build/test-results/iosSimulatorArm64Test
+          [ $R = 0 ] && python3 ci/unit.py core/build/bin/iosSimulatorArm64/debugTest/test.kexe
           tail -40 /tmp/out.txt | cut -c1-600
           exit $R
   # mpv and FFmpeg; kept, and only built again when its script changes.

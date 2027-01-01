@@ -199,7 +199,7 @@ open class Thread(private val target: Runnable? = null, name: String? = null) : 
                 run()
             } catch (e: kotlin.Throwable) {
                 val h = uncaughtExceptionHandler ?: getDefaultUncaughtExceptionHandler()
-                if (h != null) h.uncaughtException(this, e) else NSLog("%@", "Uncaught in $name: ${e.stackTraceToString()}")
+                if (h != null) h.uncaughtException(this, e) else arvio.compat.note("Uncaught in $name: ${e.stackTraceToString()}")
             } finally {
                 done.countDown()
             }

@@ -111,7 +111,7 @@ internal object Codecs {
             }
         }
         ModelRegistry.enums[k]?.let { e -> return object : Codec() { override val zero get() = e.entries.firstOrNull(); override fun read(r: JsonReader): Any? { if (r.peek() == JsonToken.NULL) { r.nextNull(); return null }; return e.byName[r.nextString()] } } }
-        val m = ModelRegistry.models[k] ?: run { platform.Foundation.NSLog("%@", "Gson: no model for ${raw.name}"); throw IllegalArgumentException("Gson on iOS does not know ${raw.name}; see ios/tools/prepare.py") }
+        val m = ModelRegistry.models[k] ?: run { arvio.compat.note("Gson: no model for ${raw.name}"); throw IllegalArgumentException("Gson on iOS does not know ${raw.name}; see ios/tools/prepare.py") }
         return ModelCodec(raw, m, m.fields.map { f -> f.adapter?.let { a -> a().let { x -> object : Codec() { override fun read(r: JsonReader) = (x as TypeAdapter<Any?>).readSafe(r) } } } ?: sub(f.type, args) })
     }
     private fun list(r: JsonReader, x: Codec, nulls: Boolean): ArrayList<Any?>? {
@@ -153,7 +153,7 @@ internal object Codecs {
             is java.util.Locale, is java.util.UUID, is java.net.URI, is java.net.URL -> w.value(o.toString())
             else -> {
                 ModelRegistry.ready
-                val m = ModelRegistry.models[o::class] ?: run { platform.Foundation.NSLog("%@", "Gson: no model for ${o::class.qualifiedName}"); throw IllegalArgumentException("Gson on iOS does not know ${o::class.qualifiedName}; see ios/tools/prepare.py") }
+                val m = ModelRegistry.models[o::class] ?: run { arvio.compat.note("Gson: no model for ${o::class.qualifiedName}"); throw IllegalArgumentException("Gson on iOS does not know ${o::class.qualifiedName}; see ios/tools/prepare.py") }
                 val v = m.get(o)
                 w.beginObject()
                 for (i in v.indices) { val f = m.fields[i]; if (f.skip) continue; w.name(f.names[0]); val a = f.adapter; if (a != null) (a() as TypeAdapter<Any?>).writeSafe(w, v[i]) else write(w, v[i]) }

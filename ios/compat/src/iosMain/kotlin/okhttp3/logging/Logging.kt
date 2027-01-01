@@ -1,6 +1,6 @@
 package okhttp3.logging
 import okhttp3.*
-class HttpLoggingInterceptor(private val log: Logger = Logger { platform.Foundation.NSLog("%@", it) }) : Interceptor {
+class HttpLoggingInterceptor(private val log: Logger = Logger { arvio.compat.note(it) }) : Interceptor {
     enum class Level { NONE, BASIC, HEADERS, BODY }
     fun interface Logger { fun log(message: String) }
     var level = Level.NONE
