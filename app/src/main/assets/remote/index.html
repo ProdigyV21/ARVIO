@@ -328,7 +328,7 @@ function times(ms){$('seek').style.setProperty('--at',ms/p.duration*100+'%');$('
 const grip=on=>{seeking=on;$('timeline').classList.toggle('drag',on)};
 $('seek').onpointerdown=()=>{tap();grip(true)};$('seek').oninput=()=>{grip(true);times(+$('seek').value)};
 $('seek').onpointerup=$('seek').onpointercancel=()=>setTimeout(grip,0,false);
-$('seek').onchange=()=>{const ms=+$('seek').value;p.position=ms;readAt=Date.now();grip(false);tap();send({t:'seek',ms})};
+$('seek').onchange=()=>{const ms=+$('seek').value;p.position=ms;if(p.sleepLeft)p.sleepLeft+=readAt-Date.now();readAt=Date.now();grip(false);tap();send({t:'seek',ms})};
 // Two layers each, so that one picture melts into the next.
 const layers={wash:all('.wash'),hero:all('.hero')},shown={wash:'',hero:''};
 function paint(kind,address=''){if(shown[kind]===address)return;shown[kind]=address;const [old,next]=layers[kind];layers[kind].reverse();old.classList.remove('on');if(!address)return;
