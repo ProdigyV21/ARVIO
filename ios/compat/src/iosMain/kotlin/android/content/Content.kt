@@ -1,6 +1,7 @@
 @file:Suppress("unused", "UNCHECKED_CAST")
 package android.content
 
+import kotlinx.cinterop.useContents
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.res.AssetManager
@@ -252,5 +253,5 @@ object Links {
         platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) { platform.UIKit.UIApplication.sharedApplication.openURL(u, emptyMap<Any?, Any?>(), null) }
     }
     fun top(): platform.UIKit.UIViewController? { val w = platform.UIKit.UIApplication.sharedApplication.windows.firstOrNull { (it as platform.UIKit.UIWindow).isKeyWindow() } as? platform.UIKit.UIWindow; var c = w?.rootViewController; while (c?.presentedViewController != null) c = c.presentedViewController; return c }
-    private fun share(x: List<Any>) = platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) { val t = top() ?: return@dispatch_async; val v = platform.UIKit.UIActivityViewController(x, null); v.popoverPresentationController?.sourceView = t.view; t.presentViewController(v, true, null) }
+    private fun share(x: List<Any>) = platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) { val t = top() ?: return@dispatch_async; val v = platform.UIKit.UIActivityViewController(x, null); v.popoverPresentationController?.let { p -> p.sourceView = t.view; p.permittedArrowDirections = 0uL; p.sourceRect = t.view.bounds.useContents { platform.CoreGraphics.CGRectMake(size.width / 2, size.height / 2, 0.0, 0.0) } }; t.presentViewController(v, true, null) }
 }

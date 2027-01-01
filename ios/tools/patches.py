@@ -6,6 +6,8 @@ AI = "com/arflix/tv/ui/screens/player/engine/exoplayer/AiSubtitleRenderersFactor
 P = "com/arflix/tv/"
 
 PATCHES = [
+    # An update is an IPA here; the release on GitHub holds both.
+    (P + "updater/AbiSelector.kt", 'it.name.endsWith(".apk", ignoreCase = true)', 'it.name.endsWith(".ipa", ignoreCase = true)'),
     # The screen with a crash report is a screen of its own process on Android.
     ("com/arflix/tv/MainActivity.kt", """            val crashIntent = android.content.Intent(this, com.arflix.tv.ui.screens.crash.CrashReportActivity::class.java).apply {
                 putExtra(com.arflix.tv.ui.screens.crash.CrashReportActivity.EXTRA_CRASH_ID, crashId)

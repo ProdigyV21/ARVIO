@@ -73,7 +73,7 @@ def generate(res_dirs, assets, out, kotlin, report):
                                 add(el.tag, n)
                             tab = values.setdefault(lang, {"string": {}, "plurals": {}})
                             if el.tag == "string":
-                                tab["string"][n] = android_text(el)
+                                tab["string"][n] = android_text(el).replace("APK", "IPA")
                             else:
                                 tab["plurals"][n] = {i.get("quantity"): android_text(i) for i in el}
                         elif el.tag == "color" and q == "":
