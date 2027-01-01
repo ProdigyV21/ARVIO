@@ -8,23 +8,26 @@ import { openAndPlay } from "@/lib/playIntent";
 import { useAppPick } from "@/lib/store";
 import type { MediaItem } from "@/lib/types";
 
-/** Set by Home and Search on a computer: rows and pages inside show posters with buttons under the mouse. */
+/** Set by Home and Search outside TV browsers: rows and pages inside show posters, with buttons under a mouse. */
 const PcHome = createContext<{ onPlay: (item: MediaItem) => void } | null>(null);
 export const PcHomeProvider = PcHome.Provider;
 export const usePcHome = () => useContext(PcHome);
 
-/** The value for PcHomeProvider: Play opens the title and starts it. Null outside the computer layout. */
+/** The value for PcHomeProvider: Play opens the title and starts it. Null in TV browsers. */
 export function usePcCards(onOpen: (item: MediaItem) => unknown) {
   const pc = usePcLayout();
   return useMemo(() => pc ? { onPlay: (item: MediaItem) => openAndPlay(item, onOpen) } : null, [pc, onOpen]);
 }
 
-/** A title card plus the buttons that appear while the mouse is on it. The right-click menu has the same actions for the keyboard. */
+/** A title card plus the buttons that appear while the mouse is on it. The menu of a right click or a long press has the same actions for keyboard and touch. */
 export function PcCard({ item, wide, children }: { item: MediaItem; wide?: boolean; children: ReactNode }) {
   const [hovered, setHovered] = useState(false);
+  // Only a real mouse: a tap also reports "enter", and a page that changes on it makes iPads and iPhones
+  // wait for a second tap before they open the card.
+  const over = (event: React.PointerEvent) => { if (event.pointerType === "mouse") setHovered(true); };
   // Move as well: coming back from a title, the page appears under a mouse that never "entered" the card.
   return (
-    <div className={`pc-card ${wide ? "is-wide" : ""} ${hovered ? "is-hovered" : ""}`} onMouseEnter={() => setHovered(true)} onMouseMove={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+    <div className={`pc-card ${wide ? "is-wide" : ""} ${hovered ? "is-hovered" : ""}`} onPointerEnter={over} onPointerMove={over} onPointerLeave={() => setHovered(false)}>
       {children}
       {hovered && <PcCardActions item={item} wide={wide} />}
     </div>

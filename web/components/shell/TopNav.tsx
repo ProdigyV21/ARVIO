@@ -13,7 +13,7 @@ import { useEntitlement } from "@/lib/entitlementContext";
 import { trialRemainingLabel } from "@/lib/entitlementPolicy";
 import { MembershipCheckout } from "./MembershipCheckout";
 import { NavSearch } from "./NavSearch";
-import { usePcLayout } from "@/lib/pcLayout";
+import { useBarSearch, usePcLayout } from "@/lib/pcLayout";
 import { screenTitle } from "@/lib/screenTitle";
 import { navRevealAt, nextNavReveal } from "@/lib/navReveal";
 import { pageScrollIsAutomatic } from "@/lib/pageScroll";
@@ -33,6 +33,7 @@ const nav = [
 export function TopNav({ guest = false }: { guest?: boolean }) {
   const translateUi = useTranslation();
   const pc = usePcLayout();
+  const barSearch = useBarSearch();
   const { view, section, setSection, switchProfile, goToLogin, activeProfile, avatarImages, settings, closeDetails, selected } = useAppPick("view", "section", "setSection", "switchProfile", "goToLogin", "activeProfile", "avatarImages", "settings", "closeDetails", "selected");
   // Per-screen tab titles ("Home · ARVIO"), so history, tabs and screen
   // readers say where the user is.
@@ -138,8 +139,8 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
           <span className="profile-name-text">{activeProfile?.name ?? ""}</span>
         </div>}
         <nav aria-label={translateUi("ARVIO navigation")}>
-          {/* On a computer Search is the field beside the menu. */}
-          {visibleNav.filter((item) => !(pc && item.id === "search")).map((item) => {
+          {/* A wide window has the search field beside the menu instead. */}
+          {visibleNav.filter((item) => !(barSearch && item.id === "search")).map((item) => {
             const Icon = item.icon;
             const current = !selected && section === item.id;
             return (
@@ -163,7 +164,7 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
             );
           })}
         </nav>
-        {pc && visibleNav.some((item) => item.id === "search") && <NavSearch />}
+        {barSearch && visibleNav.some((item) => item.id === "search") && <NavSearch />}
         <div className="top-right">
           {guest && <button type="button" className="guest-signin" onClick={goToLogin}>{translateUi("Sign in")} <ArrowRight size={16} aria-hidden /></button>}
           {!guest && trialActive && (

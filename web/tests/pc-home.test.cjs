@@ -61,10 +61,17 @@ test('the rotation stays within the thumbnails; picking one stops it', () => {
   assert.equal(hero.getState().preview.id, 4);
 });
 
-test('the computer layout needs a wide window and a mouse, and never a TV browser', () => {
+test('tablets and phones get the same layout as computers, a TV browser never does', () => {
   const source = fs.readFileSync(path.join(__dirname, '../lib/pcLayout.ts'), 'utf8');
-  assert.match(source, /\(min-width: 981px\) and \(hover: hover\) and \(pointer: fine\)/);
   assert.match(source, /!isTvMode\(\)/);
+  // A mouse or a wide window as a condition left every iPad and phone with the old pages.
+  assert.doesNotMatch(source, /matchMedia\([^)]*hover|"[^"]*\((hover|pointer|any-hover):/);
+});
+
+test('only a mouse opens the buttons on a poster, so one tap opens the title on a touch screen', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../components/media/PcCard.tsx'), 'utf8');
+  assert.match(source, /pointerType === "mouse"/);
+  assert.doesNotMatch(source, /onMouse(Enter|Move|Over)/);
 });
 
 test("the menu bar's search field keeps its own text while the Search page loads", () => {

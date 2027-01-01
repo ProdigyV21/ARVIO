@@ -73,6 +73,16 @@ export function traktWatchedKeys(movies: unknown[], shows: unknown[]) {
   return keys;
 }
 
+/** Removed from Continue Watching by the user, and not watched again since. */
+export function isDismissedFromContinueWatching(item: MediaItem, dismissals: Map<string, number>) {
+  const showKey = item.mediaType === "movie" ? `movie:${item.id}` : `tv:${item.id}`;
+  const exactKey = item.mediaType === "tv" && item.seasonNumber != null && item.episodeNumber != null
+    ? `${showKey}:${item.seasonNumber}:${item.episodeNumber}`
+    : showKey;
+  const dismissedAt = Math.max(dismissals.get(showKey) ?? 0, dismissals.get(exactKey) ?? 0);
+  return dismissedAt > 0 && (item.activityAt ?? 0) <= dismissedAt;
+}
+
 export function filterWatchedContinueWatching(items: MediaItem[], watchedKeys: Set<string>, addons: InstalledAddon[], completions?: Map<string, number>) {
   const nonLive = items.filter((item) => !isLiveStreamOrSportsItem(item, addons));
   if (!watchedKeys.size) return nonLive;

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { useAppPick } from "@/lib/store";
 
-/** The search field in the menu bar on a computer. Clicking it, "/" or typing opens the Search page; Tab only passes through. */
+/** The search field in the menu bar on wide windows. Clicking it, "/" or typing opens the Search page; Tab only passes through. */
 export function NavSearch() {
   const translateUi = useTranslation();
   const { query, setQuery, section, setSection, selected, closeDetails } = useAppPick("query", "setQuery", "section", "setSection", "selected", "closeDetails");
