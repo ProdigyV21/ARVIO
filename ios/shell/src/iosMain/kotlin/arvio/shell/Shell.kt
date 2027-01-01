@@ -36,6 +36,7 @@ import com.arflix.tv.generated.registerGsonModels
 import com.arflix.tv.generated.registerRetrofitServices
 import kotlin.reflect.KClass
 import kotlinx.coroutines.delay
+import platform.UIKit.UIApplication
 import platform.UIKit.UIViewController
 
 /** What iOS does when the app asks for it. */
@@ -81,10 +82,12 @@ object Shell {
     internal fun later(f: () -> Unit) { android.os.Handler(android.os.Looper.getMainLooper()).post(f) }
 
     /** Once, when the app starts. The engines are C libraries that Swift brings along; without one its part of the app is off. */
-    fun start(host: ShellHost, player: arvio.compat.player.MpvHost?, telegram: arvio.compat.host.TelegramHost?, onnx: arvio.compat.host.OnnxHost?, speech: arvio.compat.host.SpeechHost?, frames: arvio.compat.host.FrameHost?, sound: arvio.compat.host.SoundTapHost?) {
+    fun start(host: ShellHost, player: arvio.compat.player.MpvHost?, telegram: arvio.compat.host.TelegramHost?, onnx: arvio.compat.host.OnnxHost?, speech: arvio.compat.host.SpeechHost?, frames: arvio.compat.host.FrameHost?, sound: arvio.compat.host.SoundTapHost?, pip: arvio.compat.player.PipHost?) {
         this.host = host
         Players.host = player
         Hosts.telegram = telegram; Hosts.onnx = onnx; Hosts.speech = speech; Hosts.frames = frames; Hosts.sound = sound
+        small = pip
+        android.app.Pip.enter = { Players.showing()?.let { pip?.start(it) } == true }
         registerGsonModels(arvio.compat.gson.ModelRegistry)
         registerRetrofitServices()
         arvio.compat.di.Di.graph = HiltGraph
@@ -152,10 +155,25 @@ object Shell {
         a.activity?.shellIntent(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
 
+    private var small: arvio.compat.player.PipHost? = null
+    private var inSmall = false
+    /** The film moved to the small window, or came back from it. For the page that is the same as on Android: paused, but seen. */
+    fun pip(on: Boolean) {
+        if (on == inSmall) return
+        inSmall = on
+        val a = screens.lastOrNull()?.activity ?: return
+        a.isInPictureInPictureMode = on
+        a.onPictureInPictureModeChanged(on, a.resources.configuration)
+        if (on) { if (resumed) { resumed = false; a.shellPause() } }
+        else if (UIApplication.sharedApplication.applicationState == platform.UIKit.UIApplicationState.UIApplicationStateBackground) toBack() else active()
+    }
+    /** Its buttons: 0 back, 1 play or pause, 2 forward. */
+    fun pipButton(n: Int) { try { android.app.Pip.params?.actions?.getOrNull(n)?.actionIntent?.send() } catch (_: Exception) {} }
+
     fun toFront() { if (!started) { started = true; screens.forEach { it.activity?.shellStart() } } }
-    fun active() { toFront(); if (!resumed) { resumed = true; screens.lastOrNull()?.activity?.shellResume() } }
+    fun active() { toFront(); if (!resumed && !inSmall) { resumed = true; screens.lastOrNull()?.activity?.shellResume() } }
     fun inactive() { if (resumed) { resumed = false; screens.lastOrNull()?.activity?.shellPause() } }
-    fun toBack() { inactive(); if (started) { started = false; screens.forEach { it.activity?.shellStop() } } }
+    fun toBack() { if (inSmall) return; inactive(); if (started) { started = false; screens.forEach { it.activity?.shellStop() } } }
     fun lowMemory() { app.onLowMemory(); screens.forEach { it.activity?.onLowMemory() } }
 
     fun controller(): UIViewController = ComposeUIViewController(configure = { enforceStrictPlistSanityCheck = false }) { Page() }

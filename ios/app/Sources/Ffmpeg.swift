@@ -34,6 +34,7 @@ private class MediaReader {
         av_dict_set(&o, "rw_timeout", "15000000", 0)
         av_dict_set(&o, "reconnect", "1", 0)
         if let agent { av_dict_set(&o, "user_agent", agent, 0) }
+        if let ca = Bundle.main.path(forResource: "cacert", ofType: "pem") { av_dict_set(&o, "ca_file", ca, 0); av_dict_set(&o, "tls_verify", "1", 0) }
         if !headers.isEmpty { av_dict_set(&o, "headers", headers.map { "\($0.key): \($0.value)\r\n" }.joined(), 0) }
         var p: UnsafeMutablePointer<AVFormatContext>? = f
         let r = avformat_open_input(&p, url, nil, &o)

@@ -44,6 +44,7 @@ class ExoPlayer internal constructor(private val b: Builder) : Player, MpvEvents
     var videoFormat: Format? = null; private set
     var audioFormat: Format? = null; private set
     internal val picture get() = m.view
+    internal val handle get() = m
     /** mpv itself draws subtitles that are pictures; texts go to the app. */
     internal var hideText = false; set(v) { if (field != v) { field = v; whoDraws() } }
     /** Sound and subtitle timing, in microseconds. */

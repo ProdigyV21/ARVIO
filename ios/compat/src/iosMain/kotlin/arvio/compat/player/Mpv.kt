@@ -7,5 +7,8 @@ interface MpvHandle { val view: UIView; fun command(args: List<String>): Int; fu
 /** What a player tells, always on the main thread and in order. */
 interface MpvEvents { fun property(name: String, value: String?); fun event(name: String, reason: String?, error: Int); fun log(prefix: String, level: String, text: String) }
 interface MpvHost { /** [audioOnly] players need no picture. */ fun create(events: MpvEvents, audioOnly: Boolean): MpvHandle }
-object Players { var host: MpvHost? = null; internal val open = HashMap<Int, androidx.media3.exoplayer.ExoPlayer>()
+/** The small window of iOS that a film goes on in. [start]: false when it can't. */
+interface PipHost { fun start(player: MpvHandle): Boolean; fun stop() }
+object Players { /** The film or channel that shows now. */ fun showing(): MpvHandle? = open.values.filter { it.playWhenReady && it.videoFormat != null }.maxByOrNull { it.audioSessionId }?.handle
+    var host: MpvHost? = null; internal val open = HashMap<Int, androidx.media3.exoplayer.ExoPlayer>()
     init { android.media.audiofx.Effects.listener = { s, f -> android.os.Handler(android.os.Looper.getMainLooper()).post { open[s]?.effects(f) } } } }

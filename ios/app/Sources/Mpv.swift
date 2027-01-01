@@ -63,6 +63,15 @@ final class MpvPlayer: CompatMpvHandle {
     }()
 
     var view: UIView { video }
+    /// For the small window, which draws by itself.
+    var core: OpaquePointer? { h }
+
+    /// The same list of trusted certificates as browsers have; FFmpeg can't ask iOS.
+    private static func trust(_ option: (String, String) -> Void) {
+        guard let ca = Bundle.main.path(forResource: "cacert", ofType: "pem") else { option("tls-verify", "no"); return }
+        option("tls-ca-file", ca)
+        option("tls-verify", "yes")
+    }
 
     init(events: CompatMpvEvents, audioOnly: Bool) {
         self.events = events
@@ -84,7 +93,7 @@ final class MpvPlayer: CompatMpvHandle {
         option("input-vo-keyboard", "no"); option("osc", "no"); option("ytdl", "no"); option("osd-level", "0")
         option("audio-channels", "auto-safe"); option("volume-max", "300"); option("pause", "yes")
         option("sub-auto", "no"); option("audio-file-auto", "no"); option("sub-visibility", "no"); option("sub-font-provider", "none")
-        option("cache", "yes"); option("cache-secs", "60"); option("network-timeout", "30"); option("tls-verify", "no")
+        option("cache", "yes"); option("cache-secs", "60"); option("network-timeout", "30"); Self.trust(option)
         option("hls-bitrate", "max"); option("demuxer-lavf-o", "reconnect=1,reconnect_streamed=1,reconnect_delay_max=4"); option("save-position-on-quit", "no")
         mpv_initialize(h)
         mpv_set_wakeup_callback(h, { p in Unmanaged<MpvPlayer>.fromOpaque(p!).takeUnretainedValue().wake() }, Unmanaged.passUnretained(self).toOpaque())

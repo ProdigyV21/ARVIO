@@ -60,3 +60,23 @@ targets:
         FRAMEWORK_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/../shell/build/arvio/$(PLATFORM_NAME)"]
         SWIFT_OBJC_BRIDGING_HEADER: Sources/ARVIO-Bridging.h
         OTHER_LDFLAGS: ["$(inherited)", "-framework", "ArvioApp", "-ObjC"]
+  ARVIOUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: ARVIO
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.arvio.app.uitests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TARGETED_DEVICE_FAMILY: "1,2"
+schemes:
+  ARVIO:
+    build:
+      targets: { ARVIO: all }
+  ARVIOUITests:
+    build:
+      targets: { ARVIO: all, ARVIOUITests: [test] }
+    test:
+      targets: [ARVIOUITests]

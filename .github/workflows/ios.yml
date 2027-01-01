@@ -103,6 +103,11 @@ jobs:
       - name: app
         working-directory: ios
         run: bash ci/app.sh ${{ matrix.sdk }} ${{ matrix.bin }} ${{ matrix.config }}
+      - name: walk
+        if: matrix.kind == 'simulator'
+        working-directory: ios
+        timeout-minutes: 40
+        run: bash ci/test.sh $(cat ci/walk.txt)
       - uses: actions/upload-artifact@v4
         if: always()
         with:

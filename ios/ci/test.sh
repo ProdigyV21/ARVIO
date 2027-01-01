@@ -1,0 +1,31 @@
+#!/bin/bash
+# test.sh <steps>: walks through the app on an iPhone and an iPad simulator. The pictures end up in the log (and the artifact).
+cd "$(dirname "$0")/.."
+STEPS="$PWD/ci/steps/${1:-start}.txt"; OUT="$PWD/build/out/shots"; mkdir -p "$OUT"
+[ -f "$STEPS" ] || exit 1
+xcodebuild -project app/ARVIO.xcodeproj -scheme ARVIOUITests -sdk iphonesimulator -configuration Debug -destination "generic/platform=iOS Simulator" \
+  -derivedDataPath build/dd ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build-for-testing > /tmp/bt.txt 2>&1 || { grep -E "error:" /tmp/bt.txt | sort -u | head -20; tail -20 /tmp/bt.txt | cut -c1-400; exit 1; }
+RUN=$(ls build/dd/Build/Products/*.xctestrun | head -1)
+xcrun simctl list devices available | grep -E "iPhone|iPad" | head -30
+PHONE=$(xcrun simctl list devices available | grep -E "iPhone 1[67] \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
+PAD=$(xcrun simctl list devices available | grep -E "iPad (Air|Pro) 11" | tail -1 | grep -oE "[0-9A-F-]{36}")
+[ -n "$PHONE" ] || PHONE=$(xcrun simctl list devices available | grep iPhone | head -1 | grep -oE "[0-9A-F-]{36}")
+[ -n "$PAD" ] || PAD=$(xcrun simctl list devices available | grep iPad | head -1 | grep -oE "[0-9A-F-]{36}")
+for K in phone pad; do
+  D=$PHONE; [ $K = pad ] && D=$PAD
+  xcrun simctl bootstatus "$D" -b > /dev/null 2>&1
+  xcrun simctl spawn "$D" log stream --level debug --style compact --predicate 'process == "ARVIO"' > "$OUT/$K.log" 2>/dev/null &
+  L=$!
+  TEST_RUNNER_ARVIO_OUT="$OUT/$K" TEST_RUNNER_ARVIO_STEPS="$STEPS" xcodebuild -xctestrun "$RUN" -destination "id=$D" test-without-building > "/tmp/$K.txt" 2>&1
+  echo "== $K: $?"; grep -E "STEP|error:|Crash|crash|Terminating" "/tmp/$K.txt" | cut -c1-300 | head -60
+  sed -n '/Attributes: Application/,/Query chain/p' "/tmp/$K.txt" | cut -c1-200 | head -150
+  kill $L
+  grep -vE "CFNetwork|boringssl|UIKitCore|RunningBoard|com.apple" "$OUT/$K.log" | tail -150 | cut -c1-400
+  ls -t ~/Library/Logs/DiagnosticReports/ARVIO* 2>/dev/null | head -1 | while read c; do echo "== crash $c"; python3 ci/crash.py "$c" | head -60; cp "$c" "$OUT/"; rm "$c"; done
+  xcrun simctl shutdown "$D"
+done
+for f in "$OUT"/*/*.png; do
+  sips -Z 1100 -s format jpeg -s formatOptions 60 "$f" --out /tmp/s.jpg > /dev/null 2>&1
+  echo "PICTURE $(basename "$(dirname "$f")")-$(basename "$f" .png) $(base64 < /tmp/s.jpg | tr -d '\n')"
+done
+exit 0

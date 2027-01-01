@@ -2,40 +2,55 @@ import AVFoundation
 import ArvioApp
 import UIKit
 
-/// Starts the app, whose screens all come from the Kotlin sources, and tells it what iOS does with it.
+/// Starts the app, whose screens all come from the Kotlin sources.
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
-    var window: UIWindow?
-    private let root = RootController()
+    fileprivate static let root = RootController()
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-        let w = UIWindow(frame: UIScreen.main.bounds)
+        Shell.shared.start(host: Self.root, player: MpvPlayers(), telegram: Telegram(), onnx: Onnx(), speech: Speech(), frames: Frames(), sound: SoundTaps(), pip: Pip.shared)
+        return true
+    }
+
+    func application(_ application: UIApplication, configurationForConnecting session: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let c = UISceneConfiguration(name: nil, sessionRole: session.role)
+        c.delegateClass = SceneDelegate.self
+        return c
+    }
+
+    func applicationDidReceiveMemoryWarning(_ application: UIApplication) { Shell.shared.lowMemory() }
+}
+
+/// Shows the app in its window and tells it what iOS does with it.
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let scene = scene as? UIWindowScene else { return }
+        let w = UIWindow(windowScene: scene)
         w.overrideUserInterfaceStyle = .dark
         w.backgroundColor = .black
-        Shell.shared.start(host: root, player: MpvPlayers(), telegram: Telegram(), onnx: Onnx(), speech: Speech(), frames: Frames(), sound: SoundTaps())
-        root.show(Shell.shared.controller())
-        w.rootViewController = root
+        if !AppDelegate.root.shown { AppDelegate.root.show(Shell.shared.controller()) }
+        w.rootViewController = AppDelegate.root
         w.makeKeyAndVisible()
         window = w
-        return true
+        open(options.urlContexts)
     }
 
-    func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        Shell.shared.link(url: url.absoluteString)
-        return true
-    }
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) { open(contexts) }
+    private func open(_ c: Set<UIOpenURLContext>) { c.forEach { Shell.shared.link(url: $0.url.absoluteString) } }
 
-    func applicationWillEnterForeground(_ application: UIApplication) { Shell.shared.toFront() }
-    func applicationDidBecomeActive(_ application: UIApplication) { Shell.shared.active() }
-    func applicationWillResignActive(_ application: UIApplication) { Shell.shared.inactive() }
-    func applicationDidEnterBackground(_ application: UIApplication) { Shell.shared.toBack() }
-    func applicationDidReceiveMemoryWarning(_ application: UIApplication) { Shell.shared.lowMemory() }
+    func sceneWillEnterForeground(_ scene: UIScene) { Shell.shared.toFront() }
+    func sceneDidBecomeActive(_ scene: UIScene) { Shell.shared.active() }
+    func sceneWillResignActive(_ scene: UIScene) { Shell.shared.inactive() }
+    func sceneDidEnterBackground(_ scene: UIScene) { Shell.shared.toBack() }
 }
 
 /// Holds the app's page: how it may turn and whether the bars of iOS show is up to the app.
 final class RootController: UIViewController, ShellHost {
     private var page: UIViewController?
+    var shown: Bool { page != nil }
     private var wanted: UIInterfaceOrientationMask = .all
     private var hidden = false
     private var cover: UIView?
