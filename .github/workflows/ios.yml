@@ -37,6 +37,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      # The Macs with macOS 15 are there at once; the app needs the newer Xcode.
+      - run: echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
@@ -57,10 +59,11 @@ jobs:
   # mpv and FFmpeg; kept, and only built again when its script changes.
   player:
     if: ${{ contains(github.event.head_commit.message, '[app]') || contains(github.event.head_commit.message, '[player]') }}
-    runs-on: macos-26-intel
+    runs-on: macos-15
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+      - run: echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
       - uses: actions/cache@v4
         id: made
         with:
@@ -75,8 +78,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { kind: simulator, runner: macos-26-intel, task: ":shell:linkDebugFrameworkIosSimulatorArm64", bin: iosSimulatorArm64/debugFramework, sdk: iphonesimulator, config: Debug }
-          - { kind: device, runner: macos-26-intel, task: ":shell:linkReleaseFrameworkIosArm64", bin: iosArm64/releaseFramework, sdk: iphoneos, config: Release }
+          - { kind: simulator, runner: macos-15, task: ":shell:linkDebugFrameworkIosSimulatorArm64", bin: iosSimulatorArm64/debugFramework, sdk: iphonesimulator, config: Debug }
+          - { kind: device, runner: macos-15, task: ":shell:linkReleaseFrameworkIosArm64", bin: iosArm64/releaseFramework, sdk: iphoneos, config: Release }
     name: app-${{ matrix.kind }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
@@ -86,6 +89,7 @@ jobs:
       MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v4
+      - run: echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
@@ -139,7 +143,6 @@ jobs:
           path: ios/build/out
           retention-days: 7
           if-no-files-found: ignore
-  # Only Macs with Apple's own processor can run the simulator app.
   walk:
     needs: app
     if: ${{ !cancelled() && contains(github.event.head_commit.message, '[app]') }}
@@ -147,6 +150,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - run: echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
       - uses: actions/download-artifact@v4
         with:
           name: arvio-simulator
@@ -154,7 +158,6 @@ jobs:
       - name: walk
         working-directory: ios
         run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
           bash ci/test.sh run "$(cat ci/walk.txt)"
       - uses: actions/upload-artifact@v4
         if: always()
