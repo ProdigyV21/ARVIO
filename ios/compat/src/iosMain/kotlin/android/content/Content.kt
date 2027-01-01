@@ -208,7 +208,7 @@ internal class Prefs private constructor(private val f: File) : SharedPreference
 }
 
 open class Intent() {
-    var action: String? = null; var data: Uri? = null; var type: String? = null; var flags = 0; var component: ComponentName? = null; internal var target: Class<*>? = null
+    var action: String? = null; var data: Uri? = null; var type: String? = null; var flags = 0; var component: ComponentName? = null; var target: Class<*>? = null
     private var x: Bundle? = null; private val cats = LinkedHashSet<String>(); private var pkg: String? = null
     constructor(a: String?) : this() { action = a }
     constructor(a: String?, u: Uri?) : this() { action = a; data = u }

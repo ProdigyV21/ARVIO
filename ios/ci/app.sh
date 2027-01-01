@@ -6,6 +6,16 @@ cd "$(dirname "$0")/.."
 mkdir -p build/out "shell/build/arvio/$SDK"
 ditto "shell/build/bin/$BIN/ArvioApp.framework" "shell/build/arvio/$SDK/ArvioApp.framework"
 grep -nE "@(protocol|interface) ArvioApp(Shell|Compat(Mpv|Tele|Onnx|Speech|Text|Voice|Sound|Heard|Frame|Film))" "shell/build/arvio/$SDK/ArvioApp.framework/Headers/ArvioApp.h" || true
+# Speech recognition and ONNX Runtime, the same version as in the Android app.
+V=$(sed -nE 's/^val sherpaOnnxVersion = "([^"]+)".*/\1/p' ../app/build.gradle.kts)
+if [ ! -d app/Libs/sherpa-onnx.xcframework ]; then
+  mkdir -p app/Libs build/sherpa
+  curl -fsSL "https://github.com/k2-fsa/sherpa-onnx/releases/download/v$V/sherpa-onnx-v$V-ios.tar.bz2" | tar xj -C build/sherpa
+  find build/sherpa -maxdepth 4 | head -40
+  ditto "$(find build/sherpa -name sherpa-onnx.xcframework | head -1)" app/Libs/sherpa-onnx.xcframework
+  ditto "$(find build/sherpa -name onnxruntime.xcframework | head -1)" app/Libs/onnxruntime.xcframework
+fi
+find app/Libs -name "*.h" | head -20
 command -v xcodegen > /dev/null || brew install -q xcodegen
 export ARVIO_VERSION=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' ../app/build.gradle.kts | head -1)
 export ARVIO_BUILD=$(sed -nE 's/^ *versionCode = ([0-9]+).*/\1/p' ../app/build.gradle.kts | head -1)

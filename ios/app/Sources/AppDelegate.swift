@@ -13,7 +13,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         let w = UIWindow(frame: UIScreen.main.bounds)
         w.overrideUserInterfaceStyle = .dark
         w.backgroundColor = .black
-        Shell.shared.start(host: root, player: MpvPlayers(), telegram: nil, onnx: nil, speech: nil, frames: nil, sound: nil)
+        Shell.shared.start(host: root, player: MpvPlayers(), telegram: Telegram(), onnx: Onnx(), speech: Speech(), frames: Frames(), sound: SoundTaps())
         root.show(Shell.shared.controller())
         w.rootViewController = root
         w.makeKeyAndVisible()

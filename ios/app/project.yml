@@ -6,6 +6,7 @@ options:
   createIntermediateGroups: true
 packages:
   MPVKit: { url: https://github.com/mpvkit/MPVKit.git, from: "0.40.0" }
+  TDLibFramework: { url: https://github.com/Swiftgram/TDLibFramework.git, from: "1.8.31" }
 settings:
   base:
     SWIFT_VERSION: "5.9"
@@ -32,6 +33,12 @@ targets:
     dependencies:
       - package: MPVKit
         product: MPVKit
+      - package: TDLibFramework
+        product: TDLibFramework
+      - framework: Libs/sherpa-onnx.xcframework
+        embed: false
+      - framework: Libs/onnxruntime.xcframework
+        embed: false
       - sdk: libsqlite3.tbd
       - sdk: libc++.tbd
       - sdk: libz.tbd
@@ -51,4 +58,5 @@ targets:
         GENERATE_INFOPLIST_FILE: "NO"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         FRAMEWORK_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/../shell/build/arvio/$(PLATFORM_NAME)"]
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/ARVIO-Bridging.h
         OTHER_LDFLAGS: ["$(inherited)", "-framework", "ArvioApp", "-ObjC"]

@@ -3,3 +3,4 @@ build/
 .kotlin/
 *.xcodeproj
 __pycache__/
+app/Libs/

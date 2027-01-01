@@ -37,7 +37,7 @@ jobs:
       matrix:
         include:
           - { kind: simulator, runner: macos-26, task: ":shell:linkDebugFrameworkIosSimulatorArm64", bin: iosSimulatorArm64/debugFramework, sdk: iphonesimulator, config: Debug }
-          - { kind: device, runner: macos-26, task: ":shell:linkReleaseFrameworkIosArm64", bin: iosArm64/releaseFramework, sdk: iphoneos, config: Release }
+          - { kind: device, runner: macos-26-intel, task: ":shell:linkReleaseFrameworkIosArm64", bin: iosArm64/releaseFramework, sdk: iphoneos, config: Release }
     name: app-${{ matrix.kind }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
@@ -55,15 +55,31 @@ jobs:
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ runner.arch }}-2.4.21-1
+      # The Kotlin part takes long; it is only built again when something in it changed.
+      - uses: actions/cache/restore@v4
+        id: made
+        with:
+          path: |
+            ios/shell/build/bin
+            ios/core/build/prepared
+          key: framework-${{ matrix.kind }}-${{ hashFiles('ios/*.kts', 'ios/*.properties', 'ios/*/build.gradle.kts', 'ios/*/src/**', 'ios/overrides/**', 'ios/tools/**', 'app/src/main/**', 'app/src/sideload/**', 'app/build.gradle.kts') }}
       - name: framework
+        if: steps.made.outputs.cache-hit != 'true'
         working-directory: ios
         run: |
           sysctl -n hw.memsize hw.ncpu; xcodebuild -version
           set +e
-          gradle ${{ matrix.task }} --console=plain > /tmp/out.txt 2>&1; R=$?
+          gradle ${{ matrix.task }} --console=plain --no-parallel "-Dorg.gradle.jvmargs=-Xmx$([ $(sysctl -n hw.memsize) -gt 12000000000 ] && echo 10g || echo 6g) -XX:+UseParallelGC" > /tmp/out.txt 2>&1; R=$?
           grep -E '^e: |error|BUILD|wrong|Could not|FAILED|Exception|OutOfMemory' /tmp/out.txt | cut -c1-400 | head -300
           tail -40 /tmp/out.txt | cut -c1-600
           exit $R
+      - uses: actions/cache/save@v4
+        if: steps.made.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ios/shell/build/bin
+            ios/core/build/prepared
+          key: ${{ steps.made.outputs.cache-primary-key }}
       - name: app
         working-directory: ios
         run: bash ci/app.sh ${{ matrix.sdk }} ${{ matrix.bin }} ${{ matrix.config }}
