@@ -66,6 +66,8 @@ object RemoteInput {
     fun type(text: String): Boolean {
         val field = textField() ?: return false
         val connection = field.onCreateInputConnection(EditorInfo()) ?: return false
+        // The TV's keyboard may still treat the last word as unfinished, and a commit replaces an unfinished word.
+        connection.finishComposingText()
         return connection.commitText(text, 1)
     }
 
