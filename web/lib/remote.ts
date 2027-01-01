@@ -31,6 +31,15 @@ export function readRemoteMessage(devices: RemoteDevice[], text: string, now = D
   return devices.some((known) => known.id === id) ? devices.map((known) => (known.id === id ? device : known)) : [...devices, device];
 }
 
+/**
+ * The TV to show. The one on screen stays there when it drops out, until it returns or another one is
+ * picked (`chosen`): no press may land on a TV nobody chose. Undefined when no TV is connected.
+ */
+export function tvOnScreen(devices: RemoteDevice[], chosen: string, shown?: RemoteDevice): RemoteDevice | undefined {
+  if (!devices.length) return undefined;
+  return devices.find(({ id }) => id === chosen) ?? devices.find(({ id }) => id === shown?.id) ?? shown ?? devices[0];
+}
+
 export function positionNow({ playback, at }: RemoteDevice, now = Date.now()): number {
   if (!playback) return 0;
   const position = playback.position + (playback.playing ? (now - at) * playback.speed : 0);
@@ -69,6 +78,7 @@ const ANSWER_MS = 15_000;
 export function remoteCalls(send: (command: Record<string, unknown>) => void) {
   let device: RemoteDevice | null = null;
   let lost = false;
+  let opening = true;
   let version = 0;
   let count = 0;
   let waiting: Array<{ resolve: (answer: PageAnswer) => void; reject: () => void }> = [];
@@ -85,6 +95,10 @@ export function remoteCalls(send: (command: Record<string, unknown>) => void) {
       const url = new URL(path, "http://tv");
       if (url.pathname === "/state") {
         if (device && !lost && url.searchParams.get("v") !== String(version)) return state(device);
+        // A page that opens while the TV is out of reach has to be told so; later it hears that from `update`.
+        const first = opening;
+        opening = false;
+        if (first && lost) throw new Error("lost");
         return new Promise((resolve, reject) => waiting.push({ resolve, reject }));
       }
       if (url.pathname.startsWith("/browse/")) return ask({ ...Object.fromEntries(url.searchParams), t: "browse", what: url.pathname.slice(8) });
@@ -97,10 +111,12 @@ export function remoteCalls(send: (command: Record<string, unknown>) => void) {
     /** What the relay last said about the TV. `gone`: no connection for longer than a renewal takes. */
     update(next: RemoteDevice, gone: boolean) {
       const settle = gone !== lost || next !== device ? waiting.splice(0) : [];
+      const back = lost && !gone;
       if (next !== device) version++;
       device = next;
       lost = gone;
       for (const { resolve, reject } of settle) if (gone) reject(); else resolve(state(next));
+      if (back) this.reconnected();
     },
     hear(text: string) {
       let message: { type?: unknown; id?: unknown; r?: unknown; status?: unknown; body?: unknown };
@@ -109,6 +125,7 @@ export function remoteCalls(send: (command: Record<string, unknown>) => void) {
     },
     /** An answer still on its way was lost with the old connection. Only looking something up may be asked twice. */
     reconnected() {
+      if (lost) return;
       for (const { command } of asked.values()) if (command.t === "browse") send(command);
     }
   };

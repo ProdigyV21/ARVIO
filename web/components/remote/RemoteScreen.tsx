@@ -9,7 +9,7 @@ import { HttpError } from "@/lib/http";
 import { LanguageProvider, useDirection, useLanguage, useTranslation } from "@/lib/i18n";
 import { openLiveChannel } from "@/lib/liveSync";
 import {
-  homeTvs, inviteRemoteGuest, markRemoteUsed, readRemoteMessage, readTitleHash, remoteAccess, remoteCalls, remoteGuests, revokeRemoteGuest, saveHomeTvs, titleHash, tvAddress,
+  homeTvs, inviteRemoteGuest, markRemoteUsed, readRemoteMessage, readTitleHash, remoteAccess, remoteCalls, remoteGuests, revokeRemoteGuest, saveHomeTvs, titleHash, tvAddress, tvOnScreen,
   type RemoteDevice, type RemoteGuest, type RemoteTitle
 } from "@/lib/remote";
 import remotePage from "@/lib/remotePage.json";
@@ -25,7 +25,7 @@ const TVS_REPORT_MS = 3_000;
 const LOST_AFTER_MS = 3_000;
 type Calls = ReturnType<typeof remoteCalls>;
 /** What the TV's page finds here: its calls, and the buttons only a page inside ARVIO has. */
-type PageHost = Pick<Calls, "call"> & { wanted?: RemoteTitle | null; opened?: () => void; close?: () => void; tvs?: () => void; guests?: () => void };
+type PageHost = Pick<Calls, "call"> & { name?: string; wanted?: RemoteTitle | null; opened?: () => void; close?: () => void; tvs?: () => void; guests?: () => void };
 /** Why there is no cloud remote: not signed in, no Premium, or a guest link that ended. */
 type Closed = "signedOut" | "premium" | "linkEnded" | null;
 
@@ -107,7 +107,7 @@ function Remote() {
     });
     channel.current = opened;
     // Closing reports a lost connection too.
-    return () => { opened.close(); clearTimeout(settled); channel.current = null; setDevices([]); setLost(false); };
+    return () => { opened.close(); clearTimeout(settled); channel.current = null; setDevices([]); setShown(undefined); setLost(false); };
   }, [auth, guestLink, ready, visit]);
 
   useEffect(() => {
@@ -119,9 +119,8 @@ function Remote() {
 
   // Closing it gives the keyboard back to the TV.
   useEffect(() => { if (!panel) document.querySelector<HTMLIFrameElement>(".rc-tv-page iframe")?.contentWindow?.focus(); }, [panel]);
-  // A TV that drops out stays on screen, out of reach, until it returns or another one is picked: no press may land on a TV nobody chose.
-  const device = devices.find(({ id }) => id === chosen) ?? devices.find(({ id }) => id === shown?.id) ?? (devices.length ? shown : undefined) ?? devices[0];
-  useEffect(() => setShown(device), [device]);
+  const device = tvOnScreen(devices, chosen, shown);
+  useEffect(() => { if (device) setShown(device); }, [device]);
   useEffect(() => { if (device && !guestLink) markRemoteUsed(); }, [device, guestLink]);
   const send = (to: string, command: Record<string, unknown>) => {
     // The TV in use stays the one in use when the one picked last time turns up.
@@ -161,7 +160,7 @@ function TvRemote({ device, lost, send, calls, host }: { device: RemoteDevice; l
   useEffect(() => { calls.current = mine; return () => { calls.current = null; }; }, [calls, mine]);
   useEffect(() => mine.update(device, lost), [mine, device, lost]);
   // One object for the life of the page.
-  const [page] = useState<PageHost>(() => ({ ...host, call: mine.call }));
+  const [page] = useState<PageHost>(() => ({ ...host, name: device.name, call: mine.call }));
   return <main className="rc-tv-page"><TvPage host={page} /></main>;
 }
 

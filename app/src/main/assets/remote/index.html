@@ -269,7 +269,7 @@ const key=k=>{tap(k==='ok'?16:8);const b=document.querySelector('#pad [data-k="'
 window.remoteKey=key;
 // A browser has its own way to close a page. In the app and on the web the TV's name leads to the other TVs.
 if(host.close){$('close').hidden=false;$('close').onclick=()=>host.close()}
-if(host.tvs){const d=$('device');d.classList.add('pick');d.setAttribute('role','button');d.tabIndex=0;d.onclick=()=>host.tvs();d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();host.tvs()}}}
+if(host.tvs){const d=$('device');d.textContent=host.name||'';d.classList.add('pick');d.setAttribute('role','button');d.tabIndex=0;d.onclick=()=>host.tvs();d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();host.tvs()}}}
 if(host.guests){labelled($('guests'),T.guests).hidden=false;$('guests').onclick=()=>host.guests()}
 /* The phone's Back closes what is open here first. False when nothing was. */
 window.remoteBack=()=>{if(sheet.open)closeSheet();else if($('type').classList.contains('on'))typing(false);else if(token&&tab!=='remote')open_('remote');else return false;return true};

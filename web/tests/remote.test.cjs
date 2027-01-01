@@ -52,6 +52,33 @@ test('the page hears what the TV does as soon as it changes, and that the TV is 
   await assert.rejects(calls.call('/command', { body: '{"t":"text","v":"Dune"}' }));
 });
 
+test('the TV on screen changes only when somebody picks another one', () => {
+  const [attic, cellar] = ['attic', 'cellar'].map((id) => tv(null, { id }));
+  const show = (devices, chosen, shown) => remote.tvOnScreen(devices, chosen, shown)?.id;
+  assert.equal(show([], 'attic', attic), undefined);
+  assert.equal(show([attic, cellar], '', undefined), 'attic');
+  assert.equal(show([attic, cellar], 'cellar', attic), 'cellar');
+  assert.equal(show([cellar, attic], '', attic), 'attic');
+  assert.equal(show([cellar], 'attic', attic), 'attic');
+  assert.equal(show([cellar], '', attic), 'attic');
+});
+
+test('a TV that was away is asked again, and a page that opens meanwhile knows', async () => {
+  const sent = [];
+  const calls = remote.remoteCalls((command) => sent.push(command.what));
+  calls.update(tv(null), true);
+  await assert.rejects(calls.call('/state?v='));
+  const state = calls.call('/state?v=');
+  const home = calls.call('/browse/home');
+  calls.reconnected();
+  assert.deepEqual(sent, ['home']);
+  calls.update(tv(null), false);
+  assert.deepEqual(sent, ['home', 'home']);
+  assert.equal((await state).ok, true);
+  calls.hear(JSON.stringify({ type: 'answer', id: 'tv-1', r: 1, status: 200, body: {} }));
+  assert.equal((await home).ok, true);
+});
+
 test('a question gets its own answer, and is asked again when the connection was renewed meanwhile', async () => {
   const sent = [];
   const calls = remote.remoteCalls((command) => sent.push(plain(command)));
