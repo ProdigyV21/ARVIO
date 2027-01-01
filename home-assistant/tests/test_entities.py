@@ -100,6 +100,19 @@ async def test_a_film_that_loads_is_not_paused_and_can_be(hass: HomeAssistant, t
     assert [command["k"] for command in tv.commands] == ["pause", "play"]
 
 
+async def test_the_position_keeps_up_with_the_speed(hass: HomeAssistant, tv: FakeTv, paired: MockConfigEntry) -> None:
+    tv.poll_seconds = 0.03
+    tv.playback = {**EPISODE, "speed": 1.5}
+    await until(lambda: float(state(hass, "number.living_room_speed")) == 1.5)
+    tv.playback["position"] = 1_860_000
+    await until(lambda: hass.states.get(PLAYER).attributes["media_position"] == 1860)
+
+
+async def test_a_live_stream_of_an_add_on_is_no_film(hass: HomeAssistant, tv: FakeTv, paired: MockConfigEntry) -> None:
+    tv.playback = {**EPISODE, "live": True, "duration": 0}
+    await until(lambda: hass.states.get(PLAYER).attributes["media_content_type"] == "video")
+
+
 async def test_the_other_buttons(hass: HomeAssistant, tv: FakeTv, paired: MockConfigEntry) -> None:
     await call(hass, "media_player.media_seek", seek_position=1200.5)
     await call(hass, "media_player.volume_up")

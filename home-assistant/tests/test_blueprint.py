@@ -4,7 +4,7 @@ from pathlib import Path
 
 from homeassistant.components.automation import async_get_blueprints
 from homeassistant.components.blueprint.models import Blueprint
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -69,3 +69,21 @@ async def test_lights_dim_for_a_film_and_come_back(hass: HomeAssistant, monkeypa
     await settle()
     await later(6)
     assert sorted((call.data["entity_id"], call.data["brightness"]) for call in calls[1:]) == [(["light.hall"], 150), (["light.lamp"], 200)]
+
+    # The film goes on while the lamps are being put back.
+    player("playing")
+    await settle()
+    seen: list[str] = []
+
+    async def turn_on(call: ServiceCall) -> None:
+        seen.append("dim" if "brightness_pct" in call.data else "back")
+        if seen == ["back"]:
+            player("playing")
+            await settle()
+
+    hass.services.async_register("light", "turn_on", turn_on)
+    player("paused")
+    await settle()
+    await later(6)
+    await settle()
+    assert seen == ["back", "back", "dim"]

@@ -77,7 +77,8 @@ class FakeTv:
         return web.json_response({"token": self.token, "id": self.device_id, "device": "Living room"})
 
     def _version(self) -> str:
-        return str(hash(json.dumps([self.playback, self.typing, self.profile])))
+        # As on the TV: that the position goes on is no news.
+        return str(hash(json.dumps([self.playback and {**self.playback, "position": None}, self.typing, self.profile])))
 
     async def _state(self, request: web.Request) -> web.Response:
         if refusal := self._refusal(request):

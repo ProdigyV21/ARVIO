@@ -3778,9 +3778,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         remotePlayback(
             args, uiState, audioTracks, selectedAudioIndex,
             isLive = args.isLiveStream || (currentSourceIsLive && !matchedIptvVodPlayback()), isPlaying = isPlaying,
-            // Idle before the first picture: it still looks for a source. While casting, both are left over from before.
-            isLoading = !isCasting && (isBuffering ||
-                !hasPlaybackStarted && (exoPlayer.playbackState == Player.STATE_IDLE || exoPlayer.playWhenReady) && uiState.error == null && !showSourceMenu),
+            isLoading = !isCasting && !isPlaying &&
+                exoPlayer.isHeldUp(seekInteraction, looksForSource = !hasPlaybackStarted && uiState.error == null && !showSourceMenu),
             positionMs = currentPosition, durationMs = playbackTrackingDurationMs(duration, currentSourceIsLive, matchedIptvVodPlayback()), speed = currentPlaybackSpeed, subtitleDelayMs = subtitleSyncOffsetMs,
             hasNext = nextEpisodeIdentity != null, hasPrevious = previousEpisodeIdentity != null,
         )

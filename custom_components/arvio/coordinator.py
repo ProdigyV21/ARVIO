@@ -74,7 +74,8 @@ class ArvioCoordinator(DataUpdateCoordinator[dict[str, Any] | None]):
                 failures += 1
                 continue
             failures = 0
-            if state.get("v") != version:
+            # Home Assistant counts the position on at normal speed, so at another speed every answer corrects it.
+            if state.get("v") != version or (state.get("playback") or {}).get("speed", 1) != 1:
                 version = str(state.get("v"))
                 self._heard(state)
 

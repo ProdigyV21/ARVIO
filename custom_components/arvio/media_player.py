@@ -90,6 +90,8 @@ class ArvioPlayer(ArvioEntity, MediaPlayerEntity):
             return None
         if self._is_channel:
             return MediaType.CHANNEL
+        if self._playback["live"]:
+            return MediaType.VIDEO
         return MediaType.TVSHOW if self._playback.get("type") == "tv" else MediaType.MOVIE
 
     @property

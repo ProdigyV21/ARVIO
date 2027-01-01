@@ -33,7 +33,9 @@ blueprint:
           unit_of_measurement: "%"
 
 # One run lasts as long as the film, so the next episode does not take the dimmed lights for the normal ones.
-mode: single
+# A film that goes on while the lights are still being put back waits for that.
+mode: queued
+max: 2
 max_exceeded: silent
 
 trigger_variables:
@@ -44,6 +46,7 @@ triggers:
     value_template: "{{ is_state(player, 'playing') and state_attr(player, 'media_content_type') in ['movie', 'tvshow'] }}"
 
 actions:
+  - condition: "{{ is_state(player, 'playing') and state_attr(player, 'media_content_type') in ['movie', 'tvshow'] }}"
   - variables:
       lights: !input lights
       level: !input brightness
