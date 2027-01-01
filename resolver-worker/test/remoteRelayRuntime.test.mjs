@@ -61,8 +61,8 @@ test("a command reaches the one TV of the same account, and its answer comes bac
   remote.send({ to: "living-room", command: { t: "key", k: "ok" } });
   const pressed = await tv.next((message) => message.t);
   assert.deepEqual(pressed, { t: "key", k: "ok", from: pressed.from });
-  tv.send({ type: "state", playback: { title: "Dune" } });
-  assert.deepEqual(await remote.next((message) => message.type === "state"), { type: "state", id: "living-room", name: "Living room", typing: false, playback: { title: "Dune" } });
+  tv.send({ type: "state", profile: true, playback: { title: "Dune" } });
+  assert.deepEqual(await remote.next((message) => message.type === "state"), { type: "state", id: "living-room", name: "Living room", typing: false, profile: true, playback: { title: "Dune" } });
   // A TV's ticket, which every signed-in device can get, sends nothing.
   otherTv.send({ to: "living-room", command: { t: "home" } });
   remote.send({ to: "living-room", command: { t: "key", k: "back" } });

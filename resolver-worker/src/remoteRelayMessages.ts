@@ -56,7 +56,7 @@ export function parseCommand(text: string, from: string): { to: string; command:
   return { to, command: JSON.stringify({ ...command, from }) };
 }
 
-export type State = { type: "state"; typing: boolean; playback: unknown };
+export type State = { type: "state"; typing: boolean; profile: boolean; playback: unknown };
 export type Answer = { type: "answer"; to: string; r: unknown; status: unknown; body: unknown };
 
 /** What a TV sends: what it is playing, null when it plays nothing, or its answer to one remote. */
@@ -64,10 +64,10 @@ export function parseReport(text: string): State | Answer | null {
   const body = record(text, MAX_ANSWER_CHARS);
   if (body?.type === "answer" && typeof body.to === "string") return { type: "answer", to: body.to, r: body.r, status: body.status, body: body.body };
   if (body?.type !== "state" || typeof body.playback !== "object" || text.length > MAX_MESSAGE_CHARS) return null;
-  return { type: "state", typing: body.typing === true, playback: body.playback };
+  return { type: "state", typing: body.typing === true, profile: body.profile === true, playback: body.playback };
 }
 
-export const stateMessage = (id: string, name: string, { typing, playback }: State) => JSON.stringify({ type: "state", id, name, typing, playback });
+export const stateMessage = (id: string, name: string, { typing, profile, playback }: State) => JSON.stringify({ type: "state", id, name, typing, profile, playback });
 export const answerMessage = (id: string, { r, status, body }: Answer) => JSON.stringify({ type: "answer", id, r, status, body });
 export const goneMessage = (id: string) => JSON.stringify({ type: "gone", id });
 /** Tells a TV how many remotes listen: with none it has nothing to report. */

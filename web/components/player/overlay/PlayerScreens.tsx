@@ -4,7 +4,7 @@ import { canProviderTranscode } from "@/lib/streamCompatibility";
 import { MediaCard } from "@/components/media/MediaCard";
 import { isAndroid, type ExternalPlayerOption } from "@/lib/externalPlayers";
 import { HELPER_PAGE, helperInstalled, helperSupported } from "@/lib/browserHelper";
-import { separateWindowReady, separateWindowUrl } from "@/lib/separateWindow";
+import { blockedCopies, checkBlockedChannel, rememberBlockedCopy, subscribeBlockedCopies, separateWindowReady, separateWindowUrl } from "@/lib/separateWindow";
 import { getMediaCapabilities } from "@/lib/capabilities";
 import { xtreamTwinUrl } from "@/lib/liveTvPlayback";
 import { arvioAppLink } from "@/lib/appLink";
@@ -13,7 +13,7 @@ import type { LiveFailure } from "@/lib/liveTvPlayback";
 import "./liveFailure.css";
 import type { PlayerPanel } from "./helpers";
 import { useTranslation } from "@/lib/i18n";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useState, useSyncExternalStore } from "react";
 
 /** Tap-to-play prompt, boot screen, buffering spinner, error card, skip flash and the big play button. */
 export function PlayerStatusLayers({ booted, bootLogo, bootStatus, bufferAheadSec, buffering, error, errorDetail, externalOptions, item, liveFailure, liveTv, onClose, onSelectStream, openExternalOption, openPanel, playBlocked, playing, retryPlayback, showEndScreen, skipOverlay, stream, subtitleLabel, title, togglePlay }: { booted: boolean; bootLogo: string | null; bootStatus: { label: string; values?: Record<string, string | number>; }; bufferAheadSec: number; buffering: boolean; error: boolean; errorDetail: string; externalOptions: ExternalPlayerOption[]; item: MediaItem | null; liveFailure?: LiveFailure | null; liveTv: boolean; onClose: () => void; onSelectStream: (next: StreamSource, options?: { forceTranscode?: boolean; forceRemux?: boolean; forceBrowser?: boolean; }) => void; openExternalOption: (option: ExternalPlayerOption, selectedStream: StreamSource) => void; openPanel: (panel: Exclude<PlayerPanel, null>) => void; playBlocked: boolean; playing: boolean; retryPlayback: () => void; showEndScreen: boolean; skipOverlay: number | null; stream: StreamSource; subtitleLabel: string | null; title: string; togglePlay: () => void }) {
@@ -30,23 +30,28 @@ export function PlayerStatusLayers({ booted, bootLogo, bootStatus, bufferAheadSe
     ? arvioAppLink(item, item.seasonNumber != null && item.episodeNumber != null ? { season: item.seasonNumber, episode: item.episodeNumber } : null)
     : null;
   // What a web page may not open: the helper does, or a window without https.
-  const blockedHere = error && !helperInstalled() && (liveTv ? /^(insecure|insecure-media|network)$/.test(liveFailure?.kind ?? "") : !!stream.helperWanted);
+  const blockedHere = error && !helperInstalled() && (liveTv ? /^(insecure|insecure-media|network|no-data)$/.test(liveFailure?.kind ?? "") : !!stream.helperWanted);
   const [, setWindowReady] = useState(false);
   useEffect(() => { if (blockedHere) void separateWindowReady().then(setWindowReady); }, [blockedHere]);
-  const offerHelper = blockedHere && helperSupported();
-  // "Could not be reached" can also be a server that answers, but not to a web page.
-  const [answering, setAnswering] = useState("");
-  const askServer = offerHelper && liveTv && liveFailure?.kind === "network" && /^https:/i.test(stream.url ?? "") ? stream.url! : "";
+  // "Could not be reached" and "no video" can also be a server that answers, but not to a web page.
+  const unclear = liveTv && /^(network|no-data)$/.test(liveFailure?.kind ?? "");
+  const askServer = blockedHere && unclear && /^https:/i.test(stream.url ?? "") ? stream.url! : "";
+  const [closedServer, setClosedServer] = useState("");
   useEffect(() => {
     if (!askServer) return;
-    const asked = new AbortController();
-    fetch(askServer, { mode: "no-cors", cache: "no-store", signal: asked.signal })
-      .then(() => { setAnswering(askServer); asked.abort(); }).catch(() => undefined);
-    return () => asked.abort();
+    let shown = true;
+    void checkBlockedChannel(askServer).then((verdict) => { if (shown && verdict) setClosedServer(askServer); }).catch(() => undefined);
+    return () => { shown = false; };
   }, [askServer]);
-  const closedToPages = !!askServer && answering === askServer;
-  const windowUrl = blockedHere && stream.url ? separateWindowUrl([stream.url, (liveTv && xtreamTwinUrl(stream.url)) || ""], title,
-    translateUi("This could not be played here. Open it in VLC or the ARVIO app."), getMediaCapabilities().nativeHls) : null;
+  const closedToPages = !!askServer && closedServer === askServer;
+  const offerHelper = blockedHere && helperSupported() && (liveFailure?.kind !== "no-data" || closedToPages);
+  const insecureUrl = blockedHere && /^http:/i.test(stream.url ?? "") ? stream.url! : "";
+  useEffect(() => { if (liveTv && insecureUrl) rememberBlockedCopy(insecureUrl); }, [liveTv, insecureUrl]);
+  const copies = useSyncExternalStore(subscribeBlockedCopies, blockedCopies, blockedCopies);
+  const windowUrl = blockedHere || (liveTv && !booted) ? separateWindowUrl([...new Set([insecureUrl, ...(liveTv ? copies.flatMap((url) => [url, xtreamTwinUrl(url) || ""]) : [])])], title,
+    translateUi("This could not be played here. Open it in VLC or the ARVIO app."), getMediaCapabilities().nativeHls, true) : null;
+  // Without the helper to offer, there is only something to say when the window can play it.
+  const explainBlock = (closedToPages && offerHelper) || (unclear && !!windowUrl);
   return (<>
       {playBlocked && !error && <div className="player-start-prompt">
         <button type="button" className="player-error-external" onClick={togglePlay}>
@@ -67,6 +72,9 @@ export function PlayerStatusLayers({ booted, bootLogo, bootStatus, bufferAheadSe
               <Loader2 size={16} aria-hidden="true" /> {translateUi(bootStatus.label, bootStatus.values)}
             </p>
             {subtitleLabel ? <p className="player-boot-sub">{subtitleLabel}{item?.episodeTitle ? ` · ${item.episodeTitle}` : ""}</p> : null}
+            {/* An earlier copy of this channel plays in the window: no need to wait for the others. */}
+            {windowUrl && <a className="player-error-external" href={windowUrl} target="_blank" rel="noopener noreferrer">
+              <ExternalLink size={15} /> {translateUi("Play in a separate window")}</a>}
             {/* After a few automatic hops, say why and offer a way out instead of a counter alone. */}
             {!liveTv && Number(bootStatus.values?.value0 ?? 0) >= 3 && bootStatus.label.startsWith("Trying next source") ? (
               <div className="player-boot-help">
@@ -95,17 +103,18 @@ export function PlayerStatusLayers({ booted, bootLogo, bootStatus, bufferAheadSe
         <div className="player-error" role="alert">
           <div className="player-error-card" data-failure={liveFailure?.kind}>
             <TriangleAlert size={30} aria-hidden="true" />
-            <p>{closedToPages ? translateUi("Blocked by browser security") : liveFailure ? translateUi(liveFailure.title) : liveTv ? translateUi("This channel could not be played right now.") : translateUi("This source could not be played in the browser.")}</p>
+            <p>{explainBlock ? translateUi("Blocked by browser security") : liveFailure ? translateUi(liveFailure.title) : liveTv ? translateUi("This channel could not be played right now.") : translateUi("This source could not be played in the browser.")}</p>
             <span>
-              {liveFailure && !closedToPages ? translateUi(liveFailure.message, failureValues)
+              {liveFailure && !explainBlock ? translateUi(liveFailure.message, failureValues)
                 : offerHelper ? translateUi("This source doesn't let a web page open it. With the free ARVIO Browser Helper it plays right here, straight from its host.")
+                : explainBlock ? translateUi("This channel comes from an insecure http:// address, which browsers don't load inside a secure page. Play it in a separate window, or watch it in the ARVIO app or VLC.")
                 : translateUi(errorDetail) || translateUi("The source could not be opened. Its network access, browser permissions or media format may be unsupported. Try another source or an external player.")}
             </span>
             <div className="player-error-actions">
-              {offerHelper && <a className="player-error-external" href={HELPER_PAGE} target="_blank" rel="noopener">
-                <Puzzle size={15} /> {translateUi("Get the Browser Helper")}</a>}
               {windowUrl && <a className="player-error-external" href={windowUrl} target="_blank" rel="noopener noreferrer">
                 <ExternalLink size={15} /> {translateUi("Play in a separate window")}</a>}
+              {offerHelper && <a className="player-error-external" href={HELPER_PAGE} target="_blank" rel="noopener">
+                <Puzzle size={15} /> {translateUi("Get the Browser Helper")}</a>}
               <button type="button" className="player-error-external" onClick={retryPlayback}>
                 <RotateCw size={15} /> {translateUi("Retry")}</button>
               {!liveTv && <button type="button" className="player-error-external" onClick={() => openPanel("sources")}>

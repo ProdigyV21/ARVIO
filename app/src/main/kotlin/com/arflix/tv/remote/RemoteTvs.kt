@@ -28,7 +28,7 @@ internal fun Intent.tv(): RemoteTv? = getStringExtra("address")?.let {
     RemoteTv(getStringExtra("name").orEmpty(), it, getStringExtra("token").orEmpty(), getStringExtra("id").orEmpty())
 }
 
-/** The TVs this phone is paired with. Like the TV's own switches, they stay on this device. */
+/** The TVs this phone is paired with. Like the TV's own switch, they stay on this device. */
 internal class RemoteTvs(context: Context) {
     private val prefs = context.getSharedPreferences("remote_tvs", Context.MODE_PRIVATE)
 
@@ -51,9 +51,12 @@ internal class RemoteTvs(context: Context) {
     }
 }
 
-/** Paired TVs first, at the address they were just found at: a router may have given them a new one. */
+/**
+ * Paired TVs first, at the address they were just found at: a router may have given them a new one.
+ * A TV that is still at its old address stays there, whoever else announces its id.
+ */
 internal fun mergeTvs(paired: List<RemoteTv>, found: List<RemoteTv>): List<RemoteTv> =
-    paired.map { tv -> found.find { it.id == tv.id }?.copy(token = tv.token) ?: tv } +
+    paired.map { tv -> (found.find { it.id == tv.id && it.address == tv.address } ?: found.find { it.id == tv.id })?.copy(token = tv.token) ?: tv } +
         found.filter { tv -> paired.none { it.id == tv.id } }
 
 /** `host` or `host:port` from what somebody typed or pasted; null when it is neither. */

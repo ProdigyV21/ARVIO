@@ -209,6 +209,7 @@ import com.arflix.tv.ui.theme.TextPrimary
 import com.arflix.tv.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -3776,8 +3777,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     val remotePlayback = {
         remotePlayback(
             args, uiState, audioTracks, selectedAudioIndex,
-            isLive = args.isLiveStream || currentSourceIsLive, isPlaying = isPlaying,
-            positionMs = currentPosition, durationMs = duration, speed = currentPlaybackSpeed, subtitleDelayMs = subtitleSyncOffsetMs,
+            isLive = args.isLiveStream || (currentSourceIsLive && !matchedIptvVodPlayback()), isPlaying = isPlaying,
+            positionMs = currentPosition, durationMs = playbackTrackingDurationMs(duration, currentSourceIsLive, matchedIptvVodPlayback()), speed = currentPlaybackSpeed, subtitleDelayMs = subtitleSyncOffsetMs,
             hasNext = nextEpisodeIdentity != null, hasPrevious = previousEpisodeIdentity != null,
         )
     }
@@ -7897,7 +7898,7 @@ private fun PlayerCastChooser(
 ) {
     val context = LocalContext.current
     // A router may have given a paired TV a new address since.
-    val found by remember { com.arflix.tv.remote.findTvs(context) }.collectAsStateWithLifecycle(emptyList())
+    val found by remember { if (arvioTvs.isEmpty()) emptyFlow() else com.arflix.tv.remote.findTvs(context) }.collectAsStateWithLifecycle(emptyList())
     // The chooser is gone before the TV answers.
     val scope = LocalLifecycleOwner.current.lifecycleScope
     com.arflix.tv.cast.CastDeviceChooserDialog(

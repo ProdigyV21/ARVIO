@@ -19,9 +19,9 @@
 .player-overlay.player-docked .player-error-secondary { display: none; }
 /* The docked Live TV player is small: the heading says what happened, the
    explanation is clamped (full screen shows all of it). */
-.player-overlay.player-docked .player-error { padding-bottom: 46px; } /* clear the dock's own controls */
+.player-overlay.player-docked .player-error { padding-bottom: 46px; place-content: safe center center; overflow-y: auto; } /* clear the dock's own controls */
 .player-overlay.player-docked .player-error-card { gap: 6px; padding: 10px 12px; }
-.player-overlay.player-docked .player-error .player-error-card > svg { width: 20px; height: 20px; }
+.player-overlay.player-docked .player-error .player-error-card > svg { display: none; }
 .player-overlay.player-docked .player-error .player-error-card p { font-size: 15px; }
 .player-overlay.player-docked .player-error .player-error-card > span {
   display: -webkit-box;
@@ -37,3 +37,6 @@
 .player-overlay.player-docked .player-error .player-error-card[data-failure="insecure-media"] > span {
   display: block; -webkit-line-clamp: unset; overflow: auto; max-height: 9.5em; font-size: 13px;
 }
+/* The small player keeps the loading text and the window button in view together. */
+.player-overlay.player-docked .player-boot-center { gap: 8px; padding-bottom: 40px; }
+.player-overlay.player-docked .player-boot-center .player-error-external { min-height: 32px; padding: 6px 10px; font-size: 12px; }

@@ -103,7 +103,7 @@ test('a separate window is offered for http:// addresses the browser can play by
   const early = page(['tv-guide']);
   assert.equal(await early.separateWindowReady(), false);
   assert.equal(early.separateWindowUrl(['http://p.example/1.m3u8'], '', '', true), null);
-  const { separateWindowReady, separateWindowUrl } = page(['tv-guide', 'play-page']);
+  const { separateWindowReady, separateWindowUrl } = page(['tv-guide', 'play-page', 'play-page-https']);
   assert.equal(await separateWindowReady(), true);
   const link = separateWindowUrl(['http://p.example/1.ts', 'http://p.example/1.m3u8?t=a#b', 'https://p.example/2.m3u8', ''], 'Één & twee', 'x', true);
   assert.equal(new URL(link).origin, 'http://play.arvio.tv');
@@ -111,6 +111,46 @@ test('a separate window is offered for http:// addresses the browser can play by
   assert.deepEqual(JSON.parse(decodeURIComponent(new URL(link).hash.slice(1))).urls, ['http://p.example/1.m3u8?t=a#b']);
   assert.equal(separateWindowUrl(['http://p.example/1.m3u8'], '', '', false), null);
   assert.equal(separateWindowUrl(['https://p.example/1.m3u8'], '', '', true), null);
+  assert.ok(separateWindowUrl(['https://p.example/1.m3u8'], '', '', true, true), 'its pieces lead to http://');
+  assert.equal(separateWindowUrl(['https://p.example/1.ts'], '', '', true, true), null);
+  const older = page(['play-page']);
+  assert.equal(await older.separateWindowReady(), true);
+  assert.equal(older.separateWindowUrl(['https://p.example/1.m3u8'], '', '', true, true), null, 'the page there cannot play it yet');
+});
+
+test('a channel is handed to the window when only its pieces are blocked', async () => {
+  // What a page sees: a list it may read, and a piece that redirects to http://.
+  const web = (answers) => async (url, init = {}) => {
+    const answer = answers[url];
+    if (!answer) throw new TypeError('Failed to fetch');
+    const how = init.redirect === 'manual' ? 'manual' : init.mode === 'no-cors' ? 'blind' : 'read';
+    if (!(how in answer)) throw new TypeError('Failed to fetch');
+    return { ok: true, url, type: answer[how], headers: new Headers({ 'content-type': 'application/vnd.apple.mpegurl' }), text: async () => answer.list ?? '' };
+  };
+  const list = 'https://p.example/1.m3u8', piece = 'https://p.example/a.ts';
+  const readable = { read: 'cors', blind: 'opaque', list: '#EXTM3U\n#EXTINF:8,\na.ts\n' };
+  const page = (answers, userAgent = 'Chrome/140') => load('lib/separateWindow.ts', { './config': { config: {} } }, { fetch: web(answers), navigator: { userAgent }, AbortSignal, URL });
+  const verdict = (answers) => page(answers).blockedChannel(list);
+  assert.equal(await verdict({ [list]: readable, [piece]: { manual: 'opaqueredirect' } }), 'pieces');
+  assert.equal(await verdict({ [list]: { ...readable, list: 'http://p.example/a.ts' } }), 'pieces');
+  assert.equal(await verdict({ [list]: readable, [piece]: { manual: 'cors', blind: 'opaque', read: 'cors' } }), null, 'nothing is blocked');
+  assert.equal(await verdict({ [list]: readable, [piece]: { blind: 'opaque' } }), 'closed');
+  assert.equal(await verdict({ [list]: { blind: 'opaque' } }), 'closed');
+  assert.equal(await verdict({ [list]: readable }), null, 'the pieces are gone');
+  assert.equal(await verdict({}), null, 'the server is gone');
+
+  const lib = page({ [list]: readable, [piece]: { manual: 'opaqueredirect' } });
+  await lib.checkBlockedChannel(list);
+  await lib.checkBlockedChannel(list);
+  assert.deepEqual([...lib.blockedCopies()], [list]);
+  const late = lib.checkBlockedChannel(list);
+  lib.forgetBlockedCopies();
+  await late;
+  assert.equal(lib.blockedCopies().length, 0, 'another channel was opened meanwhile');
+  const closed = { [list]: { blind: 'opaque' } }, chrome = page(closed), safari = page(closed, 'Safari/605');
+  await chrome.checkBlockedChannel(list);
+  await safari.checkBlockedChannel(list);
+  assert.deepEqual([chrome.blockedCopies().length, safari.blockedCopies().length], [0, 1]);
 });
 
 test('video never goes through ARVIO: without a relay of its own an installation gets no relay address', () => {

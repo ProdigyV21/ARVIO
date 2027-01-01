@@ -13,7 +13,7 @@ import type { MediaType } from "./types";
 /** What this file reads of it; the TV's page reads the rest. */
 export interface RemotePlayback { title: string; playing: boolean; position: number; duration: number; speed: number }
 /** `at`: when its position was true, on this device's clock. */
-export interface RemoteDevice { id: string; name: string; typing: boolean; playback: RemotePlayback | null; at: number }
+export interface RemoteDevice { id: string; name: string; typing: boolean; profile: boolean; playback: RemotePlayback | null; at: number }
 export interface RemoteTitle { type: MediaType; id: number; title: string; season?: number; episode?: number }
 export interface RemoteGuest { id: string; name: string; expiresAt: string }
 
@@ -21,13 +21,13 @@ export interface RemoteGuest { id: string; name: string; expiresAt: string }
 
 /** The TVs after a message from the relay. */
 export function readRemoteMessage(devices: RemoteDevice[], text: string, now = Date.now()): RemoteDevice[] {
-  let message: { type?: unknown; id?: unknown; name?: unknown; typing?: unknown; playback?: unknown };
+  let message: { type?: unknown; id?: unknown; name?: unknown; typing?: unknown; profile?: unknown; playback?: unknown };
   try { message = JSON.parse(text); } catch { return devices; }
   if (typeof message?.id !== "string") return devices;
   const id = message.id;
   if (message.type === "gone") return devices.filter((device) => device.id !== id);
   if (message.type !== "state") return devices;
-  const device = { id, name: String(message.name ?? "TV"), typing: message.typing === true, playback: (message.playback as RemotePlayback | null) ?? null, at: now };
+  const device = { id, name: String(message.name ?? "TV"), typing: message.typing === true, profile: message.profile === true, playback: (message.playback as RemotePlayback | null) ?? null, at: now };
   return devices.some((known) => known.id === id) ? devices.map((known) => (known.id === id ? device : known)) : [...devices, device];
 }
 
@@ -83,7 +83,7 @@ export function remoteCalls(send: (command: Record<string, unknown>) => void) {
   let count = 0;
   let waiting: Array<{ resolve: (answer: PageAnswer) => void; reject: () => void }> = [];
   const asked = new Map<number, { command: Record<string, unknown>; resolve: (answer: PageAnswer) => void }>();
-  const state = (tv: RemoteDevice) => pageAnswer(200, { v: String(version), device: tv.name, typing: tv.typing, playback: tv.playback && { ...tv.playback, position: positionNow(tv) } });
+  const state = (tv: RemoteDevice) => pageAnswer(200, { v: String(version), device: tv.name, typing: tv.typing, profile: tv.profile, playback: tv.playback && { ...tv.playback, position: positionNow(tv) } });
   const ask = (command: Record<string, unknown>, wait = ANSWER_MS) => new Promise<PageAnswer>((resolve, reject) => {
     const r = ++count;
     const timer = setTimeout(() => { asked.delete(r); if (lost) reject(new Error("lost")); else resolve(pageAnswer(504, null)); }, wait);

@@ -5,6 +5,7 @@ import { Trophy } from "lucide-react";
 import { authClient, useAppPick } from "@/lib/store";
 import { useTranslation } from "@/lib/i18n";
 import { setSportsFailover, sportsFailover, sportsWatchingEventId, useSportsPreferences } from "@/lib/sportsPreferences";
+import { forgetBlockedCopies } from "@/lib/separateWindow";
 import { loadSportsScores } from "@/lib/sportsArtwork";
 import { anyActiveGame, channelCopyFailover, detectScoreAlerts, failoverCovers, followedScores, nextFailover, SPORTS_SCORE_POLL_IDLE_MS, SPORTS_SCORE_POLL_LIVE_MS,
   type SportsScoreAlert, type SportsScoreState } from "@/lib/sportsExtras";
@@ -55,7 +56,7 @@ export function SportsLiveHost() {
   const channelRef = useRef(activeChannel);
   channelRef.current = activeChannel;
   useEffect(() => {
-    if (!failoverCovers(sportsFailover(), activeChannel?.id)) setSportsFailover(null, null);
+    if (!failoverCovers(sportsFailover(), activeChannel?.id)) { setSportsFailover(null, null); forgetBlockedCopies(); }
   }, [activeChannel?.id]);
   useEffect(() => {
     // The player's final failure event does not bubble; listen in the capture phase.

@@ -4,6 +4,7 @@ import com.arflix.tv.data.model.IptvChannel
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.repository.CatalogRepository
+import com.arflix.tv.data.repository.IptvChannelEdits
 import com.arflix.tv.data.repository.IptvRepository
 import com.arflix.tv.data.repository.KidsContentFilter
 import com.arflix.tv.data.repository.MediaRepository
@@ -90,7 +91,7 @@ class RemoteBrowser @Inject constructor(
         val list = JSONArray()
         visible(found).take(MAX_CHANNELS).forEach { channel ->
             val now = guide[channel.id]?.now
-            list.put(JSONObject().put("id", channel.id).put("name", channel.name).put("group", channel.group)
+            list.put(JSONObject().put("id", channel.id).put("name", IptvChannelEdits.names[channel.id] ?: channel.name).put("group", channel.group)
                 .put("logo", pictureForRemote(channel.logo, atHome)).put("favorite", channel.id in favorites)
                 .put("now", now?.title).put("from", now?.startUtcMillis).put("until", now?.endUtcMillis))
         }

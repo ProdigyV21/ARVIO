@@ -64,6 +64,8 @@ data class RemoteState(
     /** When [RemotePlayback.positionMs] was true. */
     val positionAtMs: Long = 0,
     val sleepAtMs: Long? = null,
+    /** Whether somebody has chosen a profile. Until then nothing of any profile is shown or opened. */
+    val isProfileOpen: Boolean = false,
 ) {
     fun positionMs(now: Long): Long = playback?.run {
         val played = if (isPlaying) ((now - positionAtMs) * speed).toLong() else 0L
@@ -81,14 +83,14 @@ data class RemoteState(
             .put("type", p.mediaType).put("id", p.tmdbId).put("season", p.season).put("episode", p.episode)
             .put("live", p.isLive).put("playing", p.isPlaying)
             .put("position", positionMs(now)).put("duration", p.durationMs).put("speed", p.speed.toDouble())
-            .put("audio", tracks(p.audio)).put("subtitles", tracks(p.subtitles)).put("subtitleDelay", p.subtitleDelayMs)
-            .put("sources", tracks(if (atHome) p.sources else emptyList()))
+            .put("audio", tracks(p.audio, atHome)).put("subtitles", tracks(p.subtitles, atHome)).put("subtitleDelay", p.subtitleDelayMs)
+            .put("sources", tracks(if (atHome) p.sources else emptyList(), atHome))
             .put("next", p.hasNext).put("previous", p.hasPrevious)
             .put("sleepLeft", sleepAtMs?.let { (it - now).coerceAtLeast(0) })
     } ?: JSONObject.NULL
 
-    private fun tracks(list: List<RemoteTrack>) = JSONArray().apply {
-        list.take(MAX_TRACKS).forEach { put(JSONObject().put("label", it.label.take(MAX_LABEL_CHARS)).put("selected", it.selected)) }
+    private fun tracks(list: List<RemoteTrack>, atHome: Boolean) = JSONArray().apply {
+        (if (atHome) list else list.take(MAX_TRACKS)).forEach { put(JSONObject().put("label", it.label.take(MAX_LABEL_CHARS)).put("selected", it.selected)) }
     }
 }
 
@@ -105,9 +107,9 @@ class RemoteHub @Inject constructor() {
     private val _commands = MutableSharedFlow<RemoteCommand>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val commands: SharedFlow<RemoteCommand> = _commands.asSharedFlow()
 
-    /** Whether somebody has chosen a profile. Until then nothing of any profile is shown or opened. */
-    @Volatile
-    var isProfileOpen = false
+    var isProfileOpen: Boolean
+        get() = _state.value.isProfileOpen
+        set(open) = _state.update { it.copy(isProfileOpen = open) }
 
     private var publisher: Any? = null
 
@@ -117,12 +119,12 @@ class RemoteHub @Inject constructor() {
         return _commands.tryEmit(command)
     }
 
-    /** A position that only moved on by itself is no news: remotes count along. */
+    /** A position that only moved on by itself is no news: remotes count along. Live TV has none. */
     @Synchronized
     fun publish(owner: Any, playback: RemotePlayback, now: Long = remoteNow()) {
         val known = _state.value
         if (publisher === owner && known.playback?.copy(positionMs = playback.positionMs) == playback &&
-            abs(known.positionMs(now) - playback.positionMs) < DRIFT_MS) return
+            (playback.isLive || abs(known.positionMs(now) - playback.positionMs) < DRIFT_MS)) return
         publisher = owner
         _state.update { it.copy(playback = playback, positionAtMs = now) }
     }

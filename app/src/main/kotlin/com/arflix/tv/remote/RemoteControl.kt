@@ -62,16 +62,24 @@ class RemoteControl @Inject constructor(
     fun setHomeEnabled(enabled: Boolean) {
         prefs.edit { putBoolean(KEY_HOME, enabled) }
         _homeEnabled.value = enabled
+        endTimerNobodySees()
     }
 
     fun setCloudEnabled(enabled: Boolean) {
         prefs.edit { putBoolean(KEY_CLOUD, enabled) }
         _cloudEnabled.value = enabled
+        endTimerNobodySees()
+    }
+
+    /** With both switched off no remote could call the sleep timer off any more, and the TV shows it nowhere. */
+    private fun endTimerNobodySees() {
+        if (!_homeEnabled.value && !_cloudEnabled.value) hub.setSleepAt(null)
     }
 
     /** Every phone paired so far is refused from its next request on. */
     fun unpairAll() {
         _token.value = newToken()
+        hub.setSleepAt(null)
         // The digits on the screen would let them in again.
         if (pairing.code.value != null) pairing.open()
     }

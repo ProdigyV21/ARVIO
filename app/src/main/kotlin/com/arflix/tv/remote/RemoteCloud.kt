@@ -93,7 +93,7 @@ class RemoteCloud @Inject constructor(
         private const val MAX_CHANNEL_IDS = 5_000
 
         internal fun stateMessage(state: RemoteState, typing: Boolean, now: Long): String =
-            JSONObject().put("type", "state").put("typing", typing).put("playback", state.playbackJson(now, atHome = false)).toString()
+            JSONObject().put("type", "state").put("typing", typing).put("profile", state.isProfileOpen).put("playback", state.playbackJson(now, atHome = false)).toString()
 
         /** Null when [text] is not the relay's count of remotes. */
         internal fun remoteCount(text: String): Int? = try {

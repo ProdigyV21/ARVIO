@@ -78,7 +78,7 @@ class RemoteServer(
             }
             json(
                 Response.Status.OK,
-                JSONObject().put("v", version()).put("device", deviceName).put("typing", typing)
+                JSONObject().put("v", version()).put("device", deviceName).put("typing", typing).put("profile", hub.isProfileOpen)
                     .put("playback", hub.state.value.playbackJson(remoteNow(), atHome = true)),
             )
         }

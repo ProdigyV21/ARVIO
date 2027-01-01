@@ -92,7 +92,7 @@ try {
   // sign-up with a known link in place and opens it.
   const secret = crypto.randomBytes(32).toString("base64url");
   const salt = crypto.randomBytes(16).toString("base64url");
-  await stores.auth.setJSON(`signup-pending/${sha256(email)}.json`, {
+  await stores.auth.setJSON(`signup-pending/${sha256(email)}/${sha256(secret)}.json`, {
     email,
     passwordHash: `scrypt:16384:8:1:${salt}:${crypto.scryptSync(password, salt, 64).toString("base64url")}`,
     secretHash: sha256(secret),

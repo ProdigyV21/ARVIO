@@ -12,7 +12,7 @@ test('the list of TVs follows what the relay says', () => {
   let tvs = remote.readRemoteMessage([], state('tv-1', null, 'Living room'), 5);
   tvs = remote.readRemoteMessage(tvs, state('tv-2', { title: 'Dune' }), 6);
   tvs = remote.readRemoteMessage(tvs, state('tv-1', { title: 'Alien' }, 'Living room'), 7);
-  assert.deepEqual(plain(tvs), [{ id: 'tv-1', name: 'Living room', typing: false, playback: { title: 'Alien' }, at: 7 }, { id: 'tv-2', name: 'TV', typing: false, playback: { title: 'Dune' }, at: 6 }]);
+  assert.deepEqual(plain(tvs), [{ id: 'tv-1', name: 'Living room', typing: false, profile: false, playback: { title: 'Alien' }, at: 7 }, { id: 'tv-2', name: 'TV', typing: false, profile: false, playback: { title: 'Dune' }, at: 6 }]);
   for (const noise of ['pong', 'null', '{}', '{"type":"state"}', '{"type":"other","id":"tv-1"}']) assert.equal(remote.readRemoteMessage(tvs, noise), tvs);
   assert.equal(remote.readRemoteMessage(tvs, '{"type":"gone","id":"tv-1"}').map((tv) => tv.id).join(), 'tv-2');
 });
@@ -31,20 +31,20 @@ test('a title survives its way through the address, anything else does not', () 
 });
 
 const tick = () => new Promise((done) => setTimeout(done));
-const tv = (playback, more = {}) => ({ id: 'tv-1', name: 'Living room', typing: false, playback, at: Date.now(), ...more });
+const tv = (playback, more = {}) => ({ id: 'tv-1', name: 'Living room', typing: false, profile: false, playback, at: Date.now(), ...more });
 
 test('the page hears what the TV does as soon as it changes, and that the TV is out of reach', async () => {
   const calls = remote.remoteCalls(() => {});
   calls.update(tv({ title: 'Dune', playing: false, position: 5_000, duration: 60_000, speed: 1 }), false);
   const first = await (await calls.call('/state?v=')).json();
-  assert.deepEqual(plain({ ...first, playback: first.playback.position }), { v: first.v, device: 'Living room', typing: false, playback: 5_000 });
+  assert.deepEqual(plain({ ...first, playback: first.playback.position }), { v: first.v, device: 'Living room', typing: false, profile: false, playback: 5_000 });
   let second;
   void calls.call(`/state?v=${first.v}`).then(async (answer) => { second = await answer.json(); });
   await tick();
   assert.equal(second, undefined);
-  calls.update(tv(null, { typing: true }), false);
+  calls.update(tv(null, { typing: true, profile: true }), false);
   await tick();
-  assert.deepEqual([second.playback, second.typing], [null, true]);
+  assert.deepEqual([second.playback, second.typing, second.profile], [null, true, true]);
   const cut = calls.call(`/state?v=${second.v}`);
   calls.update(tv(null), true);
   await assert.rejects(cut);

@@ -33,8 +33,8 @@ test("a command names one TV, which is told whom to answer", () => {
 });
 
 test("a TV reports a state or answers a remote, and nothing else", () => {
-  assert.deepEqual(parseReport('{"type":"state","typing":true,"playback":{"title":"Dune"}}'), { type: "state", typing: true, playback: { title: "Dune" } });
-  assert.deepEqual(parseReport('{"type":"state","playback":null}'), { type: "state", typing: false, playback: null });
+  assert.deepEqual(parseReport('{"type":"state","typing":true,"profile":true,"playback":{"title":"Dune"}}'), { type: "state", typing: true, profile: true, playback: { title: "Dune" } });
+  assert.deepEqual(parseReport('{"type":"state","playback":null}'), { type: "state", typing: false, profile: false, playback: null });
   assert.deepEqual(parseReport('{"type":"answer","to":"me","r":3,"status":200,"body":{"items":[]},"extra":1}'), { type: "answer", to: "me", r: 3, status: 200, body: { items: [] } });
   for (const text of ['{"type":"state"}', '{"type":"state","playback":"x"}', '{"type":"gone","playback":null}', '{"type":"answer","r":3}', "ping"]) assert.equal(parseReport(text), null);
 });

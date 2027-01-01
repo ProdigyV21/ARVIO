@@ -255,7 +255,7 @@ class PhoneRemoteActivity : ComponentActivity() {
             if (command == null || !hub.isProfileOpen || !hub.submit(command)) return false
             runOnUiThread {
                 startActivity(Intent(this@PhoneRemoteActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                finish()
+                this@PhoneRemoteActivity.close()
             }
             return true
         }
