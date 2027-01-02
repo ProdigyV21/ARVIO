@@ -141,9 +141,10 @@ final class MpvPlayer: CompatMpvHandle {
         events = nil
         mpv_set_wakeup_callback(h, nil, nil)
         self.h = nil
+        let letGo = Pip.shared.leave(self)
         // What is being drawn is finished first; that can take a moment and may need the main thread.
         let keep = self
-        queue.async { mpv_terminate_destroy(h); DispatchQueue.main.async { _ = keep.video } }
+        queue.async { letGo(); mpv_terminate_destroy(h); DispatchQueue.main.async { _ = keep.video } }
     }
 
     private func wake() { queue.async { [weak self] in self?.read() } }

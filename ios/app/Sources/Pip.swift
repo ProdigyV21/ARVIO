@@ -134,18 +134,39 @@ final class Pip: NSObject, CompatPipHost, AVPictureInPictureControllerDelegate, 
             let d = unsafeBitCast(CFArrayGetValueAtIndex(a, 0), to: CFMutableDictionary.self)
             CFDictionarySetValue(d, Unmanaged.passUnretained(kCMSampleAttachmentKey_DisplayImmediately).toOpaque(), Unmanaged.passUnretained(kCFBooleanTrue).toOpaque())
         }
+        let dot = b.middle
         DispatchQueue.main.async {
-            if self.layer.status == .failed { self.layer.flush() }
+            if self.layer.status == .failed || self.layer.requiresFlushToResumeDecoding { self.layer.flush() }
             self.layer.enqueue(s)
             self.sent += 1
+            if self.sent % 120 == 1 { self.say("picture \(self.sent), middle \(dot), layer \(self.layer.status.rawValue) \(self.layer.isReadyForMoreMediaData) \(self.layer.bounds)") }
         }
+    }
+
+    /** The film is closed while it is in the small picture: what is given back lets go of it, and has to run before mpv ends. */
+    func leave(_ p: MpvPlayer) -> () -> Void {
+        guard p === player, let c = paint else { return { self.queue.sync {} } }
+        player = nil
+        waiting?.invalidate()
+        mpv_render_context_set_update_callback(c, nil, nil)
+        controller?.stopPictureInPicture()
+        clean()
+        DispatchQueue.main.async { Shell.shared.pip(on: false) }
+        return { self.queue.sync { self.paint = nil; mpv_render_context_free(c); self.pool = nil } }
+    }
+
+    private func clean() {
+        controller = nil
+        layer.flushAndRemoveImage()
+        stage?.removeFromSuperview()
+        stage = nil
     }
 
     private func end() {
         waiting?.invalidate()
         guard let p = player, let c = paint else { return }
         player = nil
-        controller = nil
+        say("closed after \(sent) pictures")
         mpv_render_context_set_update_callback(c, nil, nil)
         if p.core != nil {
             _ = p.set(name: "vo", value: "gpu-next")
@@ -156,15 +177,18 @@ final class Pip: NSObject, CompatPipHost, AVPictureInPictureControllerDelegate, 
             mpv_render_context_free(c)
             self.pool = nil
         }
-        layer.flushAndRemoveImage()
-        stage?.removeFromSuperview()
-        stage = nil
+        clean()
         Shell.shared.pip(on: false)
     }
 
     // MARK: what iOS tells
 
     func pictureInPictureControllerWillStartPictureInPicture(_ c: AVPictureInPictureController) { Shell.shared.pip(on: true) }
+    /** As on Android, the app itself steps aside for the small picture. */
+    func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) {
+        say("open")
+        if UIApplication.shared.applicationState == .active { UIApplication.shared.perform(NSSelectorFromString("suspend")) }
+    }
     func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) { end() }
     func pictureInPictureController(_ c: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) { say("\(error)"); end() }
     func pictureInPictureController(_ c: AVPictureInPictureController, restoreUserInterfaceForPictureInPictureStopWithCompletionHandler done: @escaping (Bool) -> Void) { done(true) }
@@ -184,5 +208,15 @@ final class Pip: NSObject, CompatPipHost, AVPictureInPictureControllerDelegate, 
     func pictureInPictureController(_ c: AVPictureInPictureController, skipByInterval t: CMTime, completion done: @escaping () -> Void) {
         Shell.shared.pipButton(n: t.seconds < 0 ? 0 : 2)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { c.invalidatePlaybackState(); done() }
+    }
+}
+
+private extension CVPixelBuffer {
+    /** The colour in the middle, for the log: whether there is a picture at all. */
+    var middle: String {
+        CVPixelBufferLockBaseAddress(self, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(self, .readOnly) }
+        guard let d = CVPixelBufferGetBaseAddress(self) else { return "-" }
+        return String(format: "%08x", d.load(fromByteOffset: CVPixelBufferGetHeight(self) / 2 * CVPixelBufferGetBytesPerRow(self) + CVPixelBufferGetWidth(self) / 2 * 4, as: UInt32.self))
     }
 }

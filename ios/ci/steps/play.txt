@@ -90,28 +90,31 @@ wait 3
 turn left
 wait 3
 shot wide
-# The small picture over other apps, from a film that plays and from one that is paused.
-at 0.5 0.3
+# The small picture: the app steps aside, and opening it brings the film back. Then the same with a paused film,
+# and last a film that is closed while it is in the small picture.
+until Picture in Picture
 tap Picture in Picture
-wait 5
-shot small-in-app
-home
-wait 4
+wait 12
 shot small
 front
-wait 5
+wait 6
 shot back
-tree
 turn portrait
 wait 2
-at 0.5 0.3
+until Pause
 tap Pause
 wait 1
 tap Picture in Picture
-wait 6
+wait 8
 shot small-paused
-home
-wait 4
-shot small-paused-home
 front
-wait 4
+wait 6
+shot back-paused
+tree
+until Picture in Picture
+tap Picture in Picture
+wait 6
+link stremio://http://127.0.0.1:8850/manifest.json
+wait 6
+shot closed
+tree

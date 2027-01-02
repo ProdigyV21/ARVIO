@@ -33,6 +33,7 @@ wait 3
 shot cast-paused
 tap? Play
 wait 3
+until Stop casting
 tap? Stop casting
 wait 4
 shot cast-stopped
