@@ -19,5 +19,6 @@ fi
 ls -lh $F/films
 cp addon.py $F/films/; (cd $F/films; exec python3 addon.py 8850) > /dev/null 2>&1 < /dev/null &
 python3 ../../benchmark/livetv-fixture/make_page_fixture.py --out $F/tv --base http://127.0.0.1:8767 --channels 120
+sed -i.bak '1s|.*|#EXTM3U x-tvg-url="http://127.0.0.1:8767/guide.xml.gz"|' $F/tv/playlist.m3u
 (cd $F/tv; exec python3 -m http.server 8767) > /dev/null 2>&1 < /dev/null &
 sleep 2; curl -s http://127.0.0.1:8850/manifest.json; echo; curl -s http://127.0.0.1:8767/playlist.m3u | head -3

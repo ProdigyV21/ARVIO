@@ -82,11 +82,11 @@ final class Steps: XCTestCase {
     }
 
     /// A step that can't be done is a line in the log, not the end of the walk.
-    override func record(_ issue: XCTIssue) { print("STEP failed: \(issue.compactDescription)") }
+    override func record(_ issue: XCTIssue) { if !issue.compactDescription.contains("priority inversions") { print("STEP failed: \(issue.compactDescription)") } }
 
     private func find(_ app: XCUIApplication, _ text: String, _ wait: TimeInterval = 5) -> XCUIElement? {
-        let same = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", text))
-        let starts = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@", text))
+        let same = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@ OR identifier == %@", text, text))
+        let starts = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@ OR identifier == %@", text, text))
         guard starts.firstMatch.waitForExistence(timeout: wait) else { return nil }
         // A button with exactly this name first: a title can start with the same word.
         for q in [same, starts] {

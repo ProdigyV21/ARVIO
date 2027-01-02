@@ -26,6 +26,8 @@ final class VideoLayer: CAMetalLayer {
 
 final class VideoView: UIView {
     let metal = VideoLayer()
+    /// The picture got another size.
+    var resized: (() -> Void)?
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .black
@@ -42,9 +44,12 @@ final class VideoView: UIView {
         guard bounds.width > 1, bounds.height > 1 else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        let size = CGSize(width: bounds.width * metal.contentsScale, height: bounds.height * metal.contentsScale)
+        let other = size != metal.drawableSize
         metal.frame = bounds
-        metal.drawableSize = CGSize(width: bounds.width * metal.contentsScale, height: bounds.height * metal.contentsScale)
+        metal.drawableSize = size
         CATransaction.commit()
+        if other { resized?() }
     }
 }
 
@@ -96,7 +101,14 @@ final class MpvPlayer: CompatMpvHandle {
         option("cache", "yes"); option("cache-secs", "60"); option("network-timeout", "30"); Self.trust(option)
         option("hls-bitrate", "max"); option("demuxer-lavf-o", "reconnect=1,reconnect_streamed=1,reconnect_delay_max=4"); option("save-position-on-quit", "no")
         mpv_initialize(h)
+        // mpv sees the new size by itself while it plays; a film on pause has to be woken for it.
+        video.resized = { [weak self] in self?.nudge() }
         mpv_set_wakeup_callback(h, { p in Unmanaged<MpvPlayer>.fromOpaque(p!).takeUnretainedValue().wake() }, Unmanaged.passUnretained(self).toOpaque())
+    }
+
+    private func nudge() {
+        guard let h else { return }
+        for v in [0.00001, 0.0] { var x = v; mpv_set_property_async(h, 0, "video-pan-x", MPV_FORMAT_DOUBLE, &x) }
     }
 
     func command(args: [String]) -> Int32 {

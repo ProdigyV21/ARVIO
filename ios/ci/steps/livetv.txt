@@ -34,13 +34,20 @@ tap TV
 wait 12
 shot tv
 tree
-at 0.5 0.6
+tap All channels
 wait 8
-shot tv-plays
+shot tv-all
 tree
+tap Channel Guide
+wait 5
+shot tv-guide
+tree
+tap Back
+wait 2
 at 0.5 0.2
 wait 6
 shot tv-full
+at 0.5 0.3
+wait 1
+shot tv-full-controls
 tree
-wait 5
-shot tv-full-2

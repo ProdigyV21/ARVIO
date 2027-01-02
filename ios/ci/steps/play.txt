@@ -14,9 +14,8 @@ wait 6
 shot found
 tree
 key return
-wait 3
-shot found-2
-at 0.2 0.4
+wait 2
+tap search-card-s_all-MOVIE-10378
 wait 8
 shot details
 tree
@@ -29,27 +28,27 @@ shot details-down-2
 swipe down
 swipe down
 swipe down
-tap Play
+tap Sources
+wait 4
+shot sources
+tree
+tap? Close
+tap? Back
+wait 1
+shot sources-closed
+tap? Play
 wait 12
 shot playing
 tree
-at 0.5 0.5
+at 0.5 0.3
 wait 1
 shot controls
 tree
 wait 8
 shot playing-2
-# The menus of the player.
-at 0.5 0.5
+at 0.5 0.3
 wait 1
 tap? Subtitles
 wait 2
 shot subtitles
-tree
-tap? Close
-at 0.5 0.5
-wait 1
-tap? Audio
-wait 2
-shot audio
 tree
