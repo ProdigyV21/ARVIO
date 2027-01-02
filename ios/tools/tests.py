@@ -35,11 +35,14 @@ def main():
             s = re.sub(r"kotlin\.system\.(measureTimeMillis|measureNanoTime)", r"org.junit.\1", s)
             s = re.sub(r"^.*\.setSoLinger\(.*\n", "", s, flags=re.M)
             s = re.sub(r"(?<![\w.])assert\(", "org.junit.Assert.assertTrue(", s)
-            s = re.sub(r"PreferenceDataStoreFactory\.create\((.*?)produceFile = \{ (\w+) \}\)", r"PreferenceDataStoreFactory.createWithPath(\1produceFile = { okio.Path.Companion.run { \2.absolutePath.toPath() } })", s)
-            s = s.replace("reader.readLine().", "reader.readLine()!!.")
+            s = re.sub(r"PreferenceDataStoreFactory\.create\((.*?)produceFile = \{ (.+?) \}\)", r"PreferenceDataStoreFactory.createWithPath(\1produceFile = { okio.Path.Companion.run { \2.absolutePath.toPath() } })", s)
+            # The names of Android and Java say less about null, and a few are only needed here.
+            for a, b in (("reader.readLine().", "reader.readLine()!!."), ("Files.createTempDirectory(\"rec\").toFile()", "org.junit.rules.TemporaryFolder().root"), ("import java.nio.file.Files\n", ""),
+                         ("inline fun <reified T> api(", "inline fun <reified T : Any> api("), ("PlaybackException.fromBundle(error.toBundle())", "error")): s = s.replace(a, b)
             used = {}
             def name(m):
                 n = re.sub(r"\W+", "_", m.group(1), flags=re.ASCII).strip("_") or "test"
+                if n[0].isdigit(): n = "test_" + n
                 used[n] = used.get(n, 0) + 1
                 return f"fun {n}{'' if used[n] == 1 else used[n]}("
             s = re.sub(r"fun `([^`]+)`\(", name, s)

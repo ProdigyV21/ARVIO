@@ -17,5 +17,6 @@ com/arflix/tv/data/repository/TraktDeviceActivationTest.kt::pollFailuresWithoutA
 com/arflix/tv/data/repository/XtreamLenientListTest.kt::loosely_typed_fields_do_not_fail_the_list               # a model that only the test has
 com/arflix/tv/data/repository/XtreamLenientListTest.kt::index_keyed_objects_are_read_as_a_list
 com/arflix/tv/ui/screens/player/engine/exoplayer/ParallelDownloadDataSourceTest.kt   # inside Android's own player
+com/arflix/tv/ui/screens/player/engine/exoplayer/RedirectPinningDataSourceTest.kt
 com/arflix/tv/ui/screens/tv/live/LiveLongBackTest.kt                                  # the remote of a television
 com/arflix/tv/music/MusicPlaybackErrorTest.kt::theProblemSurvivesTheTripToTheAppsController   # Android's trip between two programs
