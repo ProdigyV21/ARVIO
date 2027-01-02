@@ -1,6 +1,6 @@
 # Plays a film on the television of chromecast.py.
 link stremio://http://127.0.0.1:8850/manifest.json
-wait 5
+wait 12
 tap? Install
 wait 4
 restart

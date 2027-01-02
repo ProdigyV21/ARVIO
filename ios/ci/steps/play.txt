@@ -1,6 +1,6 @@
 # Adds the add-on of fixture.sh (127.0.0.1:8850) and plays a film from it.
 link stremio://http://127.0.0.1:8850/manifest.json
-wait 5
+wait 12
 shot addon
 tap Install
 wait 4

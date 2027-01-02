@@ -1,6 +1,6 @@
 # Reads the subtitles of a film aloud: the film's sound is set to Dutch, so English is offered.
 link stremio://http://127.0.0.1:8850/manifest.json
-wait 5
+wait 12
 tap? Install
 wait 4
 restart
