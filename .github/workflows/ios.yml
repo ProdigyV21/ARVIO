@@ -184,7 +184,7 @@ jobs:
     if: ${{ !cancelled() && (contains(github.event.head_commit.message, '[walk]') || needs.app.result == 'success') }}
     strategy:
       fail-fast: false
-      matrix: { device: [phone, pad], part: [1, 2] }
+      matrix: { device: [phone, pad], part: [1, 2, 3] }
     name: walk-${{ matrix.device }}${{ matrix.part }}
     runs-on: ${{ matrix.device == 'phone' && 'macos-26' || 'macos-15' }}
     timeout-minutes: 60

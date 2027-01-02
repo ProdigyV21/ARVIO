@@ -1,6 +1,26 @@
-# Settings, page by page.
+# The menu behind the picture of the profile, and Settings.
 restart
 tap mobile_account_button
+wait 2
+tap News
+wait 8
+shot news
+restart
+tap mobile_account_button
+wait 2
+tap Downloads
+wait 4
+shot downloads
+restart
+tap mobile_account_button
+wait 2
+tap TV remote
+wait 4
+shot remote
+restart
+tap mobile_account_button
+wait 2
+tap Settings
 wait 3
 shot settings
 tree

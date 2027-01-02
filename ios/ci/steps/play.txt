@@ -28,15 +28,7 @@ shot details-down-2
 swipe down
 swipe down
 swipe down
-tap details_sources
-wait 4
-shot sources
-tree
-tap? Close
-tap? Back
-wait 1
-shot sources-closed
-tap? details_play
+tap details_play
 wait 12
 shot playing
 tree
@@ -51,4 +43,23 @@ wait 1
 tap? Subtitles
 wait 2
 shot subtitles
+tree
+tap? Nederlands
+tap? Dutch
+wait 4
+shot subtitle-shown
+at 0.5 0.3
+wait 1
+tap? Audio
+tap? English
+wait 2
+shot audio
+tree
+at 0.3 0.3
+wait 2
+at 0.5 0.3
+wait 1
+tap More settings
+wait 2
+shot more
 tree
