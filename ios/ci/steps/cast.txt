@@ -1,0 +1,38 @@
+# Plays a film on the television of chromecast.py.
+link stremio://http://127.0.0.1:8850/manifest.json
+wait 5
+tap Install
+wait 4
+restart
+tap Search
+wait 3
+field
+type Big Buck Bunny
+wait 6
+key return
+wait 2
+tap search-card-s_all-MOVIE-10378
+wait 8
+tap details_play
+wait 12
+at 0.5 0.3
+wait 1
+tap Cast to TV
+wait 6
+shot cast-list
+tree
+tap Living Room TV
+wait 8
+shot casting
+tree
+at 0.5 0.3
+wait 1
+tap? Pause
+wait 3
+shot cast-paused
+tap? Play
+wait 3
+tap? Stop casting
+wait 4
+shot cast-stopped
+tree

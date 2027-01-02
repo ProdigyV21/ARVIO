@@ -69,6 +69,8 @@ final class Steps: XCTestCase {
                 if b.waitForExistence(timeout: 3) { b.tap() }
             case "hold": if let e = find(app, arg) { e.press(forDuration: 1.2) } else { print("STEP not found: \(arg)") }
             case "turn": XCUIDevice.shared.orientation = arg == "left" ? .landscapeLeft : .portrait
+            case "home": XCUIDevice.shared.press(.home)
+            case "front": app.activate()
             case "tree":
                 // Only what has a name or a value: the whole tree is mostly empty boxes.
                 for l in app.debugDescription.split(separator: "\n") where l.contains("label:") || l.contains("value:") || l.contains("identifier:") {

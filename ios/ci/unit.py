@@ -7,8 +7,10 @@ devs = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "-j", "dev
 dev = [d["udid"] for r in sorted(devs) if "iOS" in r for d in devs[r] if "iPhone" in d["name"]][-1]
 subprocess.run(["xcrun", "simctl", "bootstatus", dev, "-b"], stdout=subprocess.DEVNULL)
 
-def run(*a, t=150):
-    p = subprocess.Popen(["xcrun", "simctl", "spawn", dev, exe, *a], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+def run(*a, t=150, home="list"):
+    # Every class has a home of its own: they run next to each other and wipe what they find.
+    home = os.path.abspath(f"build/homes/{home}"); os.makedirs(home, exist_ok=True)
+    p = subprocess.Popen(["xcrun", "simctl", "spawn", dev, exe, *a], env={**os.environ, "SIMCTL_CHILD_CFFIXED_USER_HOME": home}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     try:
         return p.communicate(timeout=t)[0].decode(errors="replace"), p.returncode
     except subprocess.TimeoutExpired:
@@ -32,7 +34,7 @@ def short(log):
 def suite(x):
     name, todo = x; done = []
     while todo and time.time() < ends:
-        out, code = run("--ktest_logger=GTEST", "--ktest_filter=" + ":".join(f"{name}.{t}" for t in todo)) if done else run("--ktest_logger=GTEST", f"--ktest_filter={name}.*")
+        out, code = run("--ktest_logger=GTEST", "--ktest_filter=" + ":".join(f"{name}.{t}" for t in todo), home=name) if done else run("--ktest_logger=GTEST", f"--ktest_filter={name}.*", home=name)
         now = None; log = []
         for l in out.split("\n"):
             m = re.match(r"\[\s*(RUN|OK|FAILED)\s*\] (.+?)(?: \(\d+ ms\))?$", l)

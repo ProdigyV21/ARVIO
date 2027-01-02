@@ -25,6 +25,9 @@ object TestApp {
         return done()
     }
 
+    /** What the main thread has to do now. */
+    fun turn() { repeat(3) { CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.005, false) } }
+
     fun start() {
         app
         var done = false

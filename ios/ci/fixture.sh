@@ -1,6 +1,7 @@
 #!/bin/bash
 # fixture.sh: what the app needs to play without anyone's account, on the Mac itself (the simulator sees it as 127.0.0.1).
 #   :8850  an add-on that has a source for every title (/manifest.json)
+#   :8009  something that answers like a Chromecast
 #   :8767  a playlist with a guide (/playlist.m3u, /guide.xml.gz)
 cd "$(dirname "$0")"; F=/tmp/arvio-fixture; mkdir -p $F/films $F/tv
 command -v ffmpeg > /dev/null || brew install -q ffmpeg > /dev/null 2>&1
@@ -17,6 +18,9 @@ P
     -metadata:s:a:0 language=eng -metadata:s:a:1 language=nld -metadata:s:s:0 language=eng -metadata:s:s:1 language=nld $F/films/film.mkv
 fi
 ls -lh $F/films
+# Films come from the Mac's own address: a Chromecast can't be sent to 127.0.0.1.
+export LAN=$(ipconfig getifaddr en0 || ipconfig getifaddr en1)
+python3 chromecast.py 8009 > $F/cast.txt 2>&1 < /dev/null &
 cp addon.py $F/films/; (cd $F/films; exec python3 addon.py 8850) > /dev/null 2>&1 < /dev/null &
 python3 ../../benchmark/livetv-fixture/make_page_fixture.py --out $F/tv --base http://127.0.0.1:8767 --channels 120
 sed -i.bak '1s|.*|#EXTM3U x-tvg-url="http://127.0.0.1:8767/guide.xml.gz"|' $F/tv/playlist.m3u

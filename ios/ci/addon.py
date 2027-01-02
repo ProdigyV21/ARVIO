@@ -36,7 +36,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = unquote(urlparse(self.path).path)
         LOG.write(f"{time.strftime('%H:%M:%S')} {self.command} {path} {self.headers.get('Range') or ''}\n")
-        host = self.headers.get("Host", f"127.0.0.1:{PORT}")
+        host = f"{os.environ['LAN']}:{PORT}" if os.environ.get("LAN") else self.headers.get("Host", f"127.0.0.1:{PORT}")
         if path == "/manifest.json":
             return self.js({"id": "test.films", "version": "1.0.0", "name": "Test films", "description": "Test",
                             "resources": ["stream"], "types": ["movie", "series"], "catalogs": [], "idPrefixes": ["tt", "tmdb"]})

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Makes the Android app's own unit tests ready to run on iOS: all that don't lean on a mock library or an Android stand-in."""
+"""Makes the Android app's own unit tests ready to run on iOS: all that don't lean on a mock library or the inside of Android's own player."""
 import argparse, fnmatch, re, shutil, sys
 from pathlib import Path
 import prepare
 
 HERE = Path(__file__).resolve().parent
 ROOTS = [prepare.APP / "test/java", prepare.APP / "test/kotlin", prepare.APP / "testSideload/java", prepare.APP / "testSideload/kotlin"]
-NEEDS = re.compile(r"mockk|obolectric|MockWebServer|androidx\.test|java\.lang\.reflect|javaClass\.classLoader|::class\.java\.getResource|getDeclared(Method|Field)|objenesis|java\.text\.Bidi|DocumentBuilderFactory|app\.cash\.turbine|com\.squareup\.moshi|XZOutputStream|File\(\"(src|\.\.|app)")
+NEEDS = re.compile(r"mockk|MockWebServer|androidx\.test|java\.lang\.reflect|javaClass\.classLoader|::class\.java\.getResource|getDeclared(Method|Field)|objenesis|java\.text\.Bidi|DocumentBuilderFactory|app\.cash\.turbine|com\.squareup\.moshi|XZOutputStream|File\(\"(src|\.\.|app)")
+# With Robolectric's Android stand-in, only what this app has itself can be tried: not Google's player or a page on a screen.
+ROBO_NEEDS = re.compile(r"create(Android)?ComposeRule|media3\.(extractor|exoplayer|database)|shadowOf\((application|context)|SimpleCache")
 
 ASSERTS = "assertEquals assertNotEquals assertTrue assertFalse assertNull assertNotNull assertSame assertNotSame assertArrayEquals assertThrows fail".split()
 
@@ -22,7 +24,13 @@ def main():
             rel = p.relative_to(root).as_posix(); s = p.read_text()
             if NEEDS.search(s) or any(fnmatch.fnmatch(rel, e) for e in exclude):
                 skipped += s.count("@Test"); continue
+            robo = "RobolectricTestRunner" in s
+            if robo and ROBO_NEEDS.search(s): skipped += s.count("@Test"); continue
             s = prepare.transform(rel, s)
+            if robo:
+                s = re.sub(r"^import org\.robolectric\.(RobolectricTestRunner|annotation\..*)\n", "", s, flags=re.M)
+                s = re.sub(r"^@(Config|ConscryptMode|GraphicsMode)\((?:[^()]|\([^()]*\))*\)\n", "", s, flags=re.M)
+                s = re.sub(r"^((?:internal )?class \w+Tests? *(?:\([^)]*\))?[^{\n]*\{)", r"\1\n    @kotlin.test.BeforeTest fun freshPhone() = org.robolectric.RuntimeEnvironment.fresh()\n", s, flags=re.M)
             s = s.replace("import org.junit.Assert.*\n", "".join(f"import org.junit.Assert.{n}\n" for n in ASSERTS))
             s = re.sub(r"kotlin\.system\.(measureTimeMillis|measureNanoTime)", r"org.junit.\1", s)
             s = re.sub(r"^.*\.setSoLinger\(.*\n", "", s, flags=re.M)
