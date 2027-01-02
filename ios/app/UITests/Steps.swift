@@ -27,23 +27,23 @@ final class Steps: XCTestCase {
             // After a crash the walk goes on in the started app, so that one fault doesn't hide the next.
             if app.state != .runningForeground && p[0] != "shot" && p[0] != "wait" {
                 print("STEP NOT RUNNING, starts again"); app.launch(); Thread.sleep(forTimeInterval: 8)
-                if let e = find(app, "Tester") { e.tap(); Thread.sleep(forTimeInterval: 8) }
+                if let e = find(app, "Tester") { _ = press(app, e); Thread.sleep(forTimeInterval: 8) }
             }
             print("STEP \(line) [\(app.state == .runningForeground ? "runs" : "NOT RUNNING")]")
             switch p[0] {
             case "wait": Thread.sleep(forTimeInterval: Double(arg) ?? 1)
             case "tap", "tap?":
                 let e = find(app, arg)
-                if let e { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() } else { print("STEP not found: \(arg)"); if p[0] == "tap" { shot(out, &n, "missing") } }
+                if let e, press(app, e) {} else { print("STEP not found: \(arg)"); if p[0] == "tap" { shot(out, &n, "missing") } }
             case "restart":
                 app.terminate(); app.launch(); Thread.sleep(forTimeInterval: 6)
-                find(app, "Tester")?.tap(); Thread.sleep(forTimeInterval: 8)
-                find(app, "Later", 2)?.tap()
+                if let e = find(app, "Tester") { _ = press(app, e) }; Thread.sleep(forTimeInterval: 8)
+                if let e = find(app, "Later", 2) { _ = press(app, e) }
             case "until":
                 let w = arg.components(separatedBy: " | ")
                 for _ in 0..<6 {
                     if find(app, w[0], 2) != nil { break }
-                    find(app, w[1], 2)?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                    if let e = find(app, w[1], 2) { _ = press(app, e) }
                     Thread.sleep(forTimeInterval: 1)
                 }
             case "field":
@@ -96,6 +96,15 @@ final class Steps: XCTestCase {
             if let e = l.first(where: { $0.elementType == .button }) ?? l.first { return e }
         }
         return starts.firstMatch
+    }
+
+    /// Taps the middle of something; false when it has just gone, as the player's buttons do by themselves.
+    private func press(_ app: XCUIApplication, _ e: XCUIElement) -> Bool {
+        guard e.exists else { return false }
+        let f = e.frame, w = app.frame
+        guard f.midX.isFinite, f.midY.isFinite, f.width > 0, w.width > 0 else { return false }
+        app.coordinate(withNormalizedOffset: CGVector(dx: (f.midX - w.minX) / w.width, dy: (f.midY - w.minY) / w.height)).tap()
+        return true
     }
 
     private func shot(_ out: URL, _ n: inout Int, _ name: String) {
