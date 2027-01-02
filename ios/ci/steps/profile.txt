@@ -5,13 +5,10 @@ wait 1
 tap? Profile name
 type Tester
 tap? Continue
-tap Next
-wait 2
-tap? Next
-wait 2
-tap? Next
+until Everyone | Next
 tap? Everyone
-wait 4
+until Tester | Next
+wait 2
 shot profile-made
 tap? Tester
 wait 12
