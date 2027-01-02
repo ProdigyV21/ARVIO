@@ -9,6 +9,6 @@ interface MpvEvents { fun property(name: String, value: String?); fun event(name
 interface MpvHost { /** [audioOnly] players need no picture. */ fun create(events: MpvEvents, audioOnly: Boolean): MpvHandle }
 /** The small window of iOS that a film goes on in. [start]: false when it can't. */
 interface PipHost { fun start(player: MpvHandle): Boolean; fun stop(); /** The subtitle of [player] that is due; the small window shows nothing of the page. */ fun line(player: MpvHandle, text: String) }
-object Players { /** The film or channel that shows now. */ fun showing(): MpvHandle? = open.values.filter { it.playWhenReady && it.videoFormat != null }.maxByOrNull { it.audioSessionId }?.handle
+object Players { /** The film or channel that shows now; one that plays goes before one that is paused. */ fun showing(): MpvHandle? = open.values.filter { it.videoFormat != null }.maxWithOrNull(compareBy({ it.playWhenReady }, { it.audioSessionId }))?.handle
     var host: MpvHost? = null; var pip: PipHost? = null; internal val open = HashMap<Int, androidx.media3.exoplayer.ExoPlayer>()
     init { android.media.audiofx.Effects.listener = { s, f -> android.os.Handler(android.os.Looper.getMainLooper()).post { open[s]?.effects(f) } } } }

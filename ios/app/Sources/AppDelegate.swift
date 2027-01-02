@@ -42,11 +42,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) { open(contexts) }
     private func open(_ c: Set<UIOpenURLContext>) { c.forEach { Shell.shared.link(url: $0.url.absoluteString) } }
 
+    func sceneWillEnterForeground(_ scene: UIScene) { Shell.shared.toFront() }
     /// Opening the app brings the film back from the small picture, as on Android.
-    func sceneWillEnterForeground(_ scene: UIScene) { Pip.shared.stop(); Shell.shared.toFront() }
-    func sceneDidBecomeActive(_ scene: UIScene) { Shell.shared.active() }
+    func sceneDidBecomeActive(_ scene: UIScene) { Shell.shared.active(); Pip.shared.toFront() }
     func sceneWillResignActive(_ scene: UIScene) { Shell.shared.inactive() }
-    func sceneDidEnterBackground(_ scene: UIScene) { Shell.shared.toBack() }
+    func sceneDidEnterBackground(_ scene: UIScene) { Pip.shared.toBack(); Shell.shared.toBack() }
 }
 
 /// Holds the app's page: how it may turn and whether the bars of iOS show is up to the app.

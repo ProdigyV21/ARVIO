@@ -65,6 +65,18 @@ final class Pip: NSObject, CompatPipHost, AVPictureInPictureControllerDelegate, 
         return true
     }
 
+    /// The app went to the background with the film in the small picture, so opening the app brings the film back.
+    private var aside = false
+    func toBack() { aside = controller?.isPictureInPictureActive == true }
+    /// iOS ignores the question while the app is still on its way to the front, so this asks again until it did it.
+    func toFront(_ times: Int = 10) {
+        guard aside else { return }
+        guard let c = controller, times > 0 else { aside = false; return }
+        say("back to the page, \(c.isPictureInPictureActive)")
+        c.stopPictureInPicture()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.toFront(times - 1) }
+    }
+
     func stop() { controller?.stopPictureInPicture() }
 
     private var sent = 0
