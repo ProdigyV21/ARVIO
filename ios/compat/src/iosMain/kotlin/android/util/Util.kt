@@ -12,7 +12,8 @@ object Log {
     private fun out(p: Char, t: String?, m: String?, e: Throwable?): Int { val s = "$p/$t: $m" + (e?.let { "\n" + getStackTraceString(it) } ?: ""); lock.lock(); kept.addLast(s); if (kept.size > 2000) kept.removeFirst(); lock.unlock(); if (p != 'V') arvio.compat.note(s); return s.length }
     fun v(t: String?, m: String?, e: Throwable? = null) = out('V', t, m, e); fun d(t: String?, m: String?, e: Throwable? = null) = out('D', t, m, e); fun i(t: String?, m: String?, e: Throwable? = null) = out('I', t, m, e); fun w(t: String?, m: String?, e: Throwable? = null) = out('W', t, m, e); fun w(t: String?, e: Throwable) = out('W', t, "", e); fun e(t: String?, m: String?, e: Throwable? = null) = out('E', t, m, e); fun wtf(t: String?, m: String?, e: Throwable? = null) = out('E', t, m, e)
     fun println(p: Int, t: String?, m: String) = out("??VDIWE"[p.coerceIn(2, 6)], t, m, null)
-    fun isLoggable(t: String?, l: Int) = l >= INFO
+    /** As with setprop on Android: start the app with `-log.<tag> YES` to follow one part. */
+    fun isLoggable(t: String?, l: Int) = l >= INFO || platform.Foundation.NSUserDefaults.standardUserDefaults.boolForKey("log.$t")
     fun getStackTraceString(e: Throwable?): String = e?.stackTraceToString().orEmpty()
 }
 object Base64 {

@@ -23,6 +23,8 @@ abstract class SSLSocket : Socket() {
 internal class TlsSocket(private var raw: Socket?, private var host: String?, private val trustAll: Boolean) : SSLSocket() {
     private var ctx: SSLContextRef? = null
     private var self: StableRef<TlsSocket>? = null
+    private val starting = java.util.concurrent.locks.ReentrantLock()
+    private var stands = false
     private val reading = java.util.concurrent.locks.ReentrantLock()
     private val writing = java.util.concurrent.locks.ReentrantLock()
     private var error: Exception? = null
@@ -35,8 +37,10 @@ internal class TlsSocket(private var raw: Socket?, private var host: String?, pr
     override val isClosed get() = gone
     override fun connect(s: java.net.SocketAddress, timeout: Int) { val r = Socket(); r.soTimeout = super.soTimeout; r.connect(s, timeout); raw = r; if (host == null) host = (s as java.net.InetSocketAddress).hostName }
 
-    override fun startHandshake() {
-        if (ctx != null) return
+    /** The reader and the writer may both come first; the other one waits until the connection stands. */
+    override fun startHandshake() { starting.lock(); try { if (!stands) { handshake(); stands = true } } finally { starting.unlock() } }
+    private fun handshake() {
+        if (gone) throw SocketException("Socket closed")
         val r = raw ?: throw SocketException("Socket is not connected")
         val c = SSLCreateContext(null, SSLProtocolSide.kSSLClientSide, SSLConnectionType.kSSLStreamType) ?: throw SSLException("no TLS")
         val me = StableRef.create(this); self = me; ctx = c
@@ -93,7 +97,7 @@ internal class TlsSocket(private var raw: Socket?, private var host: String?, pr
         if (gone) return
         gone = true; raw?.close()
         // Closing the socket ends a running read, after that nobody uses the context any more.
-        reading.lock(); writing.lock()
-        try { ctx?.let { platform.CoreFoundation.CFRelease(it) }; ctx = null; self?.dispose(); self = null } finally { writing.unlock(); reading.unlock() }
+        starting.lock(); reading.lock(); writing.lock()
+        try { ctx?.let { platform.CoreFoundation.CFRelease(it) }; ctx = null; self?.dispose(); self = null } finally { writing.unlock(); reading.unlock(); starting.unlock() }
     }
 }

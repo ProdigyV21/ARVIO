@@ -11,7 +11,7 @@ final class Steps: XCTestCase {
         let script = try String(contentsOfFile: env["ARVIO_STEPS"] ?? "", encoding: .utf8)
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         let app = XCUIApplication()
-        app.launchArguments = (env["ARVIO_ARGS"] ?? "").split(separator: " ").map(String.init)
+        app.launchArguments = (env["ARVIO_ARGS"] ?? "-log.Dubbing YES").split(separator: " ").map(String.init)
         // The system's own questions (local network, notifications).
         addUIInterruptionMonitor(withDescription: "system") { a in
             for n in ["Allow", "OK", "Allow While Using App"] where a.buttons[n].exists { a.buttons[n].tap(); return true }

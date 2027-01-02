@@ -18,8 +18,11 @@ final class Pip: NSObject, CompatPipHost, AVPictureInPictureControllerDelegate, 
     private var waiting: Timer?
     private var before = "videotoolbox"
 
+    private func say(_ t: String) { NSLog("%@", "small picture: " + t) }
+
     func start(player p: CompatMpvHandle) -> Bool {
-        guard AVPictureInPictureController.isPictureInPictureSupported(), self.player == nil, let p = p as? MpvPlayer, let h = p.core, let window = p.view.window else { return false }
+        guard AVPictureInPictureController.isPictureInPictureSupported() else { say("this device has none"); return false }
+        guard self.player == nil, let p = p as? MpvPlayer, let h = p.core, let window = p.view.window else { say("no film to show"); return false }
         let w = Double(p.get(name: "dwidth") ?? "") ?? 1280, t = Double(p.get(name: "dheight") ?? "") ?? 720
         let k = min(1, 960 / max(w, 1))
         size = (max(16, Int(w * k) & ~15), max(16, Int(t * k) & ~1))
@@ -30,10 +33,13 @@ final class Pip: NSObject, CompatPipHost, AVPictureInPictureControllerDelegate, 
             var list = [mpv_render_param(type: MPV_RENDER_PARAM_API_TYPE, data: UnsafeMutableRawPointer(mutating: api)), mpv_render_param(type: MPV_RENDER_PARAM_INVALID, data: nil)]
             return mpv_render_context_create(&painter, h, &list) >= 0
         }
-        guard ok, let painter else { return false }
+        guard ok, let painter else { say("mpv can't paint it"); return false }
         player = p
         text = ""
+        sent = 0
         paint = painter
+        // A paused film may have given the sound back, and without that iOS opens no small picture.
+        do { try AVAudioSession.sharedInstance().setActive(true) } catch { say("no sound session: \(error)") }
         // It has to be on the screen to start from; it lies under the page, where the film was.
         let v = UIView(frame: p.view.convert(p.view.bounds, to: window))
         v.isUserInteractionEnabled = false
@@ -54,13 +60,14 @@ final class Pip: NSObject, CompatPipHost, AVPictureInPictureControllerDelegate, 
         waiting = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] t in
             guard let self, let c = self.controller else { t.invalidate(); return }
             tries += 1
-            if c.isPictureInPicturePossible { t.invalidate(); c.startPictureInPicture() } else if tries > 40 { t.invalidate(); self.end() }
+            if c.isPictureInPicturePossible { t.invalidate(); c.startPictureInPicture() } else if tries > 40 { t.invalidate(); self.say("not possible, \(self.sent) pictures, layer \(self.layer.status.rawValue) \(String(describing: self.layer.error))"); self.end() }
         }
         return true
     }
 
     func stop() { controller?.stopPictureInPicture() }
 
+    private var sent = 0
     private var text = ""
     func line(player p: CompatMpvHandle, text t: String) {
         guard let player, p === player else { return }
@@ -130,6 +137,7 @@ final class Pip: NSObject, CompatPipHost, AVPictureInPictureControllerDelegate, 
         DispatchQueue.main.async {
             if self.layer.status == .failed { self.layer.flush() }
             self.layer.enqueue(s)
+            self.sent += 1
         }
     }
 
@@ -158,7 +166,7 @@ final class Pip: NSObject, CompatPipHost, AVPictureInPictureControllerDelegate, 
 
     func pictureInPictureControllerWillStartPictureInPicture(_ c: AVPictureInPictureController) { Shell.shared.pip(on: true) }
     func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) { end() }
-    func pictureInPictureController(_ c: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) { end() }
+    func pictureInPictureController(_ c: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) { say("\(error)"); end() }
     func pictureInPictureController(_ c: AVPictureInPictureController, restoreUserInterfaceForPictureInPictureStopWithCompletionHandler done: @escaping (Bool) -> Void) { done(true) }
     func pictureInPictureController(_ c: AVPictureInPictureController, setPlaying playing: Bool) {
         if playing == paused { Shell.shared.pipButton(n: 1) }

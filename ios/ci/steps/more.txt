@@ -16,6 +16,9 @@ wait 8
 tap Download
 wait 5
 shot download
+tap film.mkv
+wait 6
+shot download-runs
 tree
 restart
 tap mobile_account_button
@@ -23,4 +26,8 @@ wait 2
 tap Downloads
 wait 6
 shot downloads
+tree
+tap Big Buck Bunny
+wait 8
+shot download-plays
 tree
