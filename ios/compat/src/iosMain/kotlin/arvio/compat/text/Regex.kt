@@ -36,7 +36,9 @@ private val nothing = CharArray(1)
 private fun chars(s: CharSequence): CharArray = if (s.isEmpty()) nothing else s.toString().toCharArray()
 
 /** One expression, made ready. Searching needs a copy of its own; one is kept for the next search. */
-internal class Engine(pattern: String, flags: Int) {
+internal class Engine(given: String, flags: Int) {
+    /** ICU's door for C refuses an empty expression. */
+    private val pattern = given.ifEmpty { "(?:)" }
     private class Held(val base: COpaquePointer) { val spare = AtomicReference<COpaquePointer?>(null) }
     private val held: Held
     val groupCount: Int

@@ -6,7 +6,7 @@ options:
   createIntermediateGroups: true
 packages:
   MPVKit: { path: Libs/MPVKit }
-  TDLibFramework: { url: https://github.com/Swiftgram/TDLibFramework.git, from: "1.8.31" }
+  TDLibFramework: { url: https://github.com/Swiftgram/TDLibFramework.git, exactVersion: "1.8.64-e0943d06" }
 settings:
   base:
     SWIFT_VERSION: "5.9"

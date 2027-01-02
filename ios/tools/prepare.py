@@ -377,7 +377,11 @@ def retrofit_services(pr, report):
                     continue
                 verb, rest = h.group(1), h.group(2)
                 path = re.search(r'"([^"]*)"', rest if verb != "HTTP" else re.search(r"path\s*=\s*(.*)", rest, re.S).group(1))
-                path = path.group(1) if path else ""
+                path = f'"{path.group(1)}"' if path else '""'
+                # @POST(Constants.ADDRESS + "way"): the address comes from the app's own constant.
+                lead = re.match(r'\(\s*([A-Z]\w*)((?:\.\w+)+)\s*\+\s*$', rest.split('"')[0])
+                if lead:
+                    path = f"{pr.resolve(lead.group(1), f, c)}{lead.group(2)} + {path}"
                 if verb == "HTTP":
                     verb = re.search(r'method\s*=\s*"(\w+)"', rest).group(1)
 
@@ -392,7 +396,7 @@ def retrofit_services(pr, report):
                     return b + a + q
                 sig = ", ".join(f"{p.name}: {ty(p.type)}" for p in params)
                 impl.append(f"    override {'suspend ' if susp else ''}fun {name}({sig}): {ty(ret)} {{")
-                impl.append(f'        val call = ServiceCall(retrofit, "{verb}", "{path}")')
+                impl.append(f'        val call = ServiceCall(retrofit, "{verb}", {path})')
                 for a in anns:
                     if re.match(r"@(?:[\w.]+\.)?Headers\b", a):
                         for v in re.findall(r'"([^"]*)"', a):

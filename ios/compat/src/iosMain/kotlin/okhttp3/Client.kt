@@ -54,7 +54,8 @@ interface Call {
 }
 class Dispatcher(executor: java.util.concurrent.ExecutorService? = null) {
     private val lock = java.util.concurrent.locks.ReentrantLock()
-    val executorService: java.util.concurrent.ExecutorService = executor ?: shared
+    /** Its own, as on Android: who stops it must not stop the rest of the app. */
+    val executorService: java.util.concurrent.ExecutorService by lazy { executor ?: java.util.concurrent.Executors.newCachedThreadPool() }
     var maxRequests = 64
         set(v) { field = v; promote() }
     var maxRequestsPerHost = 5
@@ -75,7 +76,6 @@ class Dispatcher(executor: java.util.concurrent.ExecutorService? = null) {
     fun runningCalls(): List<Call> { lock.lock(); try { return running + sync } finally { lock.unlock() } }
     fun queuedCallsCount() = queuedCalls().size
     fun runningCallsCount() = runningCalls().size
-    private companion object { val shared by lazy { java.util.concurrent.Executors.newCachedThreadPool() } }
 }
 
 open class OkHttpClient internal constructor(b: Builder) : Call.Factory, WebSocket.Factory {

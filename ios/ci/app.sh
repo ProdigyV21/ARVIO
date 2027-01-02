@@ -18,6 +18,24 @@ if [ ! -d app/Libs/sherpa-onnx.xcframework ]; then
 fi
 find app/Libs -name "*.h" | head -20
 [ -f "app/Libs/polyg2p/$SDK/libpolyg2p_ios.a" ] || bash ci/words.sh
+# The GPL build of the player is not used; its names would only be in the way.
+python3 - app/Libs/MPVKit/Package.swift <<'P'
+import re, sys
+s = open(sys.argv[1]).read()
+def cut(s, kind, name):
+    for m in re.finditer(r"[ \t]*\.%s\(" % kind, s):
+        d, i = 1, m.end()
+        while d:
+            d += {"(": 1, ")": -1}.get(s[i], 0); i += 1
+        if re.search(r'^\s*name: "%s"' % re.escape(name), s[m.end():i]):
+            return s[:m.start()] + s[i:].lstrip(",").lstrip("\n")
+    return None
+for kind in ("library", "target", "binaryTarget"):
+    for name in re.findall(r'name: "([^"]*-GPL)"', s) + ["Libsmbclient", "Libluajit"]:
+        s = cut(s, kind, name) or s
+s = re.sub(r'\s*\.target\(name: "Libluajit"[^\n]*', "", s)
+open(sys.argv[1], "w").write(s)
+P
 command -v xcodegen > /dev/null || brew install -q xcodegen
 export ARVIO_VERSION=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' ../app/build.gradle.kts | head -1)
 export ARVIO_BUILD=$(sed -nE 's/^ *versionCode = ([0-9]+).*/\1/p' ../app/build.gradle.kts | head -1)
