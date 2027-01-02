@@ -22,21 +22,18 @@ tap en
 wait 2
 tap nl, Dolby
 wait 3
-until nl
 tap nl
 wait 2
 shot dub-menu
 tree
 tap AI dubbing into English
 wait 30
-until nl
 tap nl
 wait 2
 shot dub-loads
 tree
 tap? Close
 wait 100
-until nl
 tap nl
 wait 2
 shot dub-there
