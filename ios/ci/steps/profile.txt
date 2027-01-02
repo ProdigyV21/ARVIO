@@ -1,0 +1,19 @@
+# A new user makes a profile.
+wait 10
+tap? Add Profile
+wait 2
+tap? Profile name
+type Tester
+tap? Next
+wait 1
+tap? Next
+wait 1
+tap? Next
+tap? Done
+tap? Save
+wait 3
+tap? Tester
+wait 12
+tap? Later
+wait 2
+shot home

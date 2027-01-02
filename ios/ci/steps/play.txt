@@ -1,0 +1,31 @@
+# Adds the add-on of fixture.sh (127.0.0.1:8850) and plays a film from it.
+link stremio://127.0.0.1:8850/manifest.json
+wait 5
+shot addon
+tree
+tap? Install
+tap? Add
+wait 4
+shot addon-added
+tap Home
+wait 4
+tap Search
+wait 2
+tap? Search
+type Big Buck Bunny
+wait 6
+shot found
+tree
+at 0.2 0.4
+wait 6
+shot details
+tree
+tap Play
+wait 10
+shot playing
+at 0.5 0.5
+wait 1
+shot controls
+tree
+wait 8
+shot playing-2

@@ -1,7 +1,7 @@
 import XCTest
 
 /// Walks through the app by a small script (ci/steps/*.txt) and keeps a picture at every `shot`.
-/// Lines: wait <s> | tap <text> | tap? <text> | at <x> <y> (parts of the screen) | swipe up|down|left|right | type <text> | key return | link <url> | turn left|portrait | tree | shot <name>
+/// Lines: wait <s> | tap <text> | tap? <text> | at <x> <y> (parts of the screen) | swipe up|down|left|right | type <text> | key return | link <url> | hold <text> | turn left|portrait | tree | shot <name>
 final class Steps: XCTestCase {
     func testSteps() throws {
         continueAfterFailure = true
@@ -43,7 +43,11 @@ final class Steps: XCTestCase {
                 app.coordinate(withNormalizedOffset: a).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: b))
             case "type": app.typeText(arg)
             case "key": app.typeText("\n")
-            case "link": XCUIDevice.shared.system.open(URL(string: arg)!)
+            case "link":
+                XCUIDevice.shared.system.open(URL(string: arg)!)
+                let b = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+                if b.waitForExistence(timeout: 3) { b.tap() }
+            case "hold": if let e = find(app, arg) { e.press(forDuration: 1.2) } else { print("STEP not found: \(arg)") }
             case "turn": XCUIDevice.shared.orientation = arg == "left" ? .landscapeLeft : .portrait
             case "tree": print(app.debugDescription)
             case "shot": shot(out, &n, arg)

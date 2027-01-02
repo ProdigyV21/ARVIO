@@ -10,6 +10,7 @@ fi
 # <steps>: one or more files of ci/steps, done one after the other.
 OUT="$PWD/build/shots"; mkdir -p "$OUT" build/walk; STEPS="$PWD/build/steps.txt"; : > "$STEPS"
 for s in ${2:-start}; do cat "ci/steps/$s.txt" >> "$STEPS" || exit 1; done
+grep -q "127.0.0.1" "$STEPS" && bash ci/fixture.sh
 unzip -q build/out/walk.zip -d build/walk; find build/walk -name "ARVIO*" -type f -perm +111 -exec codesign -s - -f {} \; 2>/dev/null
 for A in build/walk/Debug-iphonesimulator/*.app; do codesign -s - -f --deep "$A" 2>&1 | tail -1; done
 RUN=$(ls build/walk/*.xctestrun | head -1)
