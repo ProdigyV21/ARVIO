@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   compile:
-    if: ${{ !contains(github.event.head_commit.message, '[app]') && !contains(github.event.head_commit.message, '[player]') && !contains(github.event.head_commit.message, '[test]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[app]') && !contains(github.event.head_commit.message, '[sim]') && !contains(github.event.head_commit.message, '[player]') && !contains(github.event.head_commit.message, '[test]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -58,7 +58,7 @@ jobs:
           exit $R
   # mpv and FFmpeg; kept, and only built again when its script changes.
   player:
-    if: ${{ contains(github.event.head_commit.message, '[app]') || contains(github.event.head_commit.message, '[player]') }}
+    if: ${{ contains(github.event.head_commit.message, '[player]') }}
     runs-on: macos-15
     timeout-minutes: 180
     steps:
@@ -71,17 +71,16 @@ jobs:
           key: player-${{ hashFiles('ios/ci/player.sh') }}
       - if: steps.made.outputs.cache-hit != 'true'
         run: bash ios/ci/player.sh
+  # [app] = for a device and for the simulator, [sim] = the simulator alone. Needs the player of an earlier [player] run.
   app:
     needs: player
-    if: ${{ contains(github.event.head_commit.message, '[app]') }}
+    if: ${{ !cancelled() && needs.player.result != 'failure' && (contains(github.event.head_commit.message, '[app]') || contains(github.event.head_commit.message, '[sim]')) }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { kind: simulator, runner: macos-15, task: ":shell:linkDebugFrameworkIosSimulatorArm64", bin: iosSimulatorArm64/debugFramework, sdk: iphonesimulator, config: Debug }
-          - { kind: device, runner: macos-15, task: ":shell:linkReleaseFrameworkIosArm64", bin: iosArm64/releaseFramework, sdk: iphoneos, config: Release }
+        include: ${{ fromJSON(contains(github.event.head_commit.message, '[sim]') && '[{"kind":"simulator","task":":shell:linkDebugFrameworkIosSimulatorArm64","bin":"iosSimulatorArm64/debugFramework","sdk":"iphonesimulator","config":"Debug"}]' || '[{"kind":"simulator","task":":shell:linkDebugFrameworkIosSimulatorArm64","bin":"iosSimulatorArm64/debugFramework","sdk":"iphonesimulator","config":"Debug"},{"kind":"device","task":":shell:linkReleaseFrameworkIosArm64","bin":"iosArm64/releaseFramework","sdk":"iphoneos","config":"Release"}]') }}
     name: app-${{ matrix.kind }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15
     timeout-minutes: 150
     env:
       APP_ANON_KEY: ${{ secrets.WEB_PUBLIC_APP_ANON_KEY }}
@@ -143,24 +142,12 @@ jobs:
           path: ios/build/out
           retention-days: 7
           if-no-files-found: ignore
-  walk:
-    needs: app
-    if: ${{ !cancelled() && contains(github.event.head_commit.message, '[app]') }}
-    runs-on: macos-15
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - run: echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
-      - uses: actions/download-artifact@v4
-        with:
-          name: arvio-simulator
-          path: ios/build/out
       - name: walk
+        if: matrix.kind == 'simulator'
         working-directory: ios
-        run: |
-          bash ci/test.sh run "$(cat ci/walk.txt)"
+        run: bash ci/test.sh run "$(cat ci/walk.txt)"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ !cancelled() && matrix.kind == 'simulator' }}
         with:
           name: arvio-pictures
           path: ios/build/shots
