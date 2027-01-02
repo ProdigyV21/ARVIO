@@ -1,0 +1,13 @@
+# Every page of Settings.
+until Home | Back
+tap Home
+wait 2
+tap? Settings
+tap? Profile
+wait 3
+shot settings
+tree
+swipe up
+wait 2
+shot settings-down
+tree

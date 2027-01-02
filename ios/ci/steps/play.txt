@@ -2,35 +2,35 @@
 link stremio://http://127.0.0.1:8850/manifest.json
 wait 5
 shot addon
-tree
-tap? Install
-tap? Add
+tap Install
 wait 4
 shot addon-added
-tree
-tap? Back
-tap? Back
-tap? Back
-wait 2
-shot back
+until Search | Back
 tap Search
 wait 3
-at 0.4 0.12
-wait 1
-shot search-field
-tree
+field
 type Big Buck Bunny
 wait 6
 shot found
 tree
 key return
 wait 3
+shot found-2
 at 0.2 0.4
-wait 6
+wait 8
 shot details
 tree
+swipe up
+wait 2
+shot details-down
+swipe up
+wait 2
+shot details-down-2
+swipe down
+swipe down
+swipe down
 tap Play
-wait 10
+wait 12
 shot playing
 tree
 at 0.5 0.5
@@ -39,3 +39,4 @@ shot controls
 tree
 wait 8
 shot playing-2
+until Search | Back

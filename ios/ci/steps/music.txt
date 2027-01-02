@@ -1,0 +1,12 @@
+# Plays a song and opens the big player.
+until Music | Back
+tap Music
+wait 6
+tap Start with free music
+wait 10
+shot music
+tree
+at 0.3 0.45
+wait 10
+shot music-plays
+tree
