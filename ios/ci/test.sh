@@ -7,8 +7,9 @@ if [ "$1" = build ]; then
   (cd build/dd/Build/Products && zip -qry ../../../out/walk.zip ./*.xctestrun Debug-iphonesimulator/*.app); ls -lh build/out
   exit 0
 fi
-STEPS="$PWD/ci/steps/${2:-start}.txt"; OUT="$PWD/build/shots"; mkdir -p "$OUT" build/walk
-[ -f "$STEPS" ] || exit 1
+# <steps>: one or more files of ci/steps, done one after the other.
+OUT="$PWD/build/shots"; mkdir -p "$OUT" build/walk; STEPS="$PWD/build/steps.txt"; : > "$STEPS"
+for s in ${2:-start}; do cat "ci/steps/$s.txt" >> "$STEPS" || exit 1; done
 unzip -q build/out/walk.zip -d build/walk; find build/walk -name "ARVIO*" -type f -perm +111 -exec codesign -s - -f {} \; 2>/dev/null
 for A in build/walk/Debug-iphonesimulator/*.app; do codesign -s - -f --deep "$A" 2>&1 | tail -1; done
 RUN=$(ls build/walk/*.xctestrun | head -1)
@@ -26,7 +27,7 @@ for K in phone pad; do
   echo "== $K: $?"; grep -E "STEP|error:|Crash|crash|Terminating" "/tmp/$K.txt" | cut -c1-300 | head -60
   sed -n '/Attributes: Application/,/Query chain/p' "/tmp/$K.txt" | cut -c1-200 | head -150
   kill $L
-  grep -vE "CFNetwork|boringssl|UIKitCore|RunningBoard|com.apple" "$OUT/$K.log" | tail -150 | cut -c1-400
+  grep -E "ARVIO\[[0-9:a-f]+\] \((Foundation|ARVIO|ARVIO.debug.dylib)\)|fatal|Uncaught" "$OUT/$K.log" | tail -250 | cut -c1-500
   ls -t ~/Library/Logs/DiagnosticReports/ARVIO* 2>/dev/null | head -1 | while read c; do echo "== crash $c"; python3 ci/crash.py "$c" | head -60; cp "$c" "$OUT/"; rm "$c"; done
   xcrun simctl shutdown "$D"
 done

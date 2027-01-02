@@ -4,12 +4,13 @@ on:
     branches: ["ios/**"]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   compile:
-    if: ${{ !contains(github.event.head_commit.message, '[app]') && !contains(github.event.head_commit.message, '[sim]') && !contains(github.event.head_commit.message, '[player]') && !contains(github.event.head_commit.message, '[test]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[app]') && !contains(github.event.head_commit.message, '[sim]') && !contains(github.event.head_commit.message, '[walk]') && !contains(github.event.head_commit.message, '[player]') && !contains(github.event.head_commit.message, '[test]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -153,3 +154,20 @@ jobs:
           path: ios/build/shots
           retention-days: 7
           if-no-files-found: ignore
+  # [walk] = only walk through the newest simulator build there is, from whichever branch.
+  walk:
+    if: ${{ contains(github.event.head_commit.message, '[walk]') }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
+      - name: newest build
+        working-directory: ios
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          A=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=arvio-simulator&per_page=10" --jq '[.artifacts[]|select(.expired|not)][0]|"\(.id) \(.created_at) \(.workflow_run.head_branch)"'); echo "$A"
+          mkdir -p build/out; gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${A%% *}/zip" > build/a.zip; unzip -q build/a.zip -d build/out; ls -lh build/out
+      - name: walk
+        working-directory: ios
+        run: bash ci/test.sh run "$(cat ci/walk.txt)"
