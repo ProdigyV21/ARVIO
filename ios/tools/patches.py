@@ -6,6 +6,13 @@ AI = "com/arflix/tv/ui/screens/player/engine/exoplayer/AiSubtitleRenderersFactor
 P = "com/arflix/tv/"
 
 PATCHES = [
+    # Java's cursor answers null for an empty cell; here that is part of its type.
+    (P + "data/repository/IptvEpgIndex.kt", "buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }", "buildSet { while (cursor.moveToNext()) add(cursor.getString(0)!!) }"),
+    (P + "data/repository/IptvEpgIndex.kt", "aliases.getOrPut(cursor.getString(0)) { ArrayList() }.add(cursor.getString(1))", "aliases.getOrPut(cursor.getString(0)!!) { ArrayList() }.add(cursor.getString(1)!!)"),
+    (P + "data/repository/IptvEpgIndex.kt", "put(cursor.getString(0), cursor.getLong(1))", "put(cursor.getString(0)!!, cursor.getLong(1))"),
+    (P + "data/repository/IptvEpgIndex.kt", "aliases.getOrPut(cursor.getString(1)) { ArrayList() }.add(cursor.getString(0))", "aliases.getOrPut(cursor.getString(1)!!) { ArrayList() }.add(cursor.getString(0)!!)"),
+    (P + "data/repository/IptvChannelStore.kt", "put(cursor.getString(0), cursor.getLong(1))", "put(cursor.getString(0)!!, cursor.getLong(1))"),
+    (P + "data/repository/IptvChannelStore.kt", "visitor(cursor.getString(0), cursor.getString(1), cursor.getString(2))", "visitor(cursor.getString(0)!!, cursor.getString(1)!!, cursor.getString(2)!!)"),
     # Java's ThreadLocal answers null before anything was set; Kotlin/Native would unpack that as a Boolean.
     (P + "data/repository/CloudSyncInvalidationBus.kt", "ThreadLocal<Boolean>()", "ThreadLocal<Boolean?>()"),
     (P + "ui/screens/player/dubbing/local/Pronouncer.kt", """    init {
