@@ -1,10 +1,14 @@
 package com.arflix.tv.remote
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
-/** What a remote asks and what it hears back. [RemoteServer] carries both. */
+/** What a remote asks and what it hears back: the same at home ([RemoteServer]) and from anywhere ([RemoteCloud]). */
 class RemoteDesk(
     private val hub: RemoteHub,
     private val browse: suspend (what: String, parameter: (String) -> String?) -> JSONObject?,
@@ -37,8 +41,15 @@ class RemoteDesk(
         return if (found == null) refusal(404, "unavailable") else Answer(200, found)
     }
 
+    /** Whether a text field is open on the TV has no event of its own, so it is looked at now and then. */
+    fun typing(): Flow<Boolean> = flow {
+        while (true) {
+            emit(canType())
+            delay(TYPING_CHECK_MS)
+        }
+    }.distinctUntilChanged()
+
     companion object {
-        /** Whether a text field is open on the TV has no event of its own, so it is looked at now and then. */
         const val TYPING_CHECK_MS = 500L
         private const val BROWSE_TIMEOUT_MS = 12_000L
 

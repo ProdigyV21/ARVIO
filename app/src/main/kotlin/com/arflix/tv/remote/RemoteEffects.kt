@@ -57,7 +57,7 @@ internal fun RemotePlayerEffect(playback: () -> RemotePlayback?, onCommand: susp
         val control = remote.remoteControl()
         while (true) {
             // Hundreds of subtitles are gone through for it: nothing a player without a remote should pay for.
-            if (control.homeEnabled.value) latestPlayback()?.let { hub.publish(owner, it) }
+            if (control.homeEnabled.value || control.cloudEnabled.value) latestPlayback()?.let { hub.publish(owner, it) }
             delay(500)
         }
     }

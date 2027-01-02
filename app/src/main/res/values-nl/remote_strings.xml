@@ -8,6 +8,7 @@
     <string name="remote_address">Adres</string>
     <string name="remote_code">Koppelcode</string>
     <string name="remote_home_switch">Bedienen in dit netwerk</string>
+    <string name="remote_cloud_switch">Overal bedienen via ARVIO Web</string>
     <string name="remote_unpair_all">Alle telefoons ontkoppelen</string>
     <string name="remote_unpaired_all">Alle telefoons zijn ontkoppeld. Ze hebben de nieuwe code nodig.</string>
     <string name="remote_note">Een gekoppelde telefoon bedient alles in ARVIO op dit apparaat.</string>

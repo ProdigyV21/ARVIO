@@ -50,6 +50,11 @@ class_name = "AiUsage"
 name = "ACCOUNT_LIVE"
 class_name = "AccountLive"
 
+# Cloud remote: one relay per account between its remotes and its TVs.
+[[durable_objects.bindings]]
+name = "REMOTE_RELAY"
+class_name = "RemoteRelay"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["AiUsage"]
@@ -57,6 +62,10 @@ new_sqlite_classes = ["AiUsage"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["AccountLive"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["RemoteRelay"]
 
 # The assistant on someone's own AI key: requests per IP address per minute (one question takes two to four).
 [[ratelimits]]

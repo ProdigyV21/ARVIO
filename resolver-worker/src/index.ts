@@ -5,6 +5,8 @@ import type { AiUsage } from "./aiUsage";
 import { assistant, ownKeyAssistant, type AssistantEnv } from "./assistant";
 import type { AccountLive } from "./accountLive";
 import { parseChange, parseLiveToken, ticketFromProtocols, type LiveToken } from "./accountLiveMessages";
+import type { RemoteRelay } from "./remoteRelay";
+import { parseRemoteToken, REMOTE_EXPIRY_HEADER } from "./remoteRelayMessages";
 import { parseReviewLanguage, parseReviewTarget, reviewPage, type ReviewPage, type ReviewStore, type ReviewsEnv } from "./reviews";
 import { guideFileOf, tvGuide } from "./tvGuide";
 import { launchHtml } from "./launch";
@@ -13,12 +15,15 @@ import { PAGE_POLICY, pagePolicy } from "./pagePolicy";
 
 export { AiUsage } from "./aiUsage";
 export { AccountLive } from "./accountLive";
+export { RemoteRelay } from "./remoteRelay";
 
 type Env = AiEnv & AssistantEnv & ReviewsEnv & {
   /** Subtitle lines per Premium account per month (see aiUsage.ts). */
   AI_USAGE?: DurableObjectNamespace<AiUsage>;
   /** One live sync channel per account (see accountLive.ts). */
   ACCOUNT_LIVE?: DurableObjectNamespace<AccountLive>;
+  /** One cloud remote relay per account (see remoteRelay.ts). */
+  REMOTE_RELAY?: DurableObjectNamespace<RemoteRelay>;
   /** Keeps /ai/assistant/own to a normal pace per IP address. */
   ASSISTANT_OWN_LIMIT?: RateLimit;
   /** Keeps translating reviews to a normal pace per IP address. */
@@ -137,6 +142,20 @@ async function openLiveChannel(request: Request, env: Env): Promise<Response> {
   if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return json({ error: "websocket_only" }, request, env, 426);
   const channel = await liveChannel(env, parseLiveToken(ticketFromProtocols(request.headers.get("sec-websocket-protocol")), "live1"));
   return channel ? channel.fetch(request) : json({ error: "ticket_refused" }, request, env, 401);
+}
+
+/** GET /remote/tv (any signed-in TV) and GET /remote/control (Premium or a guest link). */
+async function openRemote(request: Request, env: Env, controls: boolean): Promise<Response> {
+  if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return json({ error: "websocket_only" }, request, env, 426);
+  const ticket = ticketFromProtocols(request.headers.get("sec-websocket-protocol"));
+  const token = controls ? parseRemoteToken(ticket) : parseLiveToken(ticket, "live1");
+  if (!token || !env.REMOTE_RELAY || !(await signedByAuthSite(env, token.keyId, token.signature, token.signedText))) {
+    return json({ error: "ticket_refused" }, request, env, 401);
+  }
+  // Through fetch: a method call on a Durable Object cannot return a WebSocket. Always set, so a client's own value never counts.
+  const headers = new Headers(request.headers);
+  headers.set(REMOTE_EXPIRY_HEADER, controls ? String(token.expiry) : "");
+  return env.REMOTE_RELAY.get(env.REMOTE_RELAY.idFromName(token.account)).fetch(new Request(request, { headers }));
 }
 
 /** POST /live/changed: the auth site saved a change to an account. */
@@ -460,6 +479,9 @@ export default {
       }
       if (url.pathname === "/live/changed" && request.method === "POST") {
         return await announceChange(request, env);
+      }
+      if ((url.pathname === "/remote/tv" || url.pathname === "/remote/control") && request.method === "GET") {
+        return await openRemote(request, env, url.pathname === "/remote/control");
       }
       if (url.pathname === "/ai/subtitles" && (request.method === "GET" || request.method === "POST")) {
         return await premiumAiSubtitles(request, env, "subtitles");

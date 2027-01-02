@@ -8,6 +8,7 @@
     <string name="remote_address">Endereço</string>
     <string name="remote_code">Código de emparelhamento</string>
     <string name="remote_home_switch">Controlar nesta rede</string>
+    <string name="remote_cloud_switch">Controlar a partir do ARVIO Web, em qualquer lugar</string>
     <string name="remote_unpair_all">Desemparelhar todos os telemóveis</string>
     <string name="remote_unpaired_all">Todos os telemóveis foram desemparelhados. Precisam do novo código.</string>
     <string name="remote_note">Um telemóvel emparelhado controla tudo no ARVIO neste dispositivo.</string>

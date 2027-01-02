@@ -9,6 +9,7 @@
     <string name="remote_address">Address</string>
     <string name="remote_code">Pairing code</string>
     <string name="remote_home_switch">Control on this network</string>
+    <string name="remote_cloud_switch">Control from ARVIO Web, anywhere</string>
     <string name="remote_unpair_all">Unpair all phones</string>
     <string name="remote_unpaired_all">All phones were unpaired. They need the new code.</string>
     <string name="remote_note">A paired phone controls everything in ARVIO on this device.</string>

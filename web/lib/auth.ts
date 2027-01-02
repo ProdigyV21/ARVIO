@@ -23,6 +23,23 @@ export function decodeJwtPayload(token: string): Record<string, unknown> {
   }
 }
 
+/** The session the auth portal returns behind the `#` (netlify-auth-site/index.html, signedInUrl). */
+export function sessionFromPortal(hash: string): AuthSession | null {
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  const accessToken = params.get("access_token");
+  const refreshToken = params.get("refresh_token");
+  if (!accessToken || !refreshToken) return null;
+  const payload = decodeJwtPayload(accessToken);
+  return {
+    accessToken,
+    refreshToken,
+    userId: (payload.sub as string | undefined) ?? "",
+    email: typeof payload.email === "string" ? payload.email : params.get("email") || "",
+    expiresAt: Date.now() + Number(params.get("expires_in") || "3600") * 1000,
+    provider: payload.iss === "arvio-netlify" ? "netlify" : "supabase"
+  };
+}
+
 function sessionFromResponse(response: SupabaseAuthResponse, fallbackEmail: string, provider?: AuthSession["provider"]): AuthSession {
   const payload = decodeJwtPayload(response.access_token);
   const userId = response.user?.id ?? (payload.sub as string | undefined) ?? "";

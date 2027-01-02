@@ -8,6 +8,7 @@
     <string name="remote_address">Adresse</string>
     <string name="remote_code">Kopplungscode</string>
     <string name="remote_home_switch">In diesem Netzwerk steuern</string>
+    <string name="remote_cloud_switch">Von überall über ARVIO Web steuern</string>
     <string name="remote_unpair_all">Alle Handys entkoppeln</string>
     <string name="remote_unpaired_all">Alle Handys wurden entkoppelt. Sie brauchen den neuen Code.</string>
     <string name="remote_note">Ein gekoppeltes Handy steuert alles in ARVIO auf diesem Gerät.</string>

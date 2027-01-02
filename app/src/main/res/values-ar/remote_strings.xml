@@ -8,6 +8,7 @@
     <string name="remote_address">العنوان</string>
     <string name="remote_code">رمز الاقتران</string>
     <string name="remote_home_switch">التحكم على هذه الشبكة</string>
+    <string name="remote_cloud_switch">التحكم من ARVIO Web من أي مكان</string>
     <string name="remote_unpair_all">إلغاء اقتران كل الهواتف</string>
     <string name="remote_unpaired_all">أُلغي اقتران كل الهواتف. تحتاج إلى الرمز الجديد.</string>
     <string name="remote_note">الهاتف المقترن يتحكم في كل شيء في ARVIO على هذا الجهاز.</string>

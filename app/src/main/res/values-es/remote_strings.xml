@@ -8,6 +8,7 @@
     <string name="remote_address">Dirección</string>
     <string name="remote_code">Código de vinculación</string>
     <string name="remote_home_switch">Controlar en esta red</string>
+    <string name="remote_cloud_switch">Controlar desde ARVIO Web, donde estés</string>
     <string name="remote_unpair_all">Desvincular todos los móviles</string>
     <string name="remote_unpaired_all">Se han desvinculado todos los móviles. Necesitan el código nuevo.</string>
     <string name="remote_note">Un móvil vinculado controla todo ARVIO en este dispositivo.</string>

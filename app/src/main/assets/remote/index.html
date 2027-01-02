@@ -40,7 +40,7 @@ h1,h2,h3,p{margin:0}h2{font-size:20px;font-weight:650;letter-spacing:-.3px}h3{fo
 
 #app{position:relative;max-width:520px;height:100%;margin:auto;display:flex;flex-direction:column;padding-top:var(--top)}
 header{display:flex;align-items:center;gap:9px;padding:14px var(--side) 6px;min-height:52px}header h1{font-size:15px;font-weight:600;flex:1;text-shadow:0 1px 8px #0008}
-#close{background:#ffffff1f;min-width:44px;min-height:44px;margin:-6px 3px -6px -4px}#device.pick{flex:0 1 auto;margin-block:-6px;margin-inline-end:auto;padding:13px 0;cursor:pointer}#device.pick:not(:empty)::after{content:"";display:inline-block;width:5px;height:5px;margin:0 4px 3px 9px;border:solid;border-width:0 1.8px 1.8px 0;transform:rotate(45deg);opacity:.7}
+#close,#guests{background:#ffffff1f;min-width:44px;min-height:44px;margin:-6px 3px -6px -4px}#guests{margin:-6px 0}#device.pick{flex:0 1 auto;margin-block:-6px;margin-inline-end:auto;padding:13px 0;cursor:pointer}#device.pick:not(:empty)::after{content:"";display:inline-block;width:5px;height:5px;margin:0 4px 3px 9px;border:solid;border-width:0 1.8px 1.8px 0;transform:rotate(45deg);opacity:.7}
 #dot{width:8px;height:8px;border-radius:50%;background:#ffcd3c;flex:none;transition:background .3s}#dot.on{background:var(--on);box-shadow:0 0 10px #00d58899}
 .page{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px var(--side) 150px;scrollbar-width:none}.page::-webkit-scrollbar{display:none}
 .page.in{animation:in .38s var(--ease)}@keyframes in{from{opacity:0;transform:translateX(var(--from,0))}}
@@ -162,7 +162,7 @@ dialog::after{content:"";position:absolute;top:100%;left:0;right:0;height:50vh;b
 <div id="stage" data-tab="remote">
 <div class="wash"></div><div class="wash"></div><div class="hero"></div><div class="hero"></div><div id="veil"></div>
 <main id="app">
-<header><button id="close" data-l="close" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span id="dot"></span><h1 id="device" class="clip"></h1><button id="padtoggle" data-l="pad" hidden><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button></header>
+<header><button id="close" data-l="close" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span id="dot"></span><h1 id="device" class="clip"></h1><button id="padtoggle" data-l="pad" hidden><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button><button id="guests" hidden><svg viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.5"/><path d="M3 19.5a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg></button></header>
 <section id="pair" hidden><svg class="mark" aria-hidden="true" version="1.1" id="svg1" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" viewBox="3.35 130.45 210.9 22.25"><title>ARVIO</title><defs id="defs1"/><g id="layer1"><g id="g120" transform="matrix(0.26458333,0,0,0.26458333,10.867372,-41.762267)"><path fill="#fafafb" d="m 26.265573,651.08242 c 3.74,-0.1 7.48,-0.1 8.3,0 1.78,0.19 1.74,0.15 4.98,5.97 1.37,2.47 6.53,11.66 11.46,20.43 19.82,35.24 31.65,56.69 31.38,56.95 -0.09,0.09 -3.23,0.17 -6.97,0.17 h -6.81 l -1.49,-2.49 c -0.83,-1.37 -2.77,-4.81 -4.32,-7.64 -4.81,-8.78 -26.7,-48.39 -33.21,-60.11 -0.78,-1.41 -0.9,-1.49 -1.99,-1.33 -1.27,0.18 -1.96,1.15 -5.98,8.47 -1,1.83 -3.1,5.56 -4.65,8.3 -3.24,5.72 -8.83,15.62 -13.12,23.25 -1.64,2.92 -5.98,10.54 -9.63,16.94 -3.65,6.39 -7.009997,12.29 -7.469997,13.11 l -0.83,1.5 h -7.14 c -3.93,0 -7.14,-0.08 -7.14,-0.17 0,-0.21 2.23,-4.22 7.47,-13.45 5.56,-9.78 8.15,-14.37 10.13,-17.93 0.909997,-1.65 2.109997,-3.74 2.659997,-4.65 1.66,-2.78 19.73,-34.52 23.24,-40.85 1.83,-3.29 3.55,-6.05 3.82,-6.14 0.28,-0.1 3.57,-0.24 7.31,-0.33" fill-rule="evenodd" id="use115"/><path fill="#fbfbfc" d="m 455.16559,651.08242 c 0,-0.1 0.08,-0.1 0.17,0 0.09,0.09 -0.21,0.76 -0.67,1.49 -0.45,0.73 -2.84,4.84 -5.31,9.13 -2.47,4.3 -4.93,8.55 -5.48,9.47 -1,1.66 -10.45,17.96 -12.62,21.75 -0.36,0.64 -2.68,4.67 -5.15,8.97 -2.46,4.29 -6.79,11.84 -9.63,16.77 -2.83,4.93 -5.37,9.34 -5.64,9.79 -0.28,0.46 -1.17,2.03 -2,3.49 l -1.49,2.66 -9.46,0.16 -9.47,0.17 -0.83,-1.49 c -3.51,-6.32 -26.13,-46.22 -29.56,-52.14 -1,-1.74 -5.18,-9.06 -9.29,-16.28 -4.12,-7.21 -7.55,-13.26 -7.64,-13.45 -0.11,-0.22 2.38,-0.27 7.3,-0.16 l 7.48,0.16 3.81,6.48 c 2.11,3.56 5.54,9.54 7.64,13.28 2.1,3.75 5.84,10.4 8.31,14.78 2.46,4.39 5.23,9.32 6.14,10.96 0.91,1.64 2.18,3.89 2.82,4.98 2.32,3.98 10.16,17.99 10.96,19.6 l 0.83,1.66 h 1.66 c 1.46,0 1.7,-0.1 1.99,-0.83 0.19,-0.46 1.76,-3.37 3.49,-6.48 4,-7.16 7.65,-13.72 9.96,-17.93 3.81,-6.92 18.77,-33.18 23.08,-40.52 1.83,-3.1 3.33,-5.79 3.33,-5.98 0,-0.21 2.76,-0.33 7.63,-0.33 4.21,0 7.64,-0.07 7.64,-0.16" fill-rule="evenodd" id="use116"/><path fill="#fafafb" d="m 687.96559,651.24242 c 1.51,-0.19 11.46,-0.33 23.08,-0.33 h 20.43 l -0.17,5.98 -0.16,5.97 -21.26,0.34 c -19.95,0.31 -21.37,0.37 -23.08,0.99 -2.95,1.08 -4.65,2.63 -5.98,5.48 -1.73,3.71 -1.82,4.93 -1.82,23.42 0,13.72 0.09,17.4 0.49,19.42 0.85,4.25 2.67,6.9 5.82,8.47 3.24,1.63 3.96,1.66 32.38,1.66 22.72,0 27,-0.07 28.56,-0.5 2.73,-0.74 5.01,-2.01 6.31,-3.48 3.36,-3.85 3.48,-4.73 3.48,-25.74 0,-14.69 -0.08,-18.11 -0.5,-19.76 -0.27,-1.1 -0.49,-2.07 -0.49,-2.16 0,-0.09 2.99,-0.17 6.64,-0.17 h 6.64 l 0.17,1.17 c 0.09,0.64 0.16,10.35 0.16,21.58 0,16.83 -0.08,20.87 -0.5,22.92 -1.45,7.26 -6.44,13.63 -12.62,16.11 -4.98,1.99 -4.98,1.99 -38.02,1.99 -25.46,0 -30.64,-0.08 -32.88,-0.5 -6,-1.13 -11.75,-4.88 -14.78,-9.63 -3.37,-5.3 -3.48,-6.33 -3.48,-31.55 0,-19.87 0.04,-21.26 0.66,-24.08 2.32,-10.43 9.08,-16.12 20.92,-17.6" fill-rule="evenodd" id="use117"/><path fill="#0bfab6" d="m 739.60559,656.72242 0.17,-5.81 h 2.16 c 6.3,0 11.81,1.01 15.44,2.82 2.93,1.47 7.97,7.14 7.97,8.97 0,0.44 -1.55,0.48 -12.62,0.33 -6.94,-0.09 -12.77,-0.24 -12.95,-0.33 -0.21,-0.11 -0.27,-2.27 -0.17,-5.98" fill-rule="evenodd" id="use118"/><path fill="#fafafb" d="m 168.23559,657.05242 v -5.81 l 37.36,0.17 c 31.61,0.14 37.69,0.24 39.52,0.66 4.16,0.96 8.2,3.2 10.79,5.98 4.58,4.9 5.32,7.64 5.32,19.76 0,9.87 -0.25,11.62 -2.33,16.11 -2.87,6.23 -11.57,11.12 -19.76,11.12 -1,0 -1.82,0.07 -1.82,0.17 0,0.09 2.09,2.63 4.65,5.64 2.55,3.01 7.63,9.07 11.29,13.45 3.65,4.39 7.09,8.49 7.64,9.14 l 0.99,1.16 h -8.13 -8.14 l -12.29,-14.78 -12.29,-14.78 h -19.92 -19.93 v 14.78 14.78 h -6.47 -6.48 v -20.43 -20.42 l 1.66,-0.17 c 0.91,-0.09 16.61,-0.16 34.87,-0.16 28.42,0 33.5,-0.08 35.2,-0.5 6.3,-1.57 8.97,-5.93 8.97,-14.61 0,-7.65 -1.74,-11.67 -5.98,-13.78 -2.56,-1.29 -3.92,-1.33 -39.68,-1.33 -19.28,0 -35.04,-0.08 -35.04,-0.17 v -5.98" fill-rule="evenodd" id="use119"/><path fill="#fbfbfc" d="m 562.43559,734.60242 v -83.36 h -12.95 v 83.36 h 12.95" fill-rule="evenodd" id="use120"/></g></g></svg><h2 data-t="pairtitle"></h2><p class="dim" data-t="unpaired"></p>
  <label id="cells"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" data-l="paircode"><i></i><i></i><i></i><i></i><i></i><i></i></label><p class="dim" id="wrong" role="alert"></p></section>
 <section id="remote" class="page" role="tabpanel" hidden>
@@ -218,7 +218,8 @@ const CROSS='M6 6l12 12M18 6 6 18',CHEV='m9 5 7 7-7 7',PREV='m15 5-7 7 7 7',CHEC
 const initials=name=>{const w=(name.replace(/[[(].*?[\])]/g,' ').match(/[\p{L}\p{N}]+/gu)||[name]);return(w[1]?w[0][0]+w[1][0]:w[0].slice(0,2)).toUpperCase()};
 const labelled=(e,text)=>{e.setAttribute('aria-label',text);return e},url=address=>address?'url('+JSON.stringify(address)+')':'none';
 // Inside ARVIO's own phone app: real haptics, and playback can move to this phone.
-const phone=window.ArvioPhone,tap=(ms=10)=>{phone?phone.tick():navigator.vibrate&&navigator.vibrate(ms)};
+// Inside ARVIO Web (web/lib/remotePage.json is a copy of this file): the same calls, through the account's relay.
+const phone=window.ArvioPhone,web=C.web&&frameElement.arvio,host=phone||web||{},tap=(ms=10)=>{phone?phone.tick():navigator.vibrate&&navigator.vibrate(ms)};
 
 // ---- Motion. A spring starts where things are, at the speed they have, and can be caught at any moment.
 const still=matchMedia('(prefers-reduced-motion:reduce)');
@@ -233,8 +234,11 @@ const speed=trail=>{const [a,b]=[trail[0],trail[trail.length-1]],t=b.t-a.t;retur
 const point=e=>({x:e.clientX,y:e.clientY,t:e.timeStamp}),follow=(trail,e)=>{trail.push(point(e));while(trail.length>2&&e.timeStamp-trail[0].t>90)trail.shift()};
 
 // The secret stays out of the address bar and the history once it is remembered.
-let token=phone?'':localStorage.getItem('arvio-remote')||'';
-if(location.hash.length>1){localStorage.setItem('arvio-remote',token=location.hash.slice(1));history.replaceState(null,'','/')}
+let token=web?'web':phone?'':localStorage.getItem('arvio-remote')||'',wanted=web?web.wanted:null;
+if(location.hash.length>1){const h=location.hash.slice(1);
+ if(h.startsWith('open=')){try{wanted=JSON.parse(decodeURIComponent(h.slice(5)))}catch{}}
+ else localStorage.setItem('arvio-remote',token=h);
+ history.replaceState(null,'','/')}
 // A new link opened in this tab changes only the hash, which loads nothing by itself.
 addEventListener('hashchange',()=>location.reload());
 all('[data-k]').forEach(b=>labelled(b,T[b.dataset.k]||T.play));
@@ -245,7 +249,7 @@ let toastTimer;function toast(text){$('toast').textContent=text;$('toast').class
 let online=null;function status(on){if(on===online)return;const before=online;online=on;$('dot').className=on?'on':'';if(!on)toast(T.connecting);else if(before===false){toast(T.connected);reload()}}
 // Safari has this only since iOS 16, and an iPhone 7 stops at 15.
 AbortSignal.timeout||=ms=>{const stop=new AbortController;setTimeout(()=>stop.abort(),ms);return stop.signal};
-const call=(path,options={})=>fetch(path,{...options,headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(options.wait||15000)});
+const call=(path,options={})=>web?web.call(path,options):fetch(path,{...options,headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(options.wait||15000)});
 
 // ---- Pairing
 const cells=all('#cells i'),digits=()=>$('code').value.replace(/\D/g,'').slice(0,6);
@@ -267,9 +271,10 @@ function send(command){const at=Date.now();
 let repeating=false;
 const key=(k,again)=>{if(again&&repeating)return;tap(k==='ok'?16:8);const b=document.querySelector('#pad [data-k="'+k+'"]');if(b){b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit')}const sent=send(k==='home'?{t:'home'}:{t:'key',k});if(again){repeating=true;sent.then(()=>repeating=false)}return true};
 window.remoteKey=key;
-// A browser has its own way to close a page. In the app the TV's name leads to the other TVs.
-if(phone){$('close').hidden=false;$('close').onclick=()=>phone.close();
- const d=$('device');d.classList.add('pick');d.setAttribute('role','button');d.tabIndex=0;d.onclick=()=>phone.tvs();d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();phone.tvs()}}}
+// A browser has its own way to close a page. In the app and on the web the TV's name leads to the other TVs.
+if(host.close){$('close').hidden=false;$('close').onclick=()=>host.close()}
+if(host.tvs){const d=$('device');d.textContent=host.name||'';d.classList.add('pick');d.setAttribute('role','button');d.tabIndex=0;d.onclick=()=>host.tvs();d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();host.tvs()}}}
+if(host.guests){labelled($('guests'),T.guests).hidden=false;$('guests').onclick=()=>host.guests()}
 /* The phone's Back closes what is open here first. False when nothing was. */
 window.remoteBack=()=>{if(sheet.open)closeSheet();else if($('type').classList.contains('on'))typing(false);else if(token&&tab!=='remote')open_('remote');else return false;return true};
 // Held buttons repeat, except those where a repeat would do something else.
@@ -323,7 +328,7 @@ function times(ms){$('seek').style.setProperty('--at',ms/p.duration*100+'%');$('
 const grip=on=>{seeking=on;$('timeline').classList.toggle('drag',on)};
 $('seek').onpointerdown=()=>{tap();grip(true)};$('seek').oninput=()=>{grip(true);times(+$('seek').value)};
 $('seek').onpointerup=$('seek').onpointercancel=()=>setTimeout(grip,0,false);
-$('seek').onchange=()=>{const ms=+$('seek').value;p.position=ms;readAt=Date.now();grip(false);tap();send({t:'seek',ms})};
+$('seek').onchange=()=>{const ms=+$('seek').value;p.position=ms;if(p.sleepLeft)p.sleepLeft+=readAt-Date.now();readAt=Date.now();grip(false);tap();send({t:'seek',ms})};
 // Two layers each, so that one picture melts into the next.
 const layers={wash:all('.wash'),hero:all('.hero')},shown={wash:'',hero:''};
 function paint(kind,address=''){if(shown[kind]===address)return;shown[kind]=address;const [old,next]=layers[kind];layers[kind].reverse();old.classList.remove('on');if(!address)return;
@@ -384,7 +389,7 @@ function choices(title,list,now,change){const languages=[...new Set(list.filter(
  sheet.querySelector('.on')?.scrollIntoView({block:'center'})}
 // Quick taps on the timing add up, without waiting for the TV to report each one.
 let drawn='',shift=0,shiftAt=0;
-function options(motion){const left=p.sleepLeft?Math.max(1,Math.round(p.sleepLeft/60000)):0,delay=Date.now()-shiftAt<2000?shift:p.subtitleDelay,subs=chosen(p.subtitles),mark=list=>i=>list.forEach((t,j)=>t.selected=i===j);
+function options(motion){const left=p.sleepLeft?Math.max(1,Math.round((p.sleepLeft-Date.now()+readAt)/60000)):0,delay=Date.now()-shiftAt<2000?shift:p.subtitleDelay,subs=chosen(p.subtitles),mark=list=>i=>list.forEach((t,j)=>t.selected=i===j);
  const now=JSON.stringify([p.title,p.subtitle,p.subtitles,delay,p.audio,p.sources,p.speed,left]);if(!motion&&now===drawn)return;drawn=now;
  const kept=motion?null:all('.rail',sheet).map(r=>r.scrollLeft),scrolled=motion?0:sheet.querySelector('.body')?.scrollTop||0,focus=motion?-1:all('button',sheet).indexOf(document.activeElement);
  const choose=(title,list,t,first=[])=>row(title,names(list)[chosen(list)]?.[1]||(t==='subtitle'?T.off:''),()=>choices(title,[...first,...names(list)],chosen(list),i=>{mark(list)(i);send({t,i,label:list[i]?.label})}));
@@ -426,11 +431,11 @@ all('[type=search]').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')i.blur()});
 // Shown until the TV reports it. What the TV still plays meanwhile is on its way out.
 let starting=null;
 const started=on=>on&&on.type===starting.type&&on.id===starting.id&&(starting.episode==null||on.season===starting.season&&on.episode===starting.episode);
-const openTitle=(item,play,more={})=>send({t:'open',type:item.type,id:item.id,play,...more}).then(ok=>{toast(!ok?T.failed:play?T.playing:T.opened);if(ok&&play){
+const openTitle=(item,play,more={})=>send({t:'open',type:item.type,id:item.id,play,...more}).then(ok=>{toast(!ok?T.failed:play?T.playing:T.opened);wanted=!ok&&(!online||!profile)?{...item,...more}:null;if(!ok)return closeSheet();if(web){web.wanted=null;web.opened()}if(play){
  const mine=starting={type:item.type,id:item.id,...more,title:item.title,subtitle:which(more),artwork:item.backdrop||item.image,live:false,playing:true,position:0,duration:0,speed:1,audio:[],subtitles:[],sources:[],subtitleDelay:0};
  setTimeout(()=>{if(starting!==mine)return;starting=null;if(token)listen()},10000);show(mine);open_('remote')}closeSheet()});
 const at=item=>item.type==='tv'&&item.season!=null&&item.episode!=null?{season:item.season,episode:item.episode}:{};
-function details(item){const episodes=make('div',{className:'set'}),art=item.backdrop||item.image,cover=art?make('div',{className:'grab cover'},make('h2',{className:'two',textContent:item.title}),closer()):head(item.title);
+function details(item){wanted=null;const episodes=make('div',{className:'set'}),art=item.backdrop||item.image,cover=art?make('div',{className:'grab cover'},make('h2',{className:'two',textContent:item.title}),closer()):head(item.title);
  if(art)cover.style.backgroundImage=url(art);
  openSheet('title',item.title,cover,make('div',{className:'body'},item.year?make('div',{className:'dim',textContent:item.year}):null,
   make('div',{className:'acts'},make('button',{className:'main',onclick:()=>{tap(16);openTitle(item,true,at(item))}},icon(PLAY),T.playontv),make('button',{className:'second',textContent:T.showontv,onclick:()=>openTitle(item,false)})),
@@ -449,7 +454,7 @@ async function season(item,number,box){box.dataset.n=number;
 let channelAsked=0;
 async function channels(){const mine=++channelAsked,q=$('channelquery').value.trim(),box=$('channels');if(!box.childNodes.length)box.append(waiting());
  try{const found=(await load('channels?q='+encodeURIComponent(q))).channels;if(mine!==channelAsked)return;const now=Date.now();
-  box.replaceChildren(found.length?make('div',{className:'list'},...found.map(c=>{const noimg=()=>make('span',{className:'noimg',textContent:initials(c.name)}),b=make('button',{className:'item',onclick:()=>{tap(16);starting=null;send({t:'channel',id:c.id}).then(ok=>toast(ok?c.name:T.failed))}},
+  box.replaceChildren(found.length?make('div',{className:'list'},...found.map(c=>{const noimg=()=>make('span',{className:'noimg',textContent:initials(c.name)}),b=make('button',{className:'item',onclick:()=>{tap(16);starting=wanted=null;send({t:'channel',id:c.id}).then(ok=>toast(ok?c.name:T.failed))}},
    c.logo?make('img',{src:c.logo,className:'logo',alt:'',loading:'lazy',onerror(){this.replaceWith(noimg())}}):noimg(),
    make('div',{className:'grow'},make('div',{className:'name clip',textContent:(c.favorite?'★ ':'')+c.name}),make('div',{className:'dim clip',textContent:c.now||c.group}),c.until>now&&c.from<now?bar((now-c.from)/(c.until-c.from)*100):null));b.dataset.name=c.name;return b})):make('p',{className:'empty',textContent:q?T.nothing:T.nochannels}));markChannel()}
  catch(e){if(mine===channelAsked)box.replaceChildren(problem(e))}}
@@ -475,11 +480,13 @@ function opened(now){const before=profile;profile=now;if(before===undefined||now
 function reload(){loadHome();if(tab==='browse'&&$('query').value.trim().length>1)browse();if(tab==='live')channels()}
 async function listen(){const mine=++run;let v='',wait=500;while(mine===run){
  try{const r=await call('/state?v='+encodeURIComponent(v),{wait:30000});if(mine!==run)return;
-  if(r.status===401)return unpaired();const s=await r.json();v=s.v;wait=500;$('device').textContent=s.device;status(true);opened(s.profile);if(starting&&started(s.playback))starting=null;show(starting||s.playback);heard(!!s.typing)}
+  if(r.status===401)return unpaired();const s=await r.json();v=s.v;wait=500;$('device').textContent=s.device;status(true);opened(s.profile);if(s.profile)offer();if(starting&&started(s.playback))starting=null;show(starting||s.playback);heard(!!s.typing)}
  // Forget what it knew: the TV then answers at once, instead of with the next change.
  catch{if(mine!==run)return;v='';status(false);await new Promise(r=>setTimeout(r,wait));wait=Math.min(wait*2,8000)}}}
 // A phone that wakes up asks again at once, instead of waiting for a dead request.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token){listen();reload()}});
-function start(){$('foot').hidden=$('padtoggle').hidden=$('dot').hidden=false;open_('remote');listen();loadHome()}
+function start(){$('foot').hidden=$('padtoggle').hidden=$('dot').hidden=false;open_('remote');listen();loadHome();offer()}
+// Another page may only suggest a title: nothing plays until it is tapped here. Refused without a profile or a connection, it comes back with them.
+function offer(){if(wanted&&['movie','tv'].includes(wanted.type)&&Number.isInteger(wanted.id)){const {type,id,season,episode}=wanted;details({type,id,title:String(wanted.title||'').slice(0,200),season:season??null,episode:episode??null})}}
 token?start():unpaired();
 </script></body></html>

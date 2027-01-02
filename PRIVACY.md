@@ -38,6 +38,10 @@ Nothing is sent this way unless you make this choice. It is part of the Premium 
 
 On your home network, your phone and the TV talk to each other directly. Nothing goes to ARVIO, and only devices you paired with the TV can control it. You switch this on under **Phone remote** in the TV's Settings.
 
+If you also switch on **Control from ARVIO Web, anywhere** on a TV, that TV stays connected to ARVIO's server on Cloudflare. The server passes on what you press and type, the name of the TV, and, while a remote is open, what the TV is playing: the title, artwork address, position, and the names of the audio and subtitle tracks. When you browse on the remote, it also passes on what you search for and what the TV answers: titles from Home, Continue Watching and the watchlist of the open profile, episodes and what is watched, and the names of channels, their groups and programmes. ARVIO does not store or log any of this. The addresses of your sources, and which sources a title has, are never sent. Signed passes identify the account by a pseudonymous value, not your email address.
+
+Whoever has a guest link sees and controls the same as you until the link ends. ARVIO stores the name you gave the guest, when the link ends, a hash of its secret, and the identifier and email address of your account, to check your membership when the guest uses it. It is removed when you end the link, or at the latest by the daily cleanup after it has ended. This is part of the service you request (GDPR Article 6(1)(b)).
+
 ### The assistant
 
 When you ask the assistant something, your question and your last few questions go to ARVIO's server on Cloudflare, together with what it needs to answer: the names of your Home rows and the kind of list behind them, the names and values of your settings, the names of your playlists and TV categories, and, for a question about Live TV, names of channels or titles, times and short descriptions of programmes from your TV guide. ARVIO never sends playlist addresses, logins, API keys or provider identifiers, and leaves out categories you locked with a PIN.
@@ -90,7 +94,7 @@ Data is also sent to services you deliberately use or connect:
 | TMDB | Movie and TV metadata and images | [themoviedb.org/privacy-policy](https://www.themoviedb.org/privacy-policy) |
 | Trakt.tv | Optional watch history, progress, ratings, and watchlist sync | [trakt.tv/privacy](https://trakt.tv/privacy) |
 | Discord | Optional Rich Presence login and the title/playback status you choose to display | [discord.com/privacy](https://discord.com/privacy) |
-| Cloudflare | ARVIO's server for ARVIO Web streams, public reviews, Premium AI subtitles and the assistant | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/) |
+| Cloudflare | ARVIO's server for ARVIO Web streams, public reviews, the remote from anywhere, Premium AI subtitles and the assistant | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/) |
 | Anthropic Claude API | The optional assistant, through ARVIO Premium, and translating public reviews of a title (the review texts only, nothing about you) | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy) |
 | Google Gemini API | Optional AI subtitle translation, through ARVIO Premium or with your own key, and the assistant with your own key | [policies.google.com/privacy](https://policies.google.com/privacy) |
 | Groq | Optional AI subtitle translation and the assistant, with your own key | [groq.com/privacy-policy](https://groq.com/privacy-policy) |

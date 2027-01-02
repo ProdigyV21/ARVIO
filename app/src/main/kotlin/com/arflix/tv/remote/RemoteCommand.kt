@@ -6,8 +6,9 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * What a remote may ask of this device. These come from the network as JSON text: [parse] returns
- * null for anything unknown or out of range, and nothing carries an address to open or a source to play.
+ * What a remote may ask of this device. The home network and the cloud relay both deliver these as
+ * JSON text, so everything here comes from outside: [parse] returns null for anything unknown or
+ * out of range, and nothing carries an address to open or a source to play.
  */
 sealed interface RemoteCommand {
     data class Key(val keyCode: Int) : RemoteCommand

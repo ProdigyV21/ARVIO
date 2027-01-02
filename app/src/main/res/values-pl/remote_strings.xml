@@ -8,6 +8,7 @@
     <string name="remote_address">Adres</string>
     <string name="remote_code">Kod parowania</string>
     <string name="remote_home_switch">Sterowanie w tej sieci</string>
+    <string name="remote_cloud_switch">Sterowanie z ARVIO Web, z dowolnego miejsca</string>
     <string name="remote_unpair_all">Rozłącz wszystkie telefony</string>
     <string name="remote_unpaired_all">Wszystkie telefony zostały rozłączone. Potrzebują nowego kodu.</string>
     <string name="remote_note">Sparowany telefon steruje całym ARVIO na tym urządzeniu.</string>

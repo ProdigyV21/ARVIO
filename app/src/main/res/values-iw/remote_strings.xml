@@ -8,6 +8,7 @@
     <string name="remote_address">כתובת</string>
     <string name="remote_code">קוד צימוד</string>
     <string name="remote_home_switch">שליטה ברשת הזו</string>
+    <string name="remote_cloud_switch">שליטה מ-ARVIO Web, מכל מקום</string>
     <string name="remote_unpair_all">ביטול הצימוד של כל הטלפונים</string>
     <string name="remote_unpaired_all">הצימוד של כל הטלפונים בוטל. הם צריכים את הקוד החדש.</string>
     <string name="remote_note">טלפון מצומד שולט בכל ARVIO במכשיר הזה.</string>

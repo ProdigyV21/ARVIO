@@ -1,6 +1,6 @@
 // App store (lib/store.tsx): Sign-in / sign-out and the ARVIO auth portal callback (#access_token=...).
 import { useCallback, useEffect } from "react";
-import { SESSION_KEY, decodeJwtPayload } from "../auth";
+import { SESSION_KEY, sessionFromPortal } from "../auth";
 import { config } from "../config";
 import { loadStored, saveStored } from "../storage";
 import type { Profile } from "../types";
@@ -20,24 +20,8 @@ export function useAuthCallback(store: StoreCore) {
         return;
       }
       try {
-        const params = new URLSearchParams(hash.replace(/^#/, ""));
-        const access_token = params.get("access_token");
-        const refresh_token = params.get("refresh_token");
-        const email = params.get("email") || "";
-        const expires_in = Number(params.get("expires_in") || "3600");
-        if (access_token && refresh_token) {
-          const payload = decodeJwtPayload(access_token);
-          const userId = (payload.sub as string | undefined) ?? "";
-          const provider = ((payload.iss as string | undefined) === "arvio-netlify" ? "netlify" : "supabase") as "netlify" | "supabase";
-          const session = {
-            accessToken: access_token,
-            refreshToken: refresh_token,
-            userId,
-            email: typeof payload.email === "string" ? payload.email : email,
-            expiresAt: Date.now() + expires_in * 1000,
-            provider
-          };
-
+        const session = sessionFromPortal(hash);
+        if (session) {
           resetDifferentAccount(store, session.email);
           saveStored(SESSION_KEY, session);
           authClient.session = session;

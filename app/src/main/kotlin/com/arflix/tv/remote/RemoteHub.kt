@@ -26,14 +26,16 @@ internal fun List<RemoteTrack>.chosen(index: Int, label: String): Int? {
     return index.takeIf { getOrNull(it)?.let(fits) == true } ?: indexOfFirst(fits).takeIf { it >= 0 }
 }
 
+/** Some films have hundreds of subtitles. The relay refuses a state above 65,536 characters (remoteRelayMessages.ts). */
+private const val MAX_TRACKS = 500
 private const val MAX_LABEL_CHARS = 80
 
 /**
  * Null for a picture whose address carries a key: on a home server it ends in `?X-Plex-Token=`, others have
- * `user:password@`.
+ * `user:password@`. Not [atHome], through the cloud, only TMDB's: any other address names a home server or a provider.
  */
-internal fun pictureForRemote(address: String?): String? =
-    address?.takeIf { it.isNotBlank() && '?' !in it && '@' !in it }
+internal fun pictureForRemote(address: String?, atHome: Boolean): String? =
+    address?.takeIf { it.isNotBlank() && '?' !in it && '@' !in it && (atHome || it.startsWith("https://image.tmdb.org/")) }
 
 /** What the remote shows of the player. Titles, artwork and names of tracks: never an address. */
 data class RemotePlayback(
@@ -62,33 +64,39 @@ data class RemoteState(
     /** When [RemotePlayback.positionMs] was true. */
     val positionAtMs: Long = 0,
     val sleepAtMs: Long? = null,
+    /** Whether somebody has chosen a profile. Until then nothing of any profile is shown or opened. */
+    val isProfileOpen: Boolean = false,
 ) {
     fun positionMs(now: Long): Long = playback?.run {
         val played = if (isPlaying) ((now - positionAtMs) * speed).toLong() else 0L
         (positionMs + played).let { if (durationMs > 0) it.coerceIn(0, durationMs) else it }
     } ?: 0
 
-    /** Times are sent as they are [now], not as moments: the clock of a phone is not the TV's. */
-    fun playbackJson(now: Long): Any = playback?.let { p ->
+    /**
+     * Times are sent as they are [now], not as moments: the clock of a phone is not the TV's.
+     * [atHome] is for the home network: names of addons are nobody else's business.
+     */
+    fun playbackJson(now: Long, atHome: Boolean): Any = playback?.let { p ->
+        val artwork = pictureForRemote(p.artwork, atHome)
         JSONObject()
-            .put("title", p.title).put("subtitle", p.subtitle).put("artwork", pictureForRemote(p.artwork))
+            .put("title", p.title).put("subtitle", p.subtitle).put("artwork", artwork)
             .put("type", p.mediaType).put("id", p.tmdbId).put("season", p.season).put("episode", p.episode)
             .put("live", p.isLive).put("playing", p.isPlaying)
             .put("position", positionMs(now)).put("duration", p.durationMs).put("speed", p.speed.toDouble())
-            .put("audio", tracks(p.audio)).put("subtitles", tracks(p.subtitles)).put("subtitleDelay", p.subtitleDelayMs)
-            .put("sources", tracks(p.sources))
+            .put("audio", tracks(p.audio, atHome)).put("subtitles", tracks(p.subtitles, atHome)).put("subtitleDelay", p.subtitleDelayMs)
+            .put("sources", tracks(if (atHome) p.sources else emptyList(), atHome))
             .put("next", p.hasNext).put("previous", p.hasPrevious)
             .put("sleepLeft", sleepAtMs?.let { (it - now).coerceAtLeast(0) })
     } ?: JSONObject.NULL
 
-    private fun tracks(list: List<RemoteTrack>) = JSONArray().apply {
-        list.forEach { put(JSONObject().put("label", it.label.take(MAX_LABEL_CHARS)).put("selected", it.selected)) }
+    private fun tracks(list: List<RemoteTrack>, atHome: Boolean) = JSONArray().apply {
+        (if (atHome) list else list.take(MAX_TRACKS)).forEach { put(JSONObject().put("label", it.label.take(MAX_LABEL_CHARS)).put("selected", it.selected)) }
     }
 }
 
 /**
- * Where remotes and the app meet. [RemoteServer] hands commands to [submit]; the open player publishes
- * what it is doing. Neither side knows the other.
+ * Where remotes and the app meet. Every connection hands its commands to [submit]; the open player
+ * publishes what it is doing. Neither side knows how the other one is connected.
  */
 @Singleton
 class RemoteHub @Inject constructor() {
@@ -99,9 +107,9 @@ class RemoteHub @Inject constructor() {
     private val _commands = MutableSharedFlow<RemoteCommand>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val commands: SharedFlow<RemoteCommand> = _commands.asSharedFlow()
 
-    /** Whether somebody has chosen a profile. Until then nothing of any profile is shown or opened. */
-    @Volatile
-    var isProfileOpen = false
+    var isProfileOpen: Boolean
+        get() = _state.value.isProfileOpen
+        set(open) = _state.update { it.copy(isProfileOpen = open) }
 
     private var publisher: Any? = null
 

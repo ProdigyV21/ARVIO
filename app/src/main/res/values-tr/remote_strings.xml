@@ -8,6 +8,7 @@
     <string name="remote_address">Adres</string>
     <string name="remote_code">Eşleştirme kodu</string>
     <string name="remote_home_switch">Bu ağda yönet</string>
+    <string name="remote_cloud_switch">ARVIO Web’den her yerden yönet</string>
     <string name="remote_unpair_all">Tüm telefonların eşleşmesini kaldır</string>
     <string name="remote_unpaired_all">Tüm telefonların eşleşmesi kaldırıldı. Yeni kod gerekiyor.</string>
     <string name="remote_note">Eşleşen telefon bu cihazdaki ARVIO’da her şeyi yönetir.</string>

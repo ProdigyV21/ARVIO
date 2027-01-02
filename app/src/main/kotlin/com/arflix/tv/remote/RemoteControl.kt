@@ -27,9 +27,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Whether phones on the home network may control this device, and what does it.
+ * Whether others may control this device, on the home network and from ARVIO Web, and what does it.
  *
- * The switch and the pairing token belong to this device alone: they are kept out of the profile
+ * The switches and the pairing token belong to this device alone: they are kept out of the profile
  * settings, which the account syncs to other devices.
  */
 @Singleton
@@ -37,12 +37,17 @@ class RemoteControl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val hub: RemoteHub,
     private val browser: RemoteBrowser,
+    private val cloud: RemoteCloud,
 ) {
     private val prefs = context.getSharedPreferences("remote_control", Context.MODE_PRIVATE)
 
     private val _homeEnabled = MutableStateFlow(prefs.getBoolean(KEY_HOME, false))
     /** Phones on the home network. */
     val homeEnabled: StateFlow<Boolean> = _homeEnabled.asStateFlow()
+
+    private val _cloudEnabled = MutableStateFlow(prefs.getBoolean(KEY_CLOUD, false))
+    /** ARVIO Web, from anywhere. */
+    val cloudEnabled: StateFlow<Boolean> = _cloudEnabled.asStateFlow()
 
     private val _port = MutableStateFlow<Int?>(null)
     /** Null while the server is off. */
@@ -57,8 +62,18 @@ class RemoteControl @Inject constructor(
     fun setHomeEnabled(enabled: Boolean) {
         prefs.edit { putBoolean(KEY_HOME, enabled) }
         _homeEnabled.value = enabled
-        // No phone could call it off any more, and the TV shows it nowhere.
-        if (!enabled) hub.setSleepAt(null)
+        endTimerNobodySees()
+    }
+
+    fun setCloudEnabled(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_CLOUD, enabled) }
+        _cloudEnabled.value = enabled
+        endTimerNobodySees()
+    }
+
+    /** With both switched off no remote could call the sleep timer off any more, and the TV shows it nowhere. */
+    private fun endTimerNobodySees() {
+        if (!_homeEnabled.value && !_cloudEnabled.value) hub.setSleepAt(null)
     }
 
     /** Every phone paired so far is refused from its next request on. */
@@ -79,14 +94,14 @@ class RemoteControl @Inject constructor(
     suspend fun run(activity: Activity) = coroutineScope {
         launch { hub.commands.collect { perform(activity, it) } }
         launch { hub.state.map { it.sleepAtMs }.distinctUntilChanged().collectLatest { it?.let { at -> sleepAt(at, activity) } } }
+        launch { cloudEnabled.collectLatest { on -> if (on) cloud.run(deviceId, deviceName(), desk(atHome = false)) } }
         homeEnabled.collectLatest { on -> if (on) serve(activity) }
     }
 
     private suspend fun serve(activity: Activity): Unit = withContext(Dispatchers.IO) {
         val name = deviceName()
-        val desk = RemoteDesk(hub, browser::browse) { withContext(Dispatchers.Main) { RemoteInput.canType() } }
         val server = RemoteServer.start { port ->
-            RemoteServer(port, hub, { _token.value }, pairing::tokenFor, desk, deviceId, name, { remotePage(activity) }, { activity.resources.openRawResource(R.font.inter_variablefont_opsz_wght) })
+            RemoteServer(port, hub, { _token.value }, pairing::tokenFor, desk(atHome = true), deviceId, name, { remotePage(activity) }, { activity.resources.openRawResource(R.font.inter_variablefont_opsz_wght) })
         } ?: return@withContext
         val announcement = announce(name, server.listeningPort)
         try {
@@ -98,6 +113,9 @@ class RemoteControl @Inject constructor(
             announcement?.let { runCatching { nsd()?.unregisterService(it) } }
         }
     }
+
+    private fun desk(atHome: Boolean) =
+        RemoteDesk(hub, { what, parameter -> browser.browse(what, atHome, parameter) }, { withContext(Dispatchers.Main) { RemoteInput.canType() } })
 
     /** Lets the ARVIO app on a phone find this device by itself. The QR code works without it. */
     private fun announce(name: String, port: Int): NsdManager.RegistrationListener? {
@@ -149,6 +167,7 @@ class RemoteControl @Inject constructor(
         const val NSD_TYPE = "_arvio-remote._tcp"
         const val NSD_ID = "id"
         private const val KEY_HOME = "enabled"
+        private const val KEY_CLOUD = "cloud"
         private const val KEY_TOKEN = "token"
         private const val KEY_DEVICE = "device"
     }

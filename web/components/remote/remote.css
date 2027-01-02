@@ -1,0 +1,58 @@
+/* Around the TV's own page (TvPage): signing in, Premium, finding a TV, and guests. Surfaces and pills
+   are those of Settings and of the primary/secondary buttons. */
+.rc-page { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #08090a; }
+html:has(.rc-tv-page) { scrollbar-gutter: auto; }
+.rc-tv-page { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.rc { --side: max(18px, calc(50% - 242px)); position: relative; isolation: isolate; min-height: 100dvh; padding: calc(env(safe-area-inset-top) + 14px) var(--side) calc(env(safe-area-inset-bottom) + 24px); display: flex; flex-direction: column; gap: 16px; }
+.rc h1, .rc h2, .rc p { margin: 0; }
+.rc h1 { flex: 1; min-width: 0; font-size: 16px; font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc h2 { font-size: 17px; font-weight: 650; }
+.rc p, .rc-guest { color: var(--muted); font-size: 14px; line-height: 1.45; }
+.rc button, .rc a.rc-icon, .rc a.rc-main { min-width: 48px; min-height: 48px; border: 0; border-radius: 999px; padding: 0 18px; background: rgba(255, 255, 255, 0.1); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 620; text-decoration: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform 0.12s, background 0.12s; }
+.rc button:active:not(:disabled) { transform: scale(0.95); background: rgba(255, 255, 255, 0.18); }
+.rc button:disabled { opacity: 0.35; cursor: default; }
+.rc .rc-main, .rc a.rc-main { background: #fff; color: #050505; }
+.rc :focus-visible { outline: 3px solid var(--accent, #fff); outline-offset: 2px; }
+.rc input:not([type="range"]), .rc select { min-width: 0; min-height: 48px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: var(--text); padding: 0 18px; font: inherit; }
+.rc-head { display: flex; align-items: center; gap: 10px; }
+.rc a.rc-icon, .rc .rc-icon { padding: 0; flex: none; }
+.rc-card { background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.rc-center { align-items: center; text-align: center; padding: 28px 20px; }
+.rc-row { display: flex; gap: 10px; align-items: center; }
+.rc-row > input { flex: 1; }
+.rc a.rc-tv { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #fff; text-decoration: none; }
+.rc-tv span { flex: 1; }
+.rc-guest { flex: 1; }
+.rc-guest strong { color: var(--text); }
+@media (max-width: 420px) { .rc-guests form { flex-wrap: wrap; } .rc-guests form input { flex: 1 0 100%; } .rc-guests form select { flex: 1; } }
+@media (prefers-reduced-motion: reduce) { .rc *, .rc *::before { transition: none !important; animation: none !important; } }
+.rc-offer { display: grid; gap: 24px; }
+.rc-pitch { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.rc .rc-pitch h2 { font-size: clamp(26px, 7vw, 34px); line-height: 1.1; letter-spacing: -0.025em; text-wrap: balance; }
+.rc-pitch .premium-picker { width: 100%; margin-top: 8px; }
+.rc .rc-pitch .premium-picker-plans button { justify-content: flex-start; min-width: 0; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px; background: transparent; }
+.rc .rc-pitch .premium-picker-plans button[aria-pressed="true"] { border-color: #9efbd5; background: #9efbd514; }
+.rc-pitch .paywall-primary { text-decoration: none; }
+/* A phone with the remote in it: the page itself, with something made up playing. */
+.rc-preview { position: relative; justify-self: center; width: 270px; height: 340px; overflow: hidden; border-radius: 34px 34px 0 0; box-shadow: 0 0 0 6px #1b1c1f, 0 0 0 7px rgba(255, 255, 255, 0.16); -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.rc-preview .rc-page { position: absolute; inset: auto; width: 360px; height: 780px; transform: scale(0.75); transform-origin: 0 0; }
+[dir="rtl"] .rc-preview .rc-page { left: 0; }
+.rc-panel { width: 100%; max-width: 520px; min-height: 0; max-height: 90dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 28px 28px 0 0; background: #141416; color: var(--text); animation: rc-up 0.34s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.rc-panel:not([open]) { display: none; }
+.rc-panel::backdrop { background: rgba(0, 0, 0, 0.55); }
+@keyframes rc-up { from { transform: translateY(60px); opacity: 0; } }
+.rc-sheet, .rc-guests { display: flex; flex-direction: column; gap: 14px; }
+.rc-sheet { padding: 18px 20px calc(env(safe-area-inset-bottom) + 24px); gap: 20px; }
+.rc-devices { display: flex; flex-direction: column; gap: 8px; }
+.rc .rc-devices button { justify-content: flex-start; gap: 14px; min-height: 60px; padding: 8px 18px; border-radius: 18px; text-align: start; }
+.rc-devices span { flex: 1; min-width: 0; }
+.rc-devices strong { font-weight: inherit; }
+.rc-devices small { display: block; color: var(--muted); font-size: 13px; font-weight: 450; }
+@media (min-width: 900px) {
+  .rc-panel { margin: auto; border-radius: 28px; }
+  .rc:has(.rc-offer) { --side: max(18px, calc(50% - 460px)); }
+  .rc-offer { grid-template-columns: 330px 1fr; gap: 64px; align-items: center; padding-top: 3dvh; }
+  .rc-preview { width: 330px; height: 560px; }
+  .rc-preview .rc-page { transform: scale(0.9167); }
+  .rc:has(.rc-offer) > .rc-card { margin-inline-start: 394px; }
+}

@@ -23,12 +23,13 @@ import com.arflix.tv.ui.theme.MotionDialog
 import com.arflix.tv.util.DeviceIpAddress
 import com.arflix.tv.util.LocalDeviceType
 
-/** Lets phones control this device: the switch, and the code that pairs a phone. */
+/** Lets phones control this device: the two switches, and the code that pairs a phone. */
 @Composable
 internal fun RemoteDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val control = rememberRemote().remoteControl()
     val home by control.homeEnabled.collectAsStateWithLifecycle()
+    val cloud by control.cloudEnabled.collectAsStateWithLifecycle()
     val port by control.port.collectAsStateWithLifecycle()
     val token by control.token.collectAsStateWithLifecycle()
     val code by control.pairing.code.collectAsStateWithLifecycle()
@@ -63,6 +64,7 @@ internal fun RemoteDialog(onDismiss: () -> Unit) {
                 ) else emptyList(),
                 rows = listOf(
                     SetupRow.Switch("home", stringResource(R.string.remote_home_switch), home) { control.setHomeEnabled(!home) },
+                    SetupRow.Switch("cloud", stringResource(R.string.remote_cloud_switch), cloud) { control.setCloudEnabled(!cloud) },
                 ),
                 buttons = listOfNotNull(
                     SetupButton("done", stringResource(R.string.setup_done), main = true, onClick = onDismiss),

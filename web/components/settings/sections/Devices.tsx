@@ -106,10 +106,16 @@ export function AppearanceSection() {
 /* ---------- Android and TV ---------- */
 
 export function AndroidTvSection() {
+  const translateUi = useTranslation();
   const { settings, updateSettings: set } = useAppPick("settings", "updateSettings");
   return (
     <>
       <SectionHeader title="Android and TV" description="These only change the ARVIO app on Android phones, tablets and TVs. Set them here and the app uses them the next time it opens." />
+      <Group title="Remote">
+        <Row id="tv-remote" label="TV remote" hint="Control ARVIO on your TV from this device.">
+          <a className="st-btn" href="/remote">{translateUi("Open")}</a>
+        </Row>
+      </Group>
       <Group title="Picture and sound">
         <Row id="frame-rate" label="Frame rate matching" hint="Switch the TV's refresh rate to match the video for smoother motion." scope="android">
           <Select label="Frame rate matching" value={settings.frameRateMatchingMode} onChange={(v) => set({ frameRateMatchingMode: v })}

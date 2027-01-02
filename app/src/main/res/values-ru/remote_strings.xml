@@ -8,6 +8,7 @@
     <string name="remote_address">Адрес</string>
     <string name="remote_code">Код сопряжения</string>
     <string name="remote_home_switch">Управление в этой сети</string>
+    <string name="remote_cloud_switch">Управление из ARVIO Web, откуда угодно</string>
     <string name="remote_unpair_all">Отвязать все телефоны</string>
     <string name="remote_unpaired_all">Все телефоны отвязаны. Им нужен новый код.</string>
     <string name="remote_note">Привязанный телефон управляет всем в ARVIO на этом устройстве.</string>

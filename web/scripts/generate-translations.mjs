@@ -69,4 +69,10 @@ fs.mkdirSync(path.join(root, 'lib/i18n'), {recursive:true});
 fs.writeFileSync(path.join(root, 'lib/i18n/manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 fs.writeFileSync(path.join(root, 'lib/i18n/languages.json'), JSON.stringify(languages, null, 2) + '\n');
 fs.writeFileSync(path.join(root, 'lib/i18n/phrases.json'), JSON.stringify(phrases, null, 2) + '\n');
+// The remote every TV serves on its own network, which ARVIO Web shows too, with the app's own words for its texts.
+const app = path.resolve(root, '../app/src/main');
+const remote = path.join(app, 'assets/remote/index.html');
+const texts = Object.fromEntries([...fs.readFileSync(path.join(app, 'kotlin/com/arflix/tv/remote/RemotePage.kt'), 'utf8').matchAll(/"(\w+)" to (?:android\.)?R\.string\.(\w+)/g)]
+  .map(([, key, name]) => [key, name === 'ok' ? 'OK' : english[name]]));
+fs.writeFileSync(path.join(root, 'lib/remotePage.json'), JSON.stringify({ texts, html: fs.readFileSync(remote, 'utf8').replace(/\r\n/g, '\n') }) + '\n');
 console.log(`Exported ${Object.keys(manifest).length} Android interface languages.`);

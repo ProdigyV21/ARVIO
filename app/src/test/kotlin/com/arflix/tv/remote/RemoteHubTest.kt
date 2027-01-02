@@ -1,9 +1,21 @@
 package com.arflix.tv.remote
 
 import android.os.SystemClock
+import com.arflix.tv.data.repository.AuthRepository
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import io.mockk.verify
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import okhttp3.WebSocket
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -58,11 +70,61 @@ class RemoteHubTest {
     }
 
     @Test
+    fun `sources stay on the home network`() {
+        val state = RemoteState(RemotePlayback("Dune", sources = listOf(RemoteTrack("4K · My addon", true))))
+        assertTrue("My addon" in state.playbackJson(0, atHome = true).toString())
+        assertFalse("My addon" in RemoteCloud.stateMessage(state, false, 0))
+    }
+
+    @Test
     fun `a picture that carries the key to a home server is not shown`() {
-        fun shown(artwork: String) = "artwork" in RemoteState(RemotePlayback("Dune", artwork = artwork)).playbackJson(0).toString()
-        assertTrue(shown("https://image.tmdb.org/t/p/w1280/x.jpg"))
-        for (key in listOf("X-Plex-Token", "api_key")) assertFalse(shown("https://plex.example/art?$key=secret"))
-        assertTrue(shown("http://logos.example/one.png"))
+        fun shown(artwork: String, atHome: Boolean) = "artwork" in RemoteState(RemotePlayback("Dune", artwork = artwork)).playbackJson(0, atHome).toString()
+        val tmdb = "https://image.tmdb.org/t/p/w1280/x.jpg"
+        assertTrue(shown(tmdb, atHome = true) && shown(tmdb, atHome = false))
+        for (key in listOf("X-Plex-Token", "api_key")) assertFalse(shown("https://plex.example/art?$key=secret", atHome = true))
+        assertTrue(shown("http://logos.example/one.png", atHome = true))
+        assertFalse(shown("http://logos.example/one.png", atHome = false))
+    }
+
+    @Test
+    fun `every remote that joins is told what plays`() = runBlocking {
+        val hub = RemoteHub().apply { publish(this, RemotePlayback("Dune")) }
+        val cloud = RemoteCloud(mockk<AuthRepository>(), hub)
+        val socket = mockk<WebSocket> { every { send(any<String>()) } returns true }
+        val reporting = launch(Dispatchers.Unconfined) { cloud.report(flowOf(false)) }
+        cloud.isCount(socket, """{"type":"remotes","count":1}""")
+        verify(exactly = 1) { socket.send(match<String> { "Dune" in it }) }
+        cloud.isCount(socket, """{"type":"remotes","count":2}""")
+        verify(exactly = 2) { socket.send(match<String> { "Dune" in it }) }
+        hub.isProfileOpen = true
+        verify(exactly = 1) { socket.send(match<String> { "\"profile\":true" in it }) }
+        cloud.isCount(socket, """{"type":"remotes","count":0}""")
+        hub.publish(this, RemotePlayback("Alien"))
+        verify(exactly = 3) { socket.send(any<String>()) }
+        reporting.cancel()
+    }
+
+    @Test
+    fun `the cloud is answered as the home network is, without naming where a channel comes from`() = runBlocking {
+        val hub = RemoteHub()
+        val cloud = RemoteCloud(mockk<AuthRepository>(), hub)
+        val list = """{"channels":[{"id":"addon:com.example.tv:7","name":"News"}]}"""
+        val desk = RemoteDesk(hub, { what, q -> if (what == "channels" && q("q") == "new") JSONObject(list) else null }, { false })
+        suspend fun ask(text: String) = JSONObject(cloud.answer(text, desk)!!)
+        val question = """{"t":"browse","what":"channels","q":"new","r":7,"from":"me"}"""
+        assertEquals(409, ask(question).getInt("status"))
+        hub.isProfileOpen = true
+        val answer = ask(question)
+        assertEquals(listOf("answer", "me", 7, 200), listOf("type", "to", "r", "status").map(answer::get))
+        assertFalse("example" in answer.toString())
+        val id = answer.getJSONObject("body").getJSONArray("channels").getJSONObject(0).getString("id")
+        val opened = async(Dispatchers.Unconfined, CoroutineStart.UNDISPATCHED) { hub.commands.first() }
+        assertEquals(200, ask("""{"t":"channel","id":"$id","r":8}""").getInt("status"))
+        assertEquals(RemoteCommand.Channel("addon:com.example.tv:7"), opened.await())
+        assertEquals(404, ask("""{"t":"channel","id":"addon:com.example.tv:7","r":9}""").getInt("status"))
+        assertEquals(409, ask("""{"t":"text","v":"Dune","r":10}""").getInt("status"))
+        assertNull(cloud.answer("""{"t":"key","k":"ok"}""", desk))
+        assertNull(cloud.answer("nonsense", desk))
     }
 
     @Test
@@ -73,6 +135,14 @@ class RemoteHubTest {
         assertNull(now.chosen(1, "720p · Gone"))
         assertNull(now.chosen(0, ""))
         assertEquals(0, listOf(RemoteTrack("x".repeat(200), false)).chosen(0, "x".repeat(80)))
+    }
+
+    @Test
+    fun `the relay stands next to the live channel`() {
+        assertEquals("https://resolve.example/remote/tv?id=abc-12345&name=Living%20room%20%26%20co", RemoteCloud.relayUrl("wss://resolve.example/live", "abc-12345", "Living room & co"))
+        assertNull(RemoteCloud.relayUrl("nonsense", "abc-12345", "TV"))
+        assertEquals(2, RemoteCloud.remoteCount("""{"type":"remotes","count":2}"""))
+        assertNull(RemoteCloud.remoteCount("""{"t":"key","k":"up"}"""))
     }
 
     @Test
@@ -115,5 +185,12 @@ class RemoteHubTest {
         val hub = RemoteHub()
         assertTrue(hub.submit("""{"t":"key","k":"up"}"""))
         assertFalse(hub.submit("""{"t":"nope"}"""))
+    }
+
+    @Test
+    fun `hundreds of subtitles still fit through the relay`() {
+        val state = RemoteState(RemotePlayback("Dune", subtitles = List(2_000) { RemoteTrack("English - ".padEnd(200, 'x'), it == 0) }))
+        assertTrue(RemoteCloud.stateMessage(state, false, 0).length < 65_536)
+        assertEquals(2_000, (state.playbackJson(0, atHome = true) as JSONObject).getJSONArray("subtitles").length())
     }
 }

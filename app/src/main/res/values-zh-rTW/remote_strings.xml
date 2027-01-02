@@ -8,6 +8,7 @@
     <string name="remote_address">位址</string>
     <string name="remote_code">配對碼</string>
     <string name="remote_home_switch">在此網路中控制</string>
+    <string name="remote_cloud_switch">透過 ARVIO Web 隨處控制</string>
     <string name="remote_unpair_all">取消所有手機的配對</string>
     <string name="remote_unpaired_all">所有手機都已取消配對，需要使用新的配對碼。</string>
     <string name="remote_note">已配對的手機可以控制此裝置上 ARVIO 的一切。</string>

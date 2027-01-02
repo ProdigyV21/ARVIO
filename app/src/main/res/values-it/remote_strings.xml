@@ -8,6 +8,7 @@
     <string name="remote_address">Indirizzo</string>
     <string name="remote_code">Codice di associazione</string>
     <string name="remote_home_switch">Controlla su questa rete</string>
+    <string name="remote_cloud_switch">Controlla da ARVIO Web, ovunque</string>
     <string name="remote_unpair_all">Dissocia tutti i telefoni</string>
     <string name="remote_unpaired_all">Tutti i telefoni sono stati dissociati. Serve il nuovo codice.</string>
     <string name="remote_note">Un telefono associato controlla tutto ARVIO su questo dispositivo.</string>

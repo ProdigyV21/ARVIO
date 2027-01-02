@@ -18,6 +18,7 @@ import { screenTitle } from "@/lib/screenTitle";
 import { navRevealAt, nextNavReveal } from "@/lib/navReveal";
 import { pageScrollIsAutomatic } from "@/lib/pageScroll";
 import { GUEST_SECTIONS } from "@/lib/guestBrowsing";
+import { isRemoteUsed } from "@/lib/remote";
 import "@/app/topnav.css";
 
 const nav = [
@@ -28,6 +29,16 @@ const nav = [
   { id: "sports", label: "Sports", icon: Trophy },
   { id: "music", label: "Music", icon: Music2 }
 ] satisfies Array<{ id: NavSection; label: string; icon: typeof Home }>;
+
+/** The remote for ARVIO on a TV: always there for members, for others once they have used it. */
+function RemoteLink({ size, className }: { size: number; className: string }) {
+  const translateUi = useTranslation();
+  const [used] = useState(isRemoteUsed);
+  if (!useEntitlement()?.entitled && !used) return null;
+  return <a className={className} href="/remote" aria-label={translateUi("TV remote")} title={translateUi("TV remote")}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="3" /><circle cx="12" cy="8" r="2" /><path d="M12 14h.01M12 17.5h.01" /></svg>
+  </a>;
+}
 
 /** `guest`: no account yet (guest browsing). Home and Search only, and Sign in in place of the profile and settings. */
 export function TopNav({ guest = false }: { guest?: boolean }) {
@@ -170,6 +181,7 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
           {!guest && trialActive && (
             <MembershipCheckout
               className="trial-membership-link"
+              iconOnly={pc && !barSearch}
               entry="trial_nav"
               title={trialTitle}
             >
@@ -177,6 +189,7 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
               <span>{translateUi("Keep Premium")}</span>
             </MembershipCheckout>
           )}
+          {!guest && <RemoteLink size={pc ? 21 : 26} className="settings-gear" />}
           {!guest && <button
             type="button"
             className={`settings-gear ${!selected && section === "settings" ? "is-active" : ""}`}
@@ -211,6 +224,7 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
               <BadgeCheck size={20} />
             </MembershipCheckout>
           )}
+          {!guest && <RemoteLink size={22} className="mobile-remote-link" />}
           {!guest && <button
             type="button"
             className={`mobile-profile-btn ${!selected && view === "profiles" ? "is-active" : ""}`}

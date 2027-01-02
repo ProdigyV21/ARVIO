@@ -8,6 +8,7 @@
     <string name="remote_address">Endereço</string>
     <string name="remote_code">Código de pareamento</string>
     <string name="remote_home_switch">Controlar nesta rede</string>
+    <string name="remote_cloud_switch">Controlar pelo ARVIO Web, de qualquer lugar</string>
     <string name="remote_unpair_all">Desparear todos os celulares</string>
     <string name="remote_unpaired_all">Todos os celulares foram despareados. Eles precisam do novo código.</string>
     <string name="remote_note">Um celular pareado controla tudo no ARVIO neste aparelho.</string>

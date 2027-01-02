@@ -38,7 +38,7 @@ class RemoteBrowserTest {
         }
         val media = mockk<MediaRepository> { coEvery { search(any()) } returns films }
         val browser = RemoteBrowser({ media }, { mockk() }, { mockk() }, { mockk() }, { mockk() }, { kids })
-        val answer = browser.browse("search") { "film" }.toString()
+        val answer = browser.browse("search", atHome = true) { "film" }.toString()
         assertTrue(answer, "Paddington" in answer && "Alien" !in answer)
     }
 
@@ -69,7 +69,7 @@ class RemoteBrowserTest {
         val browser = RemoteBrowser({ media }, { mockk<CatalogRepository>(relaxed = true) }, { mockk<TraktRepository>(relaxed = true) }, { watchlist }, { iptv }, { kids })
         val asked = mapOf("q" to "dune", "id" to "1", "season" to "1")
         for (list in listOf("home", "search", "episodes", "channels")) {
-            val answer = browser.browse(list, asked::get).toString()
+            val answer = browser.browse(list, atHome = true, asked::get).toString()
             assertTrue("$list: $answer", "Dune" in answer)
             assertFalse("$list: $answer", "secret" in answer)
         }

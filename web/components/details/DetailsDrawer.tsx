@@ -2,7 +2,7 @@
 import { useTranslation } from "@/lib/i18n";
 import "./details.css";
 
-import { ArrowLeft, BadgeCheck, Bookmark, CalendarDays, Check, ChevronDown, Clapperboard, EyeOff, Folder, Loader2, MapPin, MoreHorizontal, Play, RotateCcw, Smartphone, Star, Trash2, UserCircle, X } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Bookmark, CalendarDays, Check, ChevronDown, Clapperboard, EyeOff, Folder, Loader2, MapPin, MoreHorizontal, Play, RotateCcw, Smartphone, Star, Trash2, Tv, UserCircle, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { MediaCard } from "@/components/media/MediaCard";
@@ -31,6 +31,8 @@ import type { EpisodeInfo, MediaItem, PersonCredit, PersonDetails, WatchHistoryE
 import { EpisodeCard } from "./EpisodeCard";
 import { preconnectOrigin } from "@/lib/preconnect";
 import { arvioAppLink } from "@/lib/appLink";
+import { useEntitlement } from "@/lib/entitlementContext";
+import { isRemoteUsed, titleHash } from "@/lib/remote";
 import { isAndroid } from "@/lib/externalPlayers";
 import { config as appConfig } from "@/lib/config";
 import { loadDetails, loadSeasonEpisodes } from "./detailsLoaders";
@@ -255,6 +257,10 @@ function DetailsView({ item }: { item: MediaItem }) {
   const inWatchlist = watchlist.some((entry) => entry.mediaType === item.mediaType && entry.id === item.id);
   // Android phones and tablets: hand the title to the ARVIO app (full codec support).
   const appLink = useMemo(() => (isAndroid() ? arvioAppLink(displayItem, displayItem.mediaType === "tv" ? selectedEpisode : null) : null), [displayItem, selectedEpisode]);
+  const member = useEntitlement()?.entitled;
+  const remoteLink = (member || isRemoteUsed()) && displayItem.id > 0 ? `/remote${titleHash({
+    type: displayItem.mediaType, id: displayItem.id, title: displayItem.title, ...(isTv && selectedEpisode ? { season: selectedEpisode.season, episode: selectedEpisode.episode } : {})
+  })}` : null;
   const detailWatched = isWatched(displayItem, selectedEpisode?.season, selectedEpisode?.episode);
 
   // ---------- Resume, from any entry point ----------
@@ -511,6 +517,9 @@ function DetailsView({ item }: { item: MediaItem }) {
             {/* Android: the app plays what this browser cannot (MKV, DTS, HDR), so it sits next to Play. */}
             {appLink ? (
               <a href={appLink} className="secondary text-button detail-app-button"><Smartphone size={18} /> {translateUi("Open in {value0}", { value0: "ARVIO" })}</a>
+            ) : null}
+            {remoteLink ? (
+              <button type="button" className="secondary text-button" onClick={() => window.location.assign(remoteLink)}><Tv size={18} /> {translateUi("Play on TV")}</button>
             ) : null}
             {!guest && <button type="button" className="secondary text-button" onClick={openSources}><Folder size={18} /> {translateUi("Sources")}</button>}
             {guest ? null : inWatchlist ? (
