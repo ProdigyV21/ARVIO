@@ -60,6 +60,9 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Apart like for Android. Dependabot reads kotlin("multiplatform") as just "multiplatform".
+      ios-kotlin:
+        patterns: ["multiplatform", "plugin.serialization", "org.jetbrains.*", "io.coil-kt.coil3:*"]
       ios:
         patterns: ["*"]
     ignore:
@@ -78,6 +81,9 @@ updates:
       # sources in web/distribution-sources/runtime/manifest.json, and its build fails until it has them.
       next:
         patterns: ["next", "eslint-config-next"]
+      # Apart, because lib/helperLoaders.ts builds on its loader types, which can change in any version.
+      hls:
+        patterns: ["hls.js"]
       web:
         patterns: ["*"]
       # The groups above are for routine updates only. A security fix has to change both copies as well.
