@@ -2,8 +2,11 @@
 until Home | Back
 tap Home
 wait 2
+tap T
+wait 3
+shot avatar
+tree
 tap? Settings
-tap? Profile
 wait 3
 shot settings
 tree
