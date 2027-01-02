@@ -1,0 +1,3 @@
+package org.xml.sax.helpers
+import org.xml.sax.Attributes
+open class DefaultHandler : org.xml.sax.EntityResolver { open fun startDocument() {}; open fun endDocument() {}; open fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes?) {}; open fun endElement(uri: String?, localName: String?, qName: String?) {}; open fun characters(ch: CharArray?, start: Int, length: Int) {}; override fun resolveEntity(publicId: String?, systemId: String?): org.xml.sax.InputSource? = null; open fun error(e: org.xml.sax.SAXParseException) {}; open fun fatalError(e: org.xml.sax.SAXParseException) { throw e }; open fun warning(e: org.xml.sax.SAXParseException) {} }

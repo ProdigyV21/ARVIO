@@ -1,0 +1,3 @@
+package android.os.storage
+class StorageVolume { val isPrimary = true; val isRemovable = false; val directory: java.io.File? get() = null; val state = "mounted"; fun getDescription(c: android.content.Context) = "" }
+class StorageManager { val storageVolumes: List<StorageVolume> = emptyList(); fun getUuidForPath(f: java.io.File): java.util.UUID = UUID_DEFAULT; fun getStorageVolume(f: java.io.File): StorageVolume? = null; fun getAllocatableBytes(u: java.util.UUID): Long = android.os.StatFs(platform.Foundation.NSHomeDirectory()).availableBytes; companion object { val UUID_DEFAULT: java.util.UUID = java.util.UUID(0L, 0L) } }

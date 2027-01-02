@@ -1,0 +1,53 @@
+# Adds the playlist of fixture.sh (127.0.0.1:8767) and looks at a channel.
+restart
+tap TV
+wait 4
+shot tv-empty
+tap Add a playlist
+wait 3
+shot tv-lists
+tap? Add a TV list
+wait 2
+shot tv-kind
+tree
+tap One long link
+wait 2
+shot tv-link
+field
+type http://127.0.0.1:8767/playlist.m3u
+wait 1
+shot tv-link-typed
+tree
+tap Check and add
+wait 15
+shot tv-checked
+tree
+tap? Next
+wait 2
+shot tv-next
+tap? Watch TV
+wait 4
+shot tv-added
+tree
+restart
+tap TV
+wait 12
+shot tv
+tree
+tap All channels
+wait 8
+shot tv-all
+tree
+tap Channel Guide
+wait 5
+shot tv-guide
+tree
+tap Back
+wait 2
+at 0.5 0.2
+wait 6
+shot tv-full
+at 0.5 0.3
+wait 1
+shot tv-full-controls
+tree

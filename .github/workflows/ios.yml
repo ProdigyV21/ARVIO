@@ -1,0 +1,207 @@
+name: iPhone and iPad app
+on:
+  push:
+    branches: ["ios/**"]
+  # From ios-main.yml, which only compiles.
+  workflow_call:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compile:
+    if: ${{ github.ref_name == 'main' || !contains(github.event.head_commit.message, '[app]') && !contains(github.event.head_commit.message, '[sim]') && !contains(github.event.head_commit.message, '[device]') && !contains(github.event.head_commit.message, '[walk]') && !contains(github.event.head_commit.message, '[player]') && !contains(github.event.head_commit.message, '[test]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3", cache-read-only: false }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-2.4.21-1
+      - name: compile
+        working-directory: ios
+        run: |
+          set +e
+          xargs gradle --console=plain < ci/tasks.txt > /tmp/out.txt 2>&1; R=$?
+          grep -vE '^(w: |> Task .*(UP-TO-DATE|NO-SOURCE|FROM-CACHE)$|Download)' /tmp/out.txt | grep -E '^e: |error|BUILD|wrong|Could not|FAILED|Exception' | sed "s#file://$GITHUB_WORKSPACE/##" | cut -c1-400 | head -3000
+          tail -40 /tmp/out.txt | cut -c1-600
+          exit "$R"
+  # The Android app's unit tests, on iOS.
+  unit:
+    if: ${{ github.ref_name != 'main' && (contains(github.event.head_commit.message, '[test]')) }}
+    runs-on: macos-15
+    timeout-minutes: 120
+    # The same keys as the Android app gets in build-check.yml.
+    env:
+      ARVIO_PARTNER: "1"  # the tests go through this part too, as in build-check.yml
+      APP_ANON_KEY: ${{ secrets.APP_ANON_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+      TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
+      MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+    steps:
+      - uses: actions/checkout@v4
+      # The Macs with macOS 15 are there at once; the app needs the newer Xcode.
+      - run: echo "DEVELOPER_DIR=$(printf '%s\n' /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3", cache-read-only: false }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-2.4.21-1
+      - name: tests
+        working-directory: ios
+        run: |
+          set +e
+          gradle :core:linkDebugTestIosSimulatorArm64 --console=plain --no-parallel "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC" 2>&1 | perl -MPOSIX -ne '$| = 1; print strftime("%H:%M:%S ", localtime), $_' > /tmp/out.txt; R=${PIPESTATUS[0]}
+          grep -E '^e: |BUILD|Could not|FAILED|OutOfMemory|Uncaught' /tmp/out.txt | cut -c1-400 | head -100
+          [ "$R" = 0 ] && python3 ci/unit.py core/build/bin/iosSimulatorArm64/debugTest/test.kexe
+          tail -40 /tmp/out.txt | cut -c1-600
+          exit "$R"
+  # mpv and FFmpeg; kept, and only built again when its script changes.
+  player:
+    if: ${{ github.ref_name != 'main' && (contains(github.event.head_commit.message, '[player]')) }}
+    runs-on: macos-15
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "DEVELOPER_DIR=$(printf '%s\n' /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        id: made
+        with:
+          path: ios/app/Libs/MPVKit
+          key: player-${{ hashFiles('ios/ci/player.sh') }}
+      - if: steps.made.outputs.cache-hit != 'true'
+        run: bash ios/ci/player.sh
+  # [app] = for a device and for the simulator, [sim] = the simulator alone, [device] = the device alone.
+  app:
+    needs: player
+    if: ${{ github.ref_name != 'main' && (!cancelled() && needs.player.result != 'failure' && (contains(github.event.head_commit.message, '[app]') || contains(github.event.head_commit.message, '[sim]') || contains(github.event.head_commit.message, '[device]'))) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(contains(github.event.head_commit.message, '[device]') && '[{"kind":"device","task":":shell:linkReleaseFrameworkIosArm64","bin":"iosArm64/releaseFramework","sdk":"iphoneos","config":"Release"}]' || contains(github.event.head_commit.message, '[sim]') && '[{"kind":"simulator","task":":shell:linkDebugFrameworkIosSimulatorArm64","bin":"iosSimulatorArm64/debugFramework","sdk":"iphonesimulator","config":"Debug"}]' || '[{"kind":"simulator","task":":shell:linkDebugFrameworkIosSimulatorArm64","bin":"iosSimulatorArm64/debugFramework","sdk":"iphonesimulator","config":"Debug"},{"kind":"device","task":":shell:linkReleaseFrameworkIosArm64","bin":"iosArm64/releaseFramework","sdk":"iphoneos","config":"Release"}]') }}
+    name: app-${{ matrix.kind }}
+    runs-on: macos-15
+    timeout-minutes: 150
+    # The same keys as the Android app gets in build-check.yml.
+    env:
+      APP_ANON_KEY: ${{ secrets.APP_ANON_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+      TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
+      MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "DEVELOPER_DIR=$(printf '%s\n' /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3", cache-read-only: false }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-2.4.21-1
+      # The Kotlin part takes long; it is only built again when something in it changed.
+      - uses: actions/cache/restore@v4
+        id: made
+        with:
+          path: |
+            ios/shell/build/bin
+            ios/core/build/prepared
+          key: framework-${{ matrix.kind }}-${{ hashFiles('ios/*.kts', 'ios/*.properties', 'ios/*/build.gradle.kts', 'ios/*/src/iosMain/**', 'ios/*/src/nativeInterop/**', 'web/lib/shared/**', 'ios/overrides/**', 'ios/tools/**', '!ios/tools/test*', '!ios/tools/source.py', 'app/src/main/**', 'app/src/sideload/**', 'app/build.gradle.kts') }}
+      # What the compiler keeps per file, so that a small change doesn't build everything again.
+      - uses: actions/cache/restore@v4
+        if: steps.made.outputs.cache-hit != 'true'
+        with:
+          path: ios/shell/build/kotlin-native-ic-cache*
+          key: parts-${{ matrix.kind }}-${{ github.sha }}
+          restore-keys: parts-${{ matrix.kind }}-
+      - name: framework
+        if: steps.made.outputs.cache-hit != 'true'
+        working-directory: ios
+        run: |
+          sysctl -n hw.memsize hw.ncpu; xcodebuild -version
+          set +e
+          if [ "$(sysctl -n hw.memsize)" -gt 12000000000 ]; then M=10g; else M=6g; fi
+          gradle ${{ matrix.task }} --console=plain --no-parallel "-Dorg.gradle.jvmargs=-Xmx$M -XX:+UseParallelGC" 2>&1 | perl -MPOSIX -ne '$| = 1; print strftime("%H:%M:%S ", localtime), $_' > /tmp/out.txt; R=${PIPESTATUS[0]}
+          grep -E ' e: |error|BUILD|wrong|Could not|FAILED|Exception|OutOfMemory' /tmp/out.txt | sed -E 's/^[0-9:]{8} (e: )/\1/' | cut -c1-400 | head -300
+          tail -40 /tmp/out.txt | cut -c1-600; grep "> Task" /tmp/out.txt | tail -15
+          find . -maxdepth 5 -name "*ic-cache*" -exec du -sh {} +
+          exit "$R"
+      - uses: actions/cache/save@v4
+        if: steps.made.outputs.cache-hit != 'true'
+        with:
+          path: ios/shell/build/kotlin-native-ic-cache*
+          key: parts-${{ matrix.kind }}-${{ github.sha }}
+      - uses: actions/cache/save@v4
+        if: steps.made.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ios/shell/build/bin
+            ios/core/build/prepared
+          key: ${{ steps.made.outputs.cache-primary-key }}
+      # A branch only sees what was kept on itself and on main, so it can be missing here.
+      - uses: actions/cache@v4
+        id: player
+        with:
+          path: ios/app/Libs/MPVKit
+          key: player-${{ hashFiles('ios/ci/player.sh') }}
+      - if: steps.player.outputs.cache-hit != 'true'
+        run: bash ios/ci/player.sh
+      - name: app
+        working-directory: ios
+        run: bash ci/app.sh ${{ matrix.sdk }} ${{ matrix.bin }} ${{ matrix.config }}
+      - name: what walks through it
+        if: matrix.kind == 'simulator'
+        working-directory: ios
+        run: bash ci/test.sh build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arvio-${{ matrix.kind }}
+          path: ios/build/out
+          retention-days: 7
+          if-no-files-found: ignore
+  # Walks through the newest simulator build: the one of this push, or with [walk] the newest there is on whichever branch.
+  # Each line of ci/walk.txt is a walk of its own.
+  walk:
+    needs: app
+    if: ${{ github.ref_name != 'main' && (!cancelled() && (contains(github.event.head_commit.message, '[walk]') || needs.app.result == 'success' && !contains(github.event.head_commit.message, '[device]'))) }}
+    strategy:
+      fail-fast: false
+      matrix: { device: [phone, pad], part: [1, 2, 3] }
+    name: walk-${{ matrix.device }}${{ matrix.part }}
+    runs-on: ${{ matrix.device == 'phone' && 'macos-26' || 'macos-15' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "DEVELOPER_DIR=$(printf '%s\n' /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
+      - name: newest build
+        working-directory: ios
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          A=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=arvio-simulator&per_page=10" --jq '[.artifacts[]|select(.expired|not)][0]|"\(.id) \(.created_at) \(.workflow_run.head_branch)"'); echo "$A"
+          mkdir -p build/out; gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${A%% *}/zip" > build/a.zip; unzip -q build/a.zip -d build/out; ls -lh build/out
+      - name: walk
+        working-directory: ios
+        run: bash ci/test.sh run "$(sed -n '${{ matrix.part }}p' ci/walk.txt)" ${{ matrix.device }}

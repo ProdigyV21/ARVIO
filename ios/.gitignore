@@ -1,0 +1,6 @@
+build/
+.gradle/
+.kotlin/
+*.xcodeproj
+__pycache__/
+app/Libs/

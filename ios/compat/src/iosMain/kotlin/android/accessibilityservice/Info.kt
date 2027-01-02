@@ -1,0 +1,2 @@
+package android.accessibilityservice
+class AccessibilityServiceInfo { val feedbackType = 0; val id = ""; val flags = 0; val capabilities = 0; val eventTypes = 0; companion object { const val FEEDBACK_ALL_MASK = -1; const val FEEDBACK_SPOKEN = 1; const val FEEDBACK_BRAILLE = 32; const val FEEDBACK_GENERIC = 16; const val FEEDBACK_AUDIBLE = 4; const val FEEDBACK_HAPTIC = 2; const val FEEDBACK_VISUAL = 8; const val CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT = 1 } }

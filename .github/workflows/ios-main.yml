@@ -1,0 +1,12 @@
+# The iPhone and iPad app is made from the Android sources, so a change there can stop it from compiling. This tells.
+name: iPhone and iPad app still compiles
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", "app/src/main/**", "app/src/sideload/**", "app/src/test/**", "app/build.gradle.kts", "web/lib/shared/**", ".github/workflows/ios*.yml"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  ios:
+    uses: ./.github/workflows/ios.yml

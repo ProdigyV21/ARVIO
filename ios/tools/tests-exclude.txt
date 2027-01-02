@@ -1,0 +1,24 @@
+# Unit tests of the Android app that are not run on iOS, with the reason.
+# About parts that iOS does not take over (exclude.txt).
+com/arflix/tv/data/repository/LauncherArtworkTest.kt
+com/arflix/tv/ui/screens/player/subtitles/bilingual/SubtitleTextTapTest.kt
+com/arflix/tv/util/CrashReportFilterTest.kt
+com/arflix/tv/util/DiagnosticsDependencyCompatibilityTest.kt
+com/arflix/tv/data/api/TrailerSelectionTest.kt            # Media3's own track choice
+# Measure speed on a computer, or use Java in a way only the test needs.
+com/arflix/tv/data/repository/IptvBenchmarkTest.kt
+com/arflix/tv/network/ApiProxyInterceptorBenchmark.kt
+com/arflix/tv/ui/screens/player/subtitles/RetimeConsistencyTest.kt
+com/arflix/tv/ui/screens/player/subtitles/bilingual/BilingualSettingsStoreTest.kt
+com/arflix/tv/ui/screens/details/EpisodeAirDateTest.kt    # sets the time zone of the whole program
+com/arflix/tv/data/news/NewsStoriesTest.kt                # a folder through java.nio
+# One test of a file.
+com/arflix/tv/data/repository/TraktDeviceActivationTest.kt::pollFailuresWithoutAnAnswerFromTraktAreTransient   # gives an error its cause afterwards
+com/arflix/tv/data/repository/XtreamLenientListTest.kt::loosely_typed_fields_do_not_fail_the_list               # a model that only the test has
+com/arflix/tv/data/repository/XtreamLenientListTest.kt::index_keyed_objects_are_read_as_a_list
+com/arflix/tv/ui/screens/player/engine/exoplayer/ParallelDownloadDataSourceTest.kt   # inside Android's own player
+com/arflix/tv/ui/screens/player/engine/exoplayer/RedirectPinningDataSourceTest.kt
+com/arflix/tv/ui/screens/tv/live/LiveLongBackTest.kt                                  # the remote of a television
+com/arflix/tv/music/MusicPlaybackErrorTest.kt::theProblemSurvivesTheTripToTheAppsController   # Android's trip between two programs
+com/arflix/tv/music/MusicHomeCopyTest.kt::aDamagedOrOlderCopyCountsAsNone                    # a text that is missing is empty here, never null
+com/arflix/tv/util/AppLanguageSystemTest.kt::appLocaleOverrideDoesNotChangeDeviceDefault     # the test asks for a phone in Portuguese
