@@ -10,10 +10,11 @@ grep -nE "@(protocol|interface) ArvioApp(Shell|Compat(Mpv|Tele|Onnx|Speech|Text|
 V=$(sed -nE 's/^val sherpaOnnxVersion = "([^"]+)".*/\1/p' ../app/build.gradle.kts)
 if [ ! -d app/Libs/sherpa-onnx.xcframework ]; then
   mkdir -p app/Libs build/sherpa
-  curl -fsSL "https://github.com/k2-fsa/sherpa-onnx/releases/download/v$V/sherpa-onnx-v$V-ios.tar.bz2" | tar xj -C build/sherpa
-  find build/sherpa -maxdepth 4 | head -40
-  ditto "$(find build/sherpa -name sherpa-onnx.xcframework | head -1)" app/Libs/sherpa-onnx.xcframework
-  ditto "$(find build/sherpa -name onnxruntime.xcframework | head -1)" app/Libs/onnxruntime.xcframework
+  curl -fsSL -o build/sherpa/s.zip "https://github.com/k2-fsa/sherpa-onnx/releases/download/xcframework/sherpa-onnx-v$V-ios-static.xcframework.zip"
+  # Its own Package.swift says which ONNX Runtime belongs to it.
+  O=$(curl -fsSL "https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v$V/Package.swift" | sed -nE 's/.*onnxruntime-libs", exact: "([^"]+)".*/\1/p')
+  curl -fsSL -o build/sherpa/o.zip "https://github.com/csukuangfj/onnxruntime-libs/releases/download/v$O/onnxruntime-ios-static-xcframework-$O.xcframework.zip"
+  (cd app/Libs && unzip -qo ../../build/sherpa/s.zip && unzip -qo ../../build/sherpa/o.zip)
 fi
 find app/Libs -name "*.h" | head -20
 [ -f "app/Libs/polyg2p/$SDK/libpolyg2p_ios.a" ] || bash ci/words.sh

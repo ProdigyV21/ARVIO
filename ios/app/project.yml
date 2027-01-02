@@ -42,6 +42,7 @@ targets:
       - sdk: libsqlite3.tbd
       - sdk: libc++.tbd
       - sdk: libz.tbd
+      - sdk: CoreML.framework
       - sdk: AVFoundation.framework
       - sdk: AVKit.framework
       - sdk: MediaPlayer.framework

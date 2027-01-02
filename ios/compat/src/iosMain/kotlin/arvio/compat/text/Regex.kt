@@ -45,7 +45,7 @@ internal class Engine(pattern: String, flags: Int) {
         val base = memScoped {
             val e = alloc<IntVar>(); e.value = 0
             val where = allocArray<IntVar>(32)
-            val r = p.usePinned { Icu.open(it.addressOf(0), pattern.length, flags.toUInt(), where, e.ptr) }
+            val r = p.usePinned { Icu.open(it.addressOf(0).reinterpret(), pattern.length, flags.toUInt(), where, e.ptr) }
             if (e.value > 0 || r == null) throw java.util.regex.PatternSyntaxException("Error ${e.value} near index ${where[1]}\n$pattern")
             r
         }
@@ -57,7 +57,7 @@ internal class Engine(pattern: String, flags: Int) {
     fun give(h: COpaquePointer) { if (!held.spare.compareAndSet(null, h)) Icu.close(h) }
     fun group(name: String): Int = memScoped {
         val e = alloc<IntVar>(); e.value = 0
-        val n = chars(name).usePinned { Icu.name(held.base, it.addressOf(0), name.length, e.ptr) }
+        val n = chars(name).usePinned { Icu.name(held.base, it.addressOf(0).reinterpret(), name.length, e.ptr) }
         if (e.value > 0) -1 else n
     }
 }
@@ -70,14 +70,14 @@ internal class Scan(private val engine: Engine, text: CharSequence) {
         val isOpen get() = open.value != 0
         fun close() {
             if (!open.compareAndSet(1, 0)) return
-            memScoped { val e = alloc<IntVar>(); e.value = 0; Icu.text(re, nothingPinned.addressOf(0), 0, e.ptr) }
+            memScoped { val e = alloc<IntVar>(); e.value = 0; Icu.text(re, nothingPinned.addressOf(0).reinterpret(), 0, e.ptr) }
             text.unpin(); engine.give(re)
         }
     }
     private val hold: Hold
     init {
         val re = engine.take(); val t = chars(text).pin()
-        memScoped { val e = alloc<IntVar>(); e.value = 0; Icu.text(re, t.addressOf(0), length, e.ptr) }
+        memScoped { val e = alloc<IntVar>(); e.value = 0; Icu.text(re, t.addressOf(0).reinterpret(), length, e.ptr) }
         hold = Hold(engine, re, t)
     }
     @Suppress("unused") private val cleaner = createCleaner(hold) { it.close() }
