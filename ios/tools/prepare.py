@@ -632,7 +632,7 @@ def main():
     write(k, "com/arflix/tv/generated/RetrofitServices.kt", retrofit_services(pr, report))
     write(k, "com/arflix/tv/generated/HiltGraph.kt", hilt_graph(pr, report))
     write(k, "com/arflix/tv/BuildConfig.kt", build_config())
-    resources.generate([APP / "main/res", APP / "main/res-player", APP / "sideload/res"], APP / "main/assets", out / "resources", k, report)
+    resources.generate([APP / "main/res", APP / "main/res-player", APP / "sideload/res"], APP / "main/assets", out / "resources/android", k, report)
     # What Android packs as Java resources (ArvioCollections).
     for p in sorted((IOS.parent / "web/lib/shared").glob("*")):
         if p.is_file():

@@ -105,7 +105,7 @@ jobs:
           path: |
             ios/shell/build/bin
             ios/core/build/prepared
-          key: framework-${{ matrix.kind }}-${{ hashFiles('ios/*.kts', 'ios/*.properties', 'ios/*/build.gradle.kts', 'ios/*/src/**', 'ios/overrides/**', 'ios/tools/**', 'app/src/main/**', 'app/src/sideload/**', 'app/build.gradle.kts') }}
+          key: framework-${{ matrix.kind }}-${{ hashFiles('ios/*.kts', 'ios/*.properties', 'ios/*/build.gradle.kts', 'ios/*/src/iosMain/**', 'ios/*/src/nativeInterop/**', 'web/lib/shared/**', 'ios/overrides/**', 'ios/tools/**', 'app/src/main/**', 'app/src/sideload/**', 'app/build.gradle.kts') }}
       - name: framework
         if: steps.made.outputs.cache-hit != 'true'
         working-directory: ios
