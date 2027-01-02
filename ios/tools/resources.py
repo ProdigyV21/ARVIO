@@ -41,6 +41,11 @@ def android_text(el):
     return "".join(out)
 
 
+def wording(s):
+    """The system, its files and its players by the name they have here."""
+    return re.sub(r"Android(?![ -]?TV)", "iOS", s).replace("APK", "IPA").replace("MX Player", "Infuse")
+
+
 def esc(s):
     return s.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t")
 
@@ -73,9 +78,9 @@ def generate(res_dirs, assets, out, kotlin, report):
                                 add(el.tag, n)
                             tab = values.setdefault(lang, {"string": {}, "plurals": {}})
                             if el.tag == "string":
-                                tab["string"][n] = android_text(el).replace("APK", "IPA")
+                                tab["string"][n] = wording(android_text(el))
                             else:
-                                tab["plurals"][n] = {i.get("quantity"): android_text(i) for i in el}
+                                tab["plurals"][n] = {i.get("quantity"): wording(android_text(i)) for i in el}
                         elif el.tag == "color" and q == "":
                             colors[add("color", el.get("name"))] = (el.text or "").strip()
                         elif el.tag in ("style", "dimen", "bool", "integer") and q == "":

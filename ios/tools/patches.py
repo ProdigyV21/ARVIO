@@ -6,6 +6,7 @@ AI = "com/arflix/tv/ui/screens/player/engine/exoplayer/AiSubtitleRenderersFactor
 P = "com/arflix/tv/"
 
 PATCHES = [
+    (P + "ui/screens/settings/DeviceSettings.kt", '"Android" to "${identity.androidVersion} (API ${identity.sdk})"', '"iOS" to identity.androidVersion'),
     # Java's cursor answers null for an empty cell; here that is part of its type.
     (P + "data/repository/IptvEpgIndex.kt", "buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }", "buildSet { while (cursor.moveToNext()) add(cursor.getString(0)!!) }"),
     (P + "data/repository/IptvEpgIndex.kt", "aliases.getOrPut(cursor.getString(0)) { ArrayList() }.add(cursor.getString(1))", "aliases.getOrPut(cursor.getString(0)!!) { ArrayList() }.add(cursor.getString(1)!!)"),

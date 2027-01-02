@@ -250,9 +250,28 @@ object Links {
         if (i.action == Intent.ACTION_SEND) return share(listOfNotNull(i.getStringExtra(Intent.EXTRA_TEXT), (i.extras?.get(Intent.EXTRA_STREAM) as? Uri)?.path?.let { NSURL.fileURLWithPath(it) }))
         if (i.`package` != null && i.`package` != "com.arvio.tv") throw ActivityNotFoundException("No Activity found to handle ${i.`package`}")
         val u = url(i) ?: throw ActivityNotFoundException("No Activity found to handle Intent { act=${i.action} }")
+        if (i.type?.startsWith("video/") == true) return play(i)
         if (!can(i)) throw ActivityNotFoundException("No Activity found to handle $u")
         platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) { platform.UIKit.UIApplication.sharedApplication.openURL(u, emptyMap<Any?, Any?>(), null) }
     }
+    /** The video apps that take a link, with the address of that link; Info.plist names them too. */
+    private val players = listOf("Infuse" to "infuse://x-callback-url/play?url=", "VLC" to "vlc-x-callback://x-callback-url/stream?url=", "VidHub" to "open-vidhub://x-callback-url/play?url=")
+    private fun play(i: Intent) {
+        val app = platform.UIKit.UIApplication.sharedApplication
+        val more = (i.extras?.get("position") as? Int)?.let { "&position=${it / 1000}" }.orEmpty()
+        val there = players.mapNotNull { (name, start) -> NSURL.URLWithString(start + Uri.encode(i.data.toString()) + if (name == "VLC") "" else more)?.takeIf { app.canOpenURL(it) }?.let { name to it } }
+        if (there.isEmpty()) throw ActivityNotFoundException("No Activity found to handle ${i.type}")
+        platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) {
+            val t = top()
+            if (there.size == 1 || t == null) { app.openURL(there[0].second, emptyMap<Any?, Any?>(), null); return@dispatch_async }
+            val ask = platform.UIKit.UIAlertController.alertControllerWithTitle(null, null, platform.UIKit.UIAlertControllerStyleActionSheet)
+            there.forEach { (name, u) -> ask.addAction(platform.UIKit.UIAlertAction.actionWithTitle(name, platform.UIKit.UIAlertActionStyleDefault) { app.openURL(u, emptyMap<Any?, Any?>(), null) }) }
+            middle(ask, t)
+            t.presentViewController(ask, true, null)
+        }
+    }
+    /** On an iPad such a page needs a place to point at. */
+    private fun middle(v: platform.UIKit.UIViewController, t: platform.UIKit.UIViewController) { v.popoverPresentationController?.let { p -> p.sourceView = t.view; p.permittedArrowDirections = 0uL; p.sourceRect = t.view.bounds.useContents { platform.CoreGraphics.CGRectMake(size.width / 2, size.height / 2, 0.0, 0.0) } } }
     fun top(): platform.UIKit.UIViewController? { val w = platform.UIKit.UIApplication.sharedApplication.windows.firstOrNull { (it as platform.UIKit.UIWindow).isKeyWindow() } as? platform.UIKit.UIWindow; var c = w?.rootViewController; while (c?.presentedViewController != null) c = c.presentedViewController; return c }
-    private fun share(x: List<Any>) = platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) { val t = top() ?: return@dispatch_async; val v = platform.UIKit.UIActivityViewController(x, null); v.popoverPresentationController?.let { p -> p.sourceView = t.view; p.permittedArrowDirections = 0uL; p.sourceRect = t.view.bounds.useContents { platform.CoreGraphics.CGRectMake(size.width / 2, size.height / 2, 0.0, 0.0) } }; t.presentViewController(v, true, null) }
+    private fun share(x: List<Any>) = platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) { val t = top() ?: return@dispatch_async; val v = platform.UIKit.UIActivityViewController(x, null); middle(v, t); t.presentViewController(v, true, null) }
 }

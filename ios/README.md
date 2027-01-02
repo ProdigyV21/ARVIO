@@ -58,6 +58,6 @@ themselves. Both also install and update ARVIO from one address:
 
 ## What iOS does not allow
 
-- Android extensions in `.cs3` form, installing APK files, and opening other Android players
+- Android extensions in `.cs3` form and installing APK files; "External player" opens Infuse, VLC or VidHub
 - Notifications that stay while something runs; progress shows in the app instead
 - Work in the background for as long as Android allows it: iOS decides when an app that isn't playing may go on

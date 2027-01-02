@@ -29,6 +29,6 @@
 	<key>NSSpeechRecognitionUsageDescription</key><string>Turns what you say into a search.</string>
 	<key>NSPhotoLibraryUsageDescription</key><string>To pick a picture for your profile.</string>
 	<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>com.arvio.app</string><key>CFBundleURLSchemes</key><array><string>arvio</string><string>stremio</string></array></dict></array>
-	<key>LSApplicationQueriesSchemes</key><array><string>discord</string><string>vlc</string><string>infuse</string><string>youtube</string><string>nflx</string><string>primevideo</string><string>disneyplus</string></array>
+	<key>LSApplicationQueriesSchemes</key><array><string>discord</string><string>vlc-x-callback</string><string>infuse</string><string>open-vidhub</string><string>youtube</string><string>nflx</string><string>primevideo</string><string>disneyplus</string></array>
 </dict>
 </plist>
