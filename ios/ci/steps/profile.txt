@@ -1,19 +1,18 @@
 # A new user makes a profile.
-wait 10
+wait 8
 tap? Add Profile
-wait 2
+wait 1
 tap? Profile name
 type Tester
-tap? Next
+tap? Continue
+tap Next
 wait 1
-tap? Next
+tap Next
 wait 1
-tap? Next
-tap? Done
-tap? Save
-wait 3
+tap Everyone
+wait 4
+shot profile-made
 tap? Tester
-wait 12
-tap? Later
-wait 2
+wait 15
 shot home
+tree

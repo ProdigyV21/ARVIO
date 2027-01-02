@@ -1,50 +1,33 @@
-# A new user: makes a profile, and looks at every tab.
-wait 12
-shot start
-tree
-tap Add Profile
-wait 2
-shot new-profile
-tap Profile name
-wait 1
-type Tester
-shot name
-tap Next
-wait 2
-shot picture
-tap Next
-wait 2
-shot kids
-tap? Next
-tap? Done
-tap? Save
-wait 4
-shot profiles
-tap? Tester
-wait 12
-shot home
-tap? Later
-wait 2
-shot home-2
-tree
+# Looks at every tab.
 swipe up
 wait 3
 shot home-down
+swipe up
+wait 3
+shot home-down-2
+swipe down
 swipe down
 swipe down
 tap Search
-wait 4
+wait 5
 shot search
 tap Library
 wait 4
 shot library
 tap TV
-wait 4
+wait 5
 shot tv
 tap Music
-wait 10
+wait 8
 shot music
+tap Settings
+wait 3
+shot settings
+tree
 turn left
+wait 3
+shot settings-wide
+tap Music
 wait 3
 shot music-wide
 tap Home
