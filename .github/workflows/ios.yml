@@ -177,25 +177,16 @@ jobs:
           path: ios/build/out
           retention-days: 7
           if-no-files-found: ignore
-      - name: walk
-        if: matrix.kind == 'simulator'
-        working-directory: ios
-        run: bash ci/test.sh run "$(cat ci/walk.txt)"
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && matrix.kind == 'simulator' }}
-        with:
-          name: arvio-pictures
-          path: ios/build/shots
-          retention-days: 7
-          if-no-files-found: ignore
-  # [walk] = only walk through the newest simulator build there is, from whichever branch.
+  # Walks through the newest simulator build: the one of this push, or with [walk] the newest there is on whichever branch.
+  # Each line of ci/walk.txt is a walk of its own.
   walk:
-    if: ${{ contains(github.event.head_commit.message, '[walk]') }}
+    needs: app
+    if: ${{ !cancelled() && (contains(github.event.head_commit.message, '[walk]') || needs.app.result == 'success') }}
     strategy:
       fail-fast: false
-      matrix: { include: [{ device: phone, runner: macos-26 }, { device: pad, runner: macos-15 }] }
-    name: walk-${{ matrix.device }}
-    runs-on: ${{ matrix.runner }}
+      matrix: { device: [phone, pad], part: [1, 2] }
+    name: walk-${{ matrix.device }}${{ matrix.part }}
+    runs-on: ${{ matrix.device == 'phone' && 'macos-26' || 'macos-15' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -208,4 +199,4 @@ jobs:
           mkdir -p build/out; gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${A%% *}/zip" > build/a.zip; unzip -q build/a.zip -d build/out; ls -lh build/out
       - name: walk
         working-directory: ios
-        run: bash ci/test.sh run "$(cat ci/walk.txt)" ${{ matrix.device }}
+        run: bash ci/test.sh run "$(sed -n '${{ matrix.part }}p' ci/walk.txt)" ${{ matrix.device }}

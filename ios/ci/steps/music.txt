@@ -1,5 +1,5 @@
 # Plays a song and opens the big player.
-until Music | Back
+restart
 tap Music
 wait 6
 tap Start with free music

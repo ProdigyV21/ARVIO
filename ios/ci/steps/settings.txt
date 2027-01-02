@@ -1,5 +1,5 @@
 # Every page of Settings.
-until Home | Back
+restart
 tap Home
 wait 2
 tap T

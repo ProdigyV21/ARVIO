@@ -1,1 +1,2 @@
-profile play livetv music settings
+profile play settings
+profile livetv music

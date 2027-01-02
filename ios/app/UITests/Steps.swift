@@ -1,7 +1,7 @@
 import XCTest
 
 /// Walks through the app by a small script (ci/steps/*.txt) and keeps a picture at every `shot`.
-/// Lines: wait <s> | until <text> | <tap this as long as it isn't there> | field (the first text field) | tap <text> | tap? <text> | at <x> <y> (parts of the screen) | swipe up|down|left|right | type <text> | key return | link <url> | hold <text> | turn left|portrait | tree | shot <name>
+/// Lines: restart (the app starts again, on Home) | wait <s> | until <text> | <tap this as long as it isn't there> | field (the first text field) | tap <text> | tap? <text> | at <x> <y> (parts of the screen) | swipe up|down|left|right | type <text> | key return | link <url> | hold <text> | turn left|portrait | tree | shot <name>
 final class Steps: XCTestCase {
     func testSteps() throws {
         continueAfterFailure = true
@@ -35,6 +35,10 @@ final class Steps: XCTestCase {
             case "tap", "tap?":
                 let e = find(app, arg)
                 if let e { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() } else { print("STEP not found: \(arg)"); if p[0] == "tap" { shot(out, &n, "missing") } }
+            case "restart":
+                app.terminate(); app.launch(); Thread.sleep(forTimeInterval: 6)
+                find(app, "Tester")?.tap(); Thread.sleep(forTimeInterval: 8)
+                find(app, "Later", 2)?.tap()
             case "until":
                 let w = arg.components(separatedBy: " | ")
                 for _ in 0..<6 {

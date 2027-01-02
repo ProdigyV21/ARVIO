@@ -5,7 +5,7 @@ shot addon
 tap Install
 wait 4
 shot addon-added
-until Search | Back
+restart
 tap Search
 wait 3
 field
@@ -39,4 +39,17 @@ shot controls
 tree
 wait 8
 shot playing-2
-until Search | Back
+# The menus of the player.
+at 0.5 0.5
+wait 1
+tap? Subtitles
+wait 2
+shot subtitles
+tree
+tap? Close
+at 0.5 0.5
+wait 1
+tap? Audio
+wait 2
+shot audio
+tree
