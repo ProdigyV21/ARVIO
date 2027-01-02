@@ -39,6 +39,7 @@ Without a Mac, the workflow *iPhone and iPad app* does it on branches `ios/**`. 
 
 - nothing: compile the sources
 - `[app]`: the app for device (`ARVIO.ipa`) and simulator, and a walk through the simulator app with pictures
+- `[device]`: only the app for device
 - `[sim]`: only the simulator, with the same walk; `[walk]`: only the walk, through the newest simulator build
 - `[test]`: the unit tests of the Android app, run on iOS
 
@@ -53,7 +54,7 @@ themselves. Both also install and update ARVIO from one address:
 
 ## Release
 
-1. Push the release commit to a branch `ios/release` with `[app]` in its message and take `ARVIO.ipa` from the artifact
+1. Push the release commit to a branch `ios/release` with `[device]` in its message and take `ARVIO.ipa` from the artifact
    `arvio-device`. Only that build holds the keys for the account, TMDB, Trakt and MDBList.
 2. Put it in the same GitHub release as the APK, named `ARVIO-v<version>.ipa`. The app looks there for its updates.
 3. `python3 ios/tools/source.py ARVIO.ipa v<version> ARVIO-v<version>.ipa`, and commit `ios/source.json`.

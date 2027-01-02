@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   compile:
-    if: ${{ github.ref_name == 'main' || !contains(github.event.head_commit.message, '[app]') && !contains(github.event.head_commit.message, '[sim]') && !contains(github.event.head_commit.message, '[walk]') && !contains(github.event.head_commit.message, '[player]') && !contains(github.event.head_commit.message, '[test]') }}
+    if: ${{ github.ref_name == 'main' || !contains(github.event.head_commit.message, '[app]') && !contains(github.event.head_commit.message, '[sim]') && !contains(github.event.head_commit.message, '[device]') && !contains(github.event.head_commit.message, '[walk]') && !contains(github.event.head_commit.message, '[player]') && !contains(github.event.head_commit.message, '[test]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -87,14 +87,14 @@ jobs:
           key: player-${{ hashFiles('ios/ci/player.sh') }}
       - if: steps.made.outputs.cache-hit != 'true'
         run: bash ios/ci/player.sh
-  # [app] = for a device and for the simulator, [sim] = the simulator alone. Needs the player of an earlier [player] run.
+  # [app] = for a device and for the simulator, [sim] = the simulator alone, [device] = the device alone. Needs the player of an earlier [player] run.
   app:
     needs: player
-    if: ${{ github.ref_name != 'main' && (!cancelled() && needs.player.result != 'failure' && (contains(github.event.head_commit.message, '[app]') || contains(github.event.head_commit.message, '[sim]'))) }}
+    if: ${{ github.ref_name != 'main' && (!cancelled() && needs.player.result != 'failure' && (contains(github.event.head_commit.message, '[app]') || contains(github.event.head_commit.message, '[sim]') || contains(github.event.head_commit.message, '[device]'))) }}
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(contains(github.event.head_commit.message, '[sim]') && '[{"kind":"simulator","task":":shell:linkDebugFrameworkIosSimulatorArm64","bin":"iosSimulatorArm64/debugFramework","sdk":"iphonesimulator","config":"Debug"}]' || '[{"kind":"simulator","task":":shell:linkDebugFrameworkIosSimulatorArm64","bin":"iosSimulatorArm64/debugFramework","sdk":"iphonesimulator","config":"Debug"},{"kind":"device","task":":shell:linkReleaseFrameworkIosArm64","bin":"iosArm64/releaseFramework","sdk":"iphoneos","config":"Release"}]') }}
+        include: ${{ fromJSON(contains(github.event.head_commit.message, '[device]') && '[{"kind":"device","task":":shell:linkReleaseFrameworkIosArm64","bin":"iosArm64/releaseFramework","sdk":"iphoneos","config":"Release"}]' || contains(github.event.head_commit.message, '[sim]') && '[{"kind":"simulator","task":":shell:linkDebugFrameworkIosSimulatorArm64","bin":"iosSimulatorArm64/debugFramework","sdk":"iphonesimulator","config":"Debug"}]' || '[{"kind":"simulator","task":":shell:linkDebugFrameworkIosSimulatorArm64","bin":"iosSimulatorArm64/debugFramework","sdk":"iphonesimulator","config":"Debug"},{"kind":"device","task":":shell:linkReleaseFrameworkIosArm64","bin":"iosArm64/releaseFramework","sdk":"iphoneos","config":"Release"}]') }}
     name: app-${{ matrix.kind }}
     runs-on: macos-15
     timeout-minutes: 150
@@ -183,7 +183,7 @@ jobs:
   # Each line of ci/walk.txt is a walk of its own.
   walk:
     needs: app
-    if: ${{ github.ref_name != 'main' && (!cancelled() && (contains(github.event.head_commit.message, '[walk]') || needs.app.result == 'success')) }}
+    if: ${{ github.ref_name != 'main' && (!cancelled() && (contains(github.event.head_commit.message, '[walk]') || needs.app.result == 'success' && !contains(github.event.head_commit.message, '[device]'))) }}
     strategy:
       fail-fast: false
       matrix: { device: [phone, pad], part: [1, 2, 3] }
