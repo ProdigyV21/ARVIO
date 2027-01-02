@@ -13,25 +13,32 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Apart, because these can need changes in the code. Kotlin also asks for a recent Gradle.
       kotlin:
-        patterns:
-          - "org.jetbrains.kotlin.*"
-          - "org.jetbrains.kotlin:*"
-          - "com.google.devtools.ksp"
+        patterns: ["org.jetbrains.kotlin*", "com.google.devtools.ksp", "gradle-wrapper"]
       android:
         patterns: ["*"]
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-      # 2.57 is the last Hilt for AGP 8, and newer androidx.hilt pulls in a newer one (build.gradle.kts).
+      # 2.57 is the last Hilt for AGP 8 (build.gradle.kts).
       - dependency-name: "com.google.dagger*"
         update-types: ["version-update:semver-minor"]
-      - dependency-name: "androidx.hilt:*"
+      # Newer ones need AGP 9, compileSdk 37 or minSdk 24. The Compose BOM has a date as its version, so
+      # only a fix within the same month still comes: raise it by hand.
+      - dependency-name: "androidx.*"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "com.google.android.libraries.identity.googleid:googleid"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "com.github.recloudstream.cloudstream:*"
         update-types: ["version-update:semver-minor"]
       # Two extractors are copies of this exact Media3 version and have to be copied again with it.
       - dependency-name: "androidx.media3:*"
         update-types: ["version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "org.jellyfin.media3:*"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      # Has to be the version that Media3 brings along.
+      - dependency-name: "org.checkerframework:checker-qual"
         update-types: ["version-update:semver-minor", "version-update:semver-patch"]
       # A bad R8 only shows in a release APK on a device (settings.gradle.kts).
       - dependency-name: "com.android.tools:r8"
