@@ -6,13 +6,17 @@ tap? Profile name
 type Tester
 tap? Continue
 tap Next
-wait 1
-tap Next
-wait 1
-tap Everyone
+wait 2
+tap? Next
+wait 2
+tap? Next
+tap? Everyone
 wait 4
 shot profile-made
 tap? Tester
-wait 15
+wait 12
+shot start-source
+tap? Later
+wait 2
 shot home
 tree

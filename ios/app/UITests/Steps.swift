@@ -1,7 +1,7 @@
 import XCTest
 
 /// Walks through the app by a small script (ci/steps/*.txt) and keeps a picture at every `shot`.
-/// Lines: wait <s> | tap <text> | tap? <text> | at <x> <y> (parts of the screen) | swipe up|down|left|right | type <text> | key return | link <url> | hold <text> | turn left|portrait | tree | shot <name>
+/// Lines: wait <s> | until <text> | <tap this as long as it isn't there> | field (the first text field) | tap <text> | tap? <text> | at <x> <y> (parts of the screen) | swipe up|down|left|right | type <text> | key return | link <url> | hold <text> | turn left|portrait | tree | shot <name>
 final class Steps: XCTestCase {
     func testSteps() throws {
         continueAfterFailure = true
@@ -35,6 +35,16 @@ final class Steps: XCTestCase {
             case "tap", "tap?":
                 let e = find(app, arg)
                 if let e { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() } else { print("STEP not found: \(arg)"); if p[0] == "tap" { shot(out, &n, "missing") } }
+            case "until":
+                let w = arg.components(separatedBy: " | ")
+                for _ in 0..<6 {
+                    if find(app, w[0], 2) != nil { break }
+                    find(app, w[1], 2)?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                    Thread.sleep(forTimeInterval: 1)
+                }
+            case "field":
+                let e = app.descendants(matching: .any).matching(NSPredicate(format: "elementType IN %@", [XCUIElement.ElementType.textField, .textView, .searchField, .secureTextField].map { $0.rawValue })).firstMatch
+                if e.waitForExistence(timeout: 5) { e.tap() } else { print("STEP not found: a text field"); shot(out, &n, "missing") }
             case "at":
                 let c = arg.split(separator: " ").compactMap { Double($0) }
                 app.coordinate(withNormalizedOffset: CGVector(dx: c[0], dy: c[1])).tap()
@@ -55,7 +65,11 @@ final class Steps: XCTestCase {
                 if b.waitForExistence(timeout: 3) { b.tap() }
             case "hold": if let e = find(app, arg) { e.press(forDuration: 1.2) } else { print("STEP not found: \(arg)") }
             case "turn": XCUIDevice.shared.orientation = arg == "left" ? .landscapeLeft : .portrait
-            case "tree": print(app.debugDescription)
+            case "tree":
+                // Only what has a name or a value: the whole tree is mostly empty boxes.
+                for l in app.debugDescription.split(separator: "\n") where l.contains("label:") || l.contains("value:") || l.contains("identifier:") {
+                    print("TREE " + l.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ", 0x[0-9a-f]+", with: "", options: .regularExpression))
+                }
             case "shot": shot(out, &n, arg)
             default: print("STEP unknown: \(line)")
             }
@@ -63,9 +77,9 @@ final class Steps: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
 
-    private func find(_ app: XCUIApplication, _ text: String) -> XCUIElement? {
+    private func find(_ app: XCUIApplication, _ text: String, _ wait: TimeInterval = 5) -> XCUIElement? {
         let q = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@ OR label BEGINSWITH[c] %@", text, text))
-        return q.firstMatch.waitForExistence(timeout: 5) ? q.allElementsBoundByIndex.first { $0.isHittable } ?? q.firstMatch : nil
+        return q.firstMatch.waitForExistence(timeout: wait) ? q.allElementsBoundByIndex.first { $0.isHittable } ?? q.firstMatch : nil
     }
 
     private func shot(_ out: URL, _ n: inout Int, _ name: String) {

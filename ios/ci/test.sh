@@ -25,8 +25,7 @@ for K in ${3:-phone pad}; do
   xcrun simctl spawn "$D" log stream --level debug --style compact --predicate 'process == "ARVIO"' > "$OUT/$K.log" 2>/dev/null &
   L=$!
   TEST_RUNNER_ARVIO_OUT="$OUT/$K" TEST_RUNNER_ARVIO_STEPS="$STEPS" xcodebuild -xctestrun "$RUN" -destination "id=$D" test-without-building > "/tmp/$K.txt" 2>&1
-  echo "== $K: $?"; grep -E "STEP|error:|Crash|crash|Terminating" "/tmp/$K.txt" | cut -c1-300 | head -60
-  sed -n '/Attributes: Application/,/Query chain/p' "/tmp/$K.txt" | cut -c1-200 | head -150
+  echo "== $K: $?"; grep -E "STEP|error:|[Cc]rash|Terminating|label: |value: " "/tmp/$K.txt" | grep -v "Attributes: " | sed -E 's/^(TREE )? +→?/  /; s/, 0x[0-9a-f]+//; s/\.0([,}])/\1/g' | awk '{ if (/StaticText/ && index(last, $NF) && length($NF) > 2) next; last = $0; print }' | cut -c1-200 | head -1500
   kill $L
   grep -E "ARVIO\[[0-9:a-f]+\] \((Foundation|ARVIO|ARVIO.debug.dylib)\)|fatal|Uncaught" "$OUT/$K.log" | tail -250 | cut -c1-500
   sleep 5; ls -tr ~/Library/Logs/DiagnosticReports/ARVIO* 2>/dev/null | head -12 | while read c; do echo "== crash $c"; python3 ci/crash.py "$c" | head -45; cp "$c" "$OUT/"; rm "$c"; done
