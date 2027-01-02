@@ -47,6 +47,7 @@ abstract class Context {
     fun getExternalFilesDirs(type: String?): Array<File?> = arrayOf(getExternalFilesDir(type))
     open fun getDatabasePath(n: String): File = if (n.startsWith("/")) File(n) else File(AppDirs.databases, n)
     fun deleteDatabase(n: String): Boolean { val f = getDatabasePath(n); var ok = false; for (s in listOf("", "-wal", "-shm", "-journal")) ok = File(f.path + s).delete() or ok; return ok }
+    fun openOrCreateDatabase(n: String, mode: Int, f: android.database.sqlite.SQLiteDatabase.CursorFactory?) = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(getDatabasePath(n).also { it.parentFile?.mkdirs() }, f)
     fun openFileInput(n: String) = java.io.FileInputStream(File(filesDir, n))
     fun openFileOutput(n: String, mode: Int) = java.io.FileOutputStream(File(filesDir, n))
     fun deleteFile(n: String) = File(filesDir, n).delete()

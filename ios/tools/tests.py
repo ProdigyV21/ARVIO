@@ -6,7 +6,7 @@ import prepare
 
 HERE = Path(__file__).resolve().parent
 ROOTS = [prepare.APP / "test/java", prepare.APP / "test/kotlin", prepare.APP / "testSideload/java", prepare.APP / "testSideload/kotlin"]
-NEEDS = re.compile(r"mockk|MockWebServer|androidx\.test|java\.lang\.reflect|javaClass\.classLoader|::class\.java\.getResource|getDeclared(Method|Field)|objenesis|java\.text\.Bidi|DocumentBuilderFactory|app\.cash\.turbine|com\.squareup\.moshi|XZOutputStream|File\(\"(src|\.\.|app)")
+NEEDS = re.compile(r"mockk|withWebSocketUpgrade|androidx\.test|java\.lang\.reflect|javaClass\.classLoader|::class\.java\.getResource|getDeclared(Method|Field)|objenesis|java\.text\.Bidi|DocumentBuilderFactory|app\.cash\.turbine|com\.squareup\.moshi|XZOutputStream|File\(\"(src|\.\.|app)")
 # With Robolectric's Android stand-in, only what this app has itself can be tried: not Google's player or a page on a screen.
 ROBO_NEEDS = re.compile(r"create(Android)?ComposeRule|media3\.(extractor|exoplayer|database)|shadowOf\((application|context)|SimpleCache")
 
@@ -35,6 +35,8 @@ def main():
             s = re.sub(r"kotlin\.system\.(measureTimeMillis|measureNanoTime)", r"org.junit.\1", s)
             s = re.sub(r"^.*\.setSoLinger\(.*\n", "", s, flags=re.M)
             s = re.sub(r"(?<![\w.])assert\(", "org.junit.Assert.assertTrue(", s)
+            s = re.sub(r"PreferenceDataStoreFactory\.create\((.*?)produceFile = \{ (\w+) \}\)", r"PreferenceDataStoreFactory.createWithPath(\1produceFile = { okio.Path.Companion.run { \2.absolutePath.toPath() } })", s)
+            s = s.replace("reader.readLine().", "reader.readLine()!!.")
             used = {}
             def name(m):
                 n = re.sub(r"\W+", "_", m.group(1), flags=re.ASCII).strip("_") or "test"
