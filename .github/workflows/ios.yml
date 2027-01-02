@@ -126,7 +126,7 @@ jobs:
           path: |
             ios/shell/build/bin
             ios/core/build/prepared
-          key: framework-${{ matrix.kind }}-${{ hashFiles('ios/*.kts', 'ios/*.properties', 'ios/*/build.gradle.kts', 'ios/*/src/iosMain/**', 'ios/*/src/nativeInterop/**', 'web/lib/shared/**', 'ios/overrides/**', 'ios/tools/**', 'app/src/main/**', 'app/src/sideload/**', 'app/build.gradle.kts') }}
+          key: framework-${{ matrix.kind }}-${{ hashFiles('ios/*.kts', 'ios/*.properties', 'ios/*/build.gradle.kts', 'ios/*/src/iosMain/**', 'ios/*/src/nativeInterop/**', 'web/lib/shared/**', 'ios/overrides/**', 'ios/tools/**', '!ios/tools/test*', '!ios/tools/source.py', 'app/src/main/**', 'app/src/sideload/**', 'app/build.gradle.kts') }}
       # What the compiler keeps per file, so that a small change doesn't build everything again.
       - uses: actions/cache/restore@v4
         if: steps.made.outputs.cache-hit != 'true'
