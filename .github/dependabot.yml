@@ -13,6 +13,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # New versions wait 3 days. Dependabot finds no release dates for these, and would never offer them.
+    cooldown:
+      default-days: 3
+      exclude: ["androidx.*", "com.google.android.*", "com.google.firebase*", "com.github.*"]
     groups:
       # Apart, because these can need changes in the code. Kotlin also asks for a recent Gradle.
       kotlin:
@@ -59,6 +63,10 @@ updates:
     directory: /ios
     schedule:
       interval: weekly
+    # As above: no release dates, so no updates.
+    cooldown:
+      default-days: 3
+      exclude: ["androidx.*"]
     groups:
       # Apart like for Android. Dependabot reads kotlin("multiplatform") as just "multiplatform".
       ios-kotlin:
