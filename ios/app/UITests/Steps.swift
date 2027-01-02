@@ -25,11 +25,13 @@ final class Steps: XCTestCase {
             let p = line.split(separator: " ", maxSplits: 1).map(String.init)
             let arg = p.count > 1 ? p[1] : ""
             // After a crash the walk goes on in the started app, so that one fault doesn't hide the next.
-            if app.state != .runningForeground && p[0] != "shot" && p[0] != "wait" {
+            let away = app.state == .runningBackground || app.state == .runningBackgroundSuspended
+            if away && !["shot", "wait", "front", "home"].contains(p[0]) { app.activate(); Thread.sleep(forTimeInterval: 2) }
+            if !away && app.state != .runningForeground && p[0] != "shot" && p[0] != "wait" {
                 print("STEP NOT RUNNING, starts again"); app.launch(); Thread.sleep(forTimeInterval: 8)
                 if let e = find(app, "Tester") { _ = press(app, e); Thread.sleep(forTimeInterval: 8) }
             }
-            print("STEP \(line) [\(app.state == .runningForeground ? "runs" : "NOT RUNNING")]")
+            print("STEP \(line) [\(app.state == .runningForeground ? "runs" : away ? "away" : "NOT RUNNING")]")
             switch p[0] {
             case "wait": Thread.sleep(forTimeInterval: Double(arg) ?? 1)
             case "tap", "tap?":

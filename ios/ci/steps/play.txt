@@ -43,27 +43,32 @@ tap Subtitles
 wait 2
 shot subtitles
 tree
-tap? Dutch
+tap Dutch
+wait 2
+shot subtitle-tracks
+tap Dutch, Embedded
 wait 3
 shot subtitle-chosen
 tree
-at 0.3 0.2
-wait 2
+tap? Close
+wait 1
 until Play | Pause
 tap? Play
 wait 5
 shot subtitle-shown
 at 0.5 0.3
 tap Pause
-tap? en
+wait 1
+tap en
 wait 2
 shot audio
-tree
-tap? Dutch
-wait 2
+tap nl, Dolby
+wait 3
 shot audio-chosen
-at 0.3 0.2
-wait 2
+tree
+tap? Close
+wait 1
+until More Settings
 tap More Settings
 wait 2
 shot more
@@ -71,27 +76,33 @@ tree
 swipe up
 wait 1
 shot more-down
-tree
-at 0.3 0.1
-wait 2
+tap? Close
+wait 1
+until Sources
 tap Sources
 wait 3
 shot sources
-tree
-at 0.3 0.1
-wait 2
+tap? Close
+wait 1
+until Play | Pause
+tap? Play
+wait 3
 turn left
 wait 3
 shot wide
-tap? Play
+# The small picture over other apps.
+at 0.5 0.3
+tap Pause
+wait 1
+tap Picture in Picture
 wait 5
-shot wide-playing
-# A film goes on in a small picture when the app is left.
+shot small-in-app
 home
 wait 4
 shot small
 front
-wait 4
+wait 5
 shot back
+tree
 turn portrait
 wait 2
