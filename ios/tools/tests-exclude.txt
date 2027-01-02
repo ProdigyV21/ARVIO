@@ -20,3 +20,5 @@ com/arflix/tv/ui/screens/player/engine/exoplayer/ParallelDownloadDataSourceTest.
 com/arflix/tv/ui/screens/player/engine/exoplayer/RedirectPinningDataSourceTest.kt
 com/arflix/tv/ui/screens/tv/live/LiveLongBackTest.kt                                  # the remote of a television
 com/arflix/tv/music/MusicPlaybackErrorTest.kt::theProblemSurvivesTheTripToTheAppsController   # Android's trip between two programs
+com/arflix/tv/music/MusicHomeCopyTest.kt::aDamagedOrOlderCopyCountsAsNone                    # a text that is missing is empty here, never null
+com/arflix/tv/util/AppLanguageSystemTest.kt::appLocaleOverrideDoesNotChangeDeviceDefault     # the test asks for a phone in Portuguese
