@@ -24,6 +24,12 @@ internal class Exchange(private val call: RealCall, private val q: Request, priv
     private val got = ArrayDeque<ByteArray>(); private var held = 0L; private var at = 0; private var paused = false; private var moves = 0L
     private var task: NSURLSessionDataTask? = null
     internal var h2 = false
+    /** When the server's certificate came and when it was judged, for the log. */
+    @kotlin.concurrent.Volatile internal var asked = 0L
+    @kotlin.concurrent.Volatile internal var judged = 0L
+    private var began = 0L
+    private fun since(t: Long) = if (t == 0L) "-" else "${(t - began) / 1_000_000}ms"
+    private fun late() { if (head == null) arvio.compat.note("okhttp: no answer from ${q.url.host} after ${since(System.nanoTime())}, certificate came at ${since(asked)}, judged at ${since(judged)}") }
     private inline fun <T> locked(f: () -> T): T { lock.lock(); try { return f() } finally { lock.unlock() } }
 
     fun onHead(r: NSHTTPURLResponse) = locked { head = r; moves++; news.signalAll() }
@@ -50,9 +56,9 @@ internal class Exchange(private val call: RealCall, private val q: Request, priv
     /** Waits for the next news; the time limit counts from the last byte, like a socket's. */
     private fun await(limit: Int) {
         var left = if (limit > 0) limit * 1_000_000L else Long.MAX_VALUE
-        if (call.deadline > 0) { val d = call.deadline - System.nanoTime(); if (d <= 0) { stop(); throw java.io.InterruptedIOException("timeout") }; left = minOf(left, d) }
+        if (call.deadline > 0) { val d = call.deadline - System.nanoTime(); if (d <= 0) { late(); stop(); throw java.io.InterruptedIOException("timeout") }; left = minOf(left, d) }
         val was = moves
-        try { if (left == Long.MAX_VALUE) news.await() else if (!news.await(left, TimeUnit.NANOSECONDS) && was == moves && !end && fail == null) { stop(); if (call.deadline > 0 && System.nanoTime() >= call.deadline) throw java.io.InterruptedIOException("timeout"); throw java.net.SocketTimeoutException("timeout") } } catch (e: java.lang.InterruptedException) { stop(); throw java.io.InterruptedIOException("interrupted") }
+        try { if (left == Long.MAX_VALUE) news.await() else if (!news.await(left, TimeUnit.NANOSECONDS) && was == moves && !end && fail == null) { late(); stop(); if (call.deadline > 0 && System.nanoTime() >= call.deadline) throw java.io.InterruptedIOException("timeout"); throw java.net.SocketTimeoutException("timeout") } } catch (e: java.lang.InterruptedException) { stop(); throw java.io.InterruptedIOException("interrupted") }
     }
     fun start(): Response {
         val u = NSURL.URLWithString(ascii(q.url.toString())) ?: throw IOException("Invalid URL ${q.url.redact()}")
@@ -75,7 +81,7 @@ internal class Exchange(private val call: RealCall, private val q: Request, priv
         val s = Sessions.of(call.client)
         val t = s.add(r, this); task = t
         if (call.isCanceled()) throw IOException("Canceled")
-        t.resume()
+        began = System.nanoTime(); t.resume()
         val h = locked { while (head == null && fail == null && !end) await(if (rt == 0) 0 else ct + rt); fail?.let { throw it }; head ?: throw java.io.EOFException("\\n not found: size=0 content=…") }
         val l = ArrayList<String>()
         var packed = false
@@ -134,7 +140,18 @@ internal class Session(cache: Cache?, private val trustAll: Boolean) : NSObject(
     @ObjCSignatureOverride
     override fun URLSession(session: NSURLSession, task: NSURLSessionTask, didReceiveChallenge: NSURLAuthenticationChallenge, completionHandler: (NSURLSessionAuthChallengeDisposition, NSURLCredential?) -> Unit) {
         val p = didReceiveChallenge.protectionSpace
-        if (p.authenticationMethod == NSURLAuthenticationMethodServerTrust) { val t = p.serverTrust; if (trustAll && t != null) completionHandler(NSURLSessionAuthChallengeUseCredential, NSURLCredential.credentialForTrust(t)) else completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null) }
+        if (p.authenticationMethod == NSURLAuthenticationMethodServerTrust) { val t = p.serverTrust; if (trustAll && t != null) completionHandler(NSURLSessionAuthChallengeUseCredential, NSURLCredential.credentialForTrust(t)) else if (t == null) completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null) else {
+            // iOS judges the certificate, as on Android without looking anything up for it on the internet: that can hold up every request for a minute.
+            // It happens next to this queue, so that one slow answer doesn't hold up the others. What doesn't pass gets iOS' full check, which also tells why.
+            val x = of(task); x?.asked = System.nanoTime(); x?.judged = 0
+            platform.darwin.dispatch_async(platform.darwin.dispatch_get_global_queue(platform.darwin.DISPATCH_QUEUE_PRIORITY_HIGH.toLong(), 0u)) {
+                val held = didReceiveChallenge.protectionSpace
+                platform.Security.SecTrustSetNetworkFetchAllowed(t, false)
+                val ok = platform.Security.SecTrustEvaluateWithError(t, null)
+                x?.judged = System.nanoTime()
+                if (ok) completionHandler(NSURLSessionAuthChallengeUseCredential, NSURLCredential.credentialForTrust(held.serverTrust ?: t)) else { platform.Security.SecTrustSetNetworkFetchAllowed(t, true); completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null) }
+            }
+        } }
         // A 401 goes back to the app, which has its own way of signing in.
         else completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null)
     }
