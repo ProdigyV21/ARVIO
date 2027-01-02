@@ -7,7 +7,7 @@ if [ "$1" = build ]; then
   (cd build/dd/Build/Products && zip -qry ../../../out/walk.zip ./*.xctestrun Debug-iphonesimulator/*.app); ls -lh build/out
   exit 0
 fi
-# <steps>: one or more files of ci/steps, done one after the other.
+# <steps>: one or more files of ci/steps, done one after the other; then phone or pad for one of the two.
 OUT="$PWD/build/shots"; mkdir -p "$OUT" build/walk; STEPS="$PWD/build/steps.txt"; : > "$STEPS"
 for s in ${2:-start}; do cat "ci/steps/$s.txt" >> "$STEPS" || exit 1; done
 grep -q "127.0.0.1" "$STEPS" && bash ci/fixture.sh
@@ -19,7 +19,7 @@ PHONE=$(xcrun simctl list devices available | grep -E "iPhone 1[67] \(" | tail -
 PAD=$(xcrun simctl list devices available | grep -E "iPad (Air|Pro) 11" | tail -1 | grep -oE "[0-9A-F-]{36}")
 [ -n "$PHONE" ] || PHONE=$(xcrun simctl list devices available | grep iPhone | head -1 | grep -oE "[0-9A-F-]{36}")
 [ -n "$PAD" ] || PAD=$(xcrun simctl list devices available | grep iPad | head -1 | grep -oE "[0-9A-F-]{36}")
-for K in phone pad; do
+for K in ${3:-phone pad}; do
   D=$PHONE; [ $K = pad ] && D=$PAD
   xcrun simctl bootstatus "$D" -b > /dev/null 2>&1
   xcrun simctl spawn "$D" log stream --level debug --style compact --predicate 'process == "ARVIO"' > "$OUT/$K.log" 2>/dev/null &

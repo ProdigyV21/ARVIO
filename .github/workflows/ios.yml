@@ -157,6 +157,10 @@ jobs:
   # [walk] = only walk through the newest simulator build there is, from whichever branch.
   walk:
     if: ${{ contains(github.event.head_commit.message, '[walk]') }}
+    strategy:
+      fail-fast: false
+      matrix: { device: [phone, pad] }
+    name: walk-${{ matrix.device }}
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -170,4 +174,4 @@ jobs:
           mkdir -p build/out; gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${A%% *}/zip" > build/a.zip; unzip -q build/a.zip -d build/out; ls -lh build/out
       - name: walk
         working-directory: ios
-        run: bash ci/test.sh run "$(cat ci/walk.txt)"
+        run: bash ci/test.sh run "$(cat ci/walk.txt)" ${{ matrix.device }}
