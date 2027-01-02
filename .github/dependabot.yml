@@ -31,8 +31,8 @@ updates:
         update-types: ["version-update:semver-minor"]
       - dependency-name: "com.google.android.libraries.identity.googleid:googleid"
         update-types: ["version-update:semver-minor"]
-      - dependency-name: "com.github.recloudstream.cloudstream:*"
-        update-types: ["version-update:semver-minor"]
+      # Cloudstream waits for compileSdk 37 too, but needs no rule: Dependabot can't read the "v" in its
+      # version, so the rule for major versions above stops every update. Raise it by hand.
       # Two extractors are copies of this exact Media3 version and have to be copied again with it.
       - dependency-name: "androidx.media3:*"
         update-types: ["version-update:semver-minor", "version-update:semver-patch"]
