@@ -29,7 +29,7 @@ for K in ${3:-phone pad}; do
   sed -n '/Attributes: Application/,/Query chain/p' "/tmp/$K.txt" | cut -c1-200 | head -150
   kill $L
   grep -E "ARVIO\[[0-9:a-f]+\] \((Foundation|ARVIO|ARVIO.debug.dylib)\)|fatal|Uncaught" "$OUT/$K.log" | tail -250 | cut -c1-500
-  ls -t ~/Library/Logs/DiagnosticReports/ARVIO* 2>/dev/null | head -1 | while read c; do echo "== crash $c"; python3 ci/crash.py "$c" | head -60; cp "$c" "$OUT/"; rm "$c"; done
+  sleep 5; ls -tr ~/Library/Logs/DiagnosticReports/ARVIO* 2>/dev/null | head -12 | while read c; do echo "== crash $c"; python3 ci/crash.py "$c" | head -45; cp "$c" "$OUT/"; rm "$c"; done
   xcrun simctl shutdown "$D"
 done
 for f in "$OUT"/*/*.png; do

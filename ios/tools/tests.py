@@ -45,6 +45,14 @@ def main():
                     skipped += 1
             tests += s.count("@Test"); made += 1
             t = out / rel; t.parent.mkdir(parents=True, exist_ok=True); t.write_text(s)
+    # Every page's model of the app opens once, in the running app, each in a class (so a process) of its own.
+    vms = []
+    for p in sorted([*(prepare.APP / "main/kotlin").rglob("*.kt"), *(prepare.APP / "sideload/kotlin").rglob("*.kt")]):
+        t = p.read_text()
+        for m in re.finditer(r"@HiltViewModel\s+(?:internal )?class (\w+)", t):
+            vms.append(re.search(r"^package ([\w.]+)", t, re.M).group(1) + "." + m.group(1))
+    (out / "Pages.kt").write_text("package arvio.test.pages\n\nimport kotlin.test.Test\n\n" + "".join(f"class {v.split('.')[-1]}Opens {{ @Test fun opens() = arvio.test.TestApp.open({v}::class) }}\n" for v in vms))
+    tests += len(vms)
     print(f"tests: {tests} in {made} files; {skipped} not for iOS")
 
 

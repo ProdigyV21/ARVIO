@@ -36,6 +36,10 @@ jobs:
     if: ${{ contains(github.event.head_commit.message, '[test]') }}
     runs-on: macos-15
     timeout-minutes: 120
+    env:
+      APP_ANON_KEY: ${{ secrets.WEB_PUBLIC_APP_ANON_KEY }}
+      TRAKT_CLIENT_ID: ${{ secrets.WEB_PUBLIC_TRAKT_CLIENT_ID }}
+      MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v4
       # The Macs with macOS 15 are there at once; the app needs the newer Xcode.

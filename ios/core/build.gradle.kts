@@ -12,6 +12,7 @@ val prepareSources = tasks.register<Exec>("prepareSources") {
     inputs.dir(rootDir.resolve("../app/src/sideload"))
     inputs.dir(rootDir.resolve("tools"))
     inputs.dir(rootDir.resolve("overrides"))
+    inputs.dir(rootDir.resolve("../web/lib/shared"))
     outputs.dir(layout.buildDirectory.dir("prepared"))
 }
 // The Android app's own unit tests, run against what iOS makes of the same code.

@@ -5,6 +5,7 @@ import XCTest
 final class Steps: XCTestCase {
     func testSteps() throws {
         continueAfterFailure = true
+        executionTimeAllowance = 1800
         let env = ProcessInfo.processInfo.environment
         let out = URL(fileURLWithPath: env["ARVIO_OUT"] ?? NSTemporaryDirectory())
         let script = try String(contentsOfFile: env["ARVIO_STEPS"] ?? "", encoding: .utf8)
@@ -23,6 +24,11 @@ final class Steps: XCTestCase {
             if line.isEmpty || line.hasPrefix("#") { continue }
             let p = line.split(separator: " ", maxSplits: 1).map(String.init)
             let arg = p.count > 1 ? p[1] : ""
+            // After a crash the walk goes on in the started app, so that one fault doesn't hide the next.
+            if app.state != .runningForeground && p[0] != "shot" && p[0] != "wait" {
+                print("STEP NOT RUNNING, starts again"); app.launch(); Thread.sleep(forTimeInterval: 8)
+                if let e = find(app, "Tester") { e.tap(); Thread.sleep(forTimeInterval: 8) }
+            }
             print("STEP \(line) [\(app.state == .runningForeground ? "runs" : "NOT RUNNING")]")
             switch p[0] {
             case "wait": Thread.sleep(forTimeInterval: Double(arg) ?? 1)
