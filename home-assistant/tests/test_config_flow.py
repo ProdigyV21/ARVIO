@@ -36,13 +36,13 @@ async def test_a_tv_on_the_network_is_paired_with_its_code(hass: HomeAssistant, 
 
 async def test_a_tv_can_be_added_by_address(hass: HomeAssistant, tv: FakeTv) -> None:
     flow = await hass.config_entries.flow.async_init("arvio", context={"source": SOURCE_USER})
-    address = {"host": "127.0.0.1", "port": tv.port, "code": "123456"}
+    address = {"host": " 127.0.0.1 ", "port": tv.port, "code": "123456"}
     await tv.stop()
     unreachable = await hass.config_entries.flow.async_configure(flow["flow_id"], address)
     assert unreachable["errors"] == {"base": "cannot_connect"}
     await tv.start()
     done = await hass.config_entries.flow.async_configure(flow["flow_id"], address)
-    assert done["data"]["token"] == "token-1"
+    assert done["data"] == {"host": "127.0.0.1", "port": tv.port, "token": "token-1"}
 
 
 async def test_what_is_typed_as_an_address_cannot_crash_the_form(hass: HomeAssistant) -> None:

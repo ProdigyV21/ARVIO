@@ -64,7 +64,7 @@ class ArvioConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _pair(self, step: str, schema: vol.Schema, user_input: dict[str, Any] | None) -> ConfigFlowResult:
         errors = {}
         if user_input is not None:
-            address = self._address if step == "pair" else {key: user_input[key] for key in (CONF_HOST, CONF_PORT)}
+            address = self._address if step == "pair" else {CONF_HOST: user_input[CONF_HOST].strip(), CONF_PORT: user_input[CONF_PORT]}
             try:
                 client = ArvioClient(async_get_clientsession(self.hass), **address)
                 # The TV shows the code in two halves.
