@@ -35,7 +35,7 @@
     },
     "abort": {
       "already_configured": "This device is already set up.",
-      "another_tv": "This is the code of another device.",
+      "another_tv": "This is another device, or ARVIO was reinstalled on it. If it was reinstalled, remove it from Home Assistant and add it again.",
       "not_arvio": "This is not ARVIO."
     }
   },

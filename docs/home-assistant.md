@@ -19,7 +19,7 @@ Restart Home Assistant after either.
 
 Is it not discovered? Choose **Add integration → ARVIO** and type the address on the TV too. In `192.168.1.20:8120`, the host is `192.168.1.20` and the port is `8120`.
 
-Repeat this for every TV. **Unpair all phones** on the TV also unpairs Home Assistant, which then asks for the new code.
+Repeat this for every TV. **Unpair all phones** on the TV also unpairs Home Assistant, which then asks for the new code. After ARVIO is reinstalled or its data is cleared, remove the TV from Home Assistant and add it again.
 
 ## What you get
 
