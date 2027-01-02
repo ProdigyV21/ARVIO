@@ -1,12 +1,6 @@
-# Every page of Settings.
+# Settings, page by page.
 restart
-tap Home
-wait 2
-tap T
-wait 3
-shot avatar
-tree
-tap? Settings
+tap mobile_account_button
 wait 3
 shot settings
 tree

@@ -28,7 +28,7 @@ shot details-down-2
 swipe down
 swipe down
 swipe down
-tap Sources
+tap details_sources
 wait 4
 shot sources
 tree
@@ -36,7 +36,7 @@ tap? Close
 tap? Back
 wait 1
 shot sources-closed
-tap? Play
+tap? details_play
 wait 12
 shot playing
 tree
