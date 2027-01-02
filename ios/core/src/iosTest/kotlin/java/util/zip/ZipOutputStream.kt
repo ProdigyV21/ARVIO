@@ -10,7 +10,7 @@ class ZipOutputStream(private val out: OutputStream) : java.io.Closeable {
     fun putNextEntry(e: ZipEntry) { name = e.name.encodeToByteArray(); data = ByteArrayOutputStream() }
     fun write(b: ByteArray) = data.write(b)
     fun closeEntry() {
-        val b = data.toByteArray(); val crc = CRC32().also { it.update(b, 0, b.size) }.getValue()
+        val b = data.toByteArray(); val crc = CRC32().also { it.update(b, 0, b.size) }.value
         fun OutputStream.common() { le(10, 2); le(0, 2); le(0, 2); le(0, 4); le(crc, 4); le(b.size.toLong(), 4); le(b.size.toLong(), 4); le(name.size.toLong(), 2); le(0, 2) }
         val start = at; val h = ByteArrayOutputStream(); h.le(0x04034b50, 4); h.common(); h.write(name); h.write(b); out.write(h.toByteArray()); at += h.size()
         list.le(0x02014b50, 4); list.le(10, 2); list.common(); list.le(0, 2); list.le(0, 2); list.le(0, 2); list.le(0, 4); list.le(start.toLong(), 4); list.write(name); count++
