@@ -1,0 +1,117 @@
+# Dependabot opens the pull requests, a person merges them: a merge to main can deploy to production.
+#
+# - Major versions are left out, except for GitHub Actions. They need a planned migration.
+# - The holds use update-types, so that security fixes for a held library still come through.
+# - Not covered, because their versions are tied to checksums or to files that are not in git:
+#   web/Dockerfile, web/distribution-sources/{aes,codecs} and the polyg2p crates.
+#   web/Dockerfile.selfhost uses node:22, which moves by itself.
+version: 2
+updates:
+  # Android app
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      kotlin:
+        patterns:
+          - "org.jetbrains.kotlin.*"
+          - "org.jetbrains.kotlin:*"
+          - "com.google.devtools.ksp"
+      android:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # 2.57 is the last Hilt for AGP 8, and newer androidx.hilt pulls in a newer one (build.gradle.kts).
+      - dependency-name: "com.google.dagger*"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "androidx.hilt:*"
+        update-types: ["version-update:semver-minor"]
+      # Two extractors are copies of this exact Media3 version and have to be copied again with it.
+      - dependency-name: "androidx.media3:*"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "org.jellyfin.media3:*"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      # A bad R8 only shows in a release APK on a device (settings.gradle.kts).
+      - dependency-name: "com.android.tools:r8"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      # Pinned on purpose (app/build.gradle.kts).
+      - dependency-name: "com.google.code.gson:gson"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      # Version 4 and version 5 side by side on purpose, one for each flavor.
+      - dependency-name: "com.squareup.okhttp3:*"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      # Needs the matching Android jars, which app/build.gradle.kts lists by hand.
+      - dependency-name: "org.robolectric:*"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+
+  # iPhone and iPad app
+  - package-ecosystem: gradle
+    directory: /ios
+    schedule:
+      interval: weekly
+    groups:
+      ios:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # Web app. The self-host image has its own copy of the manifest, and CI wants the same versions in both.
+  - package-ecosystem: npm
+    directories:
+      - /web
+      - /web/distribution-sources/unraid
+    schedule:
+      interval: weekly
+    groups:
+      # Apart, because it can bring a newer sharp. The self-host image then also needs the matching
+      # sources in web/distribution-sources/runtime/manifest.json, and its build fails until it has them.
+      next:
+        patterns: ["next", "eslint-config-next"]
+      web:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # Same version as the codecs that are built from source (web/distribution-sources/codecs/inputs.json).
+      - dependency-name: "mediabunny"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "@mediabunny/*"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+
+  # Sign-in service, stream relay and Samsung TV app
+  - package-ecosystem: npm
+    directories:
+      - /netlify-auth-site
+      - /resolver-worker
+      - /tizen
+    schedule:
+      interval: weekly
+    groups:
+      services-and-tizen:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # Promo film: nothing that ships, and no CI
+  - package-ecosystem: npm
+    directory: /promo
+    schedule:
+      interval: monthly
+    groups:
+      promo:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

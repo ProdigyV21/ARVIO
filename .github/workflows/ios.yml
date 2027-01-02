@@ -1,7 +1,7 @@
 name: iPhone and iPad app
 on:
   push:
-    branches: ["ios/**"]
+    branches: ["ios/**", "dependabot/gradle/ios/**"]
   # From ios-main.yml, which only compiles.
   workflow_call:
 permissions:
