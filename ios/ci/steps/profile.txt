@@ -1,7 +1,6 @@
 # A new user makes a profile.
-wait 8
-tap? Add Profile
-wait 1
+wait 12
+until Profile name | Add Profile
 tap? Profile name
 type Tester
 tap? Continue
