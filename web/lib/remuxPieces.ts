@@ -1,40 +1,35 @@
-// The muxer only cuts at keyframes, often 10 seconds apart. Until the sound of all
-// that is converted nothing can play, so the first interval is cut in short pieces.
-// Browsers accept a piece that goes on halfway an interval, as long as its first
-// frame is not labelled a keyframe (unmarkCuts).
+// The muxer only cuts at keyframes, often 10 seconds apart: 100 MB and more in a heavy
+// film. Nothing of that plays until all of it has its sound, and it has to wait in
+// memory, so every interval is cut in short pieces. Browsers accept a piece that goes on
+// halfway an interval, as long as its first frame is not labelled a keyframe (unmarkCuts).
 
 type Frame = { type: "key" | "delta"; timestamp: number };
 /** No codec reorders frames further than this. */
 const REORDER_FRAMES = 16;
 const DELTA_FLAGS = 0x01010000;
 
-/** Marks where the first keyframe interval can be cut: about every `seconds`, never between frames that are shown in another order. */
-export async function* cutFirstInterval<T extends Frame>(packets: AsyncIterable<T>, seconds = 1): AsyncGenerator<{ packet: T; cut: boolean }> {
+/** Marks where keyframe intervals can be cut: about every `seconds`, never between frames that are shown in another order. */
+export async function* cutIntervals<T extends Frame>(packets: AsyncIterable<T>, seconds = 1): AsyncGenerator<{ packet: T; cut: boolean }> {
   const ahead: T[] = [];
   let latest = -Infinity;
-  let lastCut: number | undefined;
-  let first = true;
-  let started = false;
-  let complete = false;
+  let last = -Infinity;
+  let ending = false;
   const next = () => {
     const packet = ahead.shift()!;
-    if (lastCut === undefined) lastCut = packet.timestamp;
-    else if (packet.type === "key") first = false;
-    const cut = first && packet.type === "delta" && packet.timestamp >= lastCut + seconds
+    const cut = !ending && packet.type === "delta" && packet.timestamp >= last + seconds
       && packet.timestamp > latest && ahead.every((later) => later.timestamp > latest);
-    if (cut) lastCut = packet.timestamp;
+    if (cut || packet.type === "key") last = packet.timestamp;
     latest = Math.max(latest, packet.timestamp);
     return { packet, cut };
   };
   for await (const packet of packets) {
     ahead.push(packet);
-    // Read ahead no further than the keyframe that ends the first interval.
-    if (started && packet.type === "key") complete = true;
-    started = true;
-    while (ahead.length > (complete ? 0 : REORDER_FRAMES)) yield next();
+    // Frames after a keyframe never belong before the ones already stored ahead of it
+    // by more than the reorder distance, so this much is enough to be sure of a cut.
+    while (ahead.length > REORDER_FRAMES) yield next();
   }
   // The end of the film: too few frames left to be sure, so no more cuts.
-  first = false;
+  ending = true;
   while (ahead.length) yield next();
 }
 
@@ -53,8 +48,14 @@ export function createCutUnmarker(cuts: ReadonlySet<number>, videoTrackId = 1) {
     };
     for (const moof of boxes(0, data.length)) if (moof.type === "moof") for (const traf of boxes(moof.start, moof.end)) if (traf.type === "traf") {
       let video = false;
+      let defaults = -1;
       for (const box of boxes(traf.start, traf.end)) {
-        if (box.type === "tfhd") video = view.getUint32(box.start + 4) === videoTrackId;
+        if (box.type === "tfhd") {
+          video = view.getUint32(box.start + 4) === videoTrackId;
+          const given = view.getUint32(box.start) & 0xffffff;
+          // base data offset, description index, duration and size come before the flags.
+          defaults = given & 0x20 ? box.start + 8 + (given & 0x1 ? 8 : 0) + (given & 0x2 ? 4 : 0) + (given & 0x8 ? 4 : 0) + (given & 0x10 ? 4 : 0) : -1;
+        }
         if (box.type !== "trun" || !video) continue;
         const flags = view.getUint32(box.start) & 0xffffff;
         const count = view.getUint32(box.start + 4);
@@ -65,6 +66,8 @@ export function createCutUnmarker(cuts: ReadonlySet<number>, videoTrackId = 1) {
           const step = before + 4 + (flags & 0x800 ? 4 : 0);
           for (let i = 0; i < count; i++) if (cuts.has(frames + i)) view.setUint32(at + i * step + before, DELTA_FLAGS);
         }
+        // A piece of one frame: its label stands in the header of the piece.
+        if (!(flags & 0x404) && count === 1 && defaults >= 0 && cuts.has(frames)) view.setUint32(defaults, DELTA_FLAGS);
         frames += count;
       }
     }

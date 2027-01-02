@@ -74,7 +74,14 @@ export function PlayerSidePanel({ activePanel, activeSubtitle, aiAvailable, aiEr
 
           {activePanel === "audio" && (
             <div className="player-panel-list player-audio-list">
-              {transportTracks.audioTracks.length > 0 ? transportTracks.audioTracks.map((track) => (
+              {/* Converted by the debrid service: one track at a time, another one is another conversion. */}
+              {stream.providerAudio && stream.providerAudio.tracks.length > 1 && transportTracks.audioTracks.length < 2 ? stream.providerAudio.tracks.map((track) => (
+                <button type="button" key={track.index} className={`player-panel-row ${stream.providerAudio?.index === track.index ? "is-active" : ""}`}
+                  onClick={() => { if (stream.providerAudio?.index !== track.index && stream.convertedFrom) onSelectStream({ ...stream.convertedFrom, providerAudioIndex: track.index }, { forceTranscode: true, forceBrowser: true }); }}>
+                  <span className="player-row-icon">{stream.providerAudio?.index === track.index ? <Check size={17} /> : ""}</span>
+                  <span><strong>{translateUi(track.label)}</strong><em>{track.language ? subtitleLanguageLabel(track.language) : ""}</em></span>
+                </button>
+              )) : transportTracks.audioTracks.length > 0 ? transportTracks.audioTracks.map((track) => (
                 <button type="button" key={track.id} className={`player-panel-row ${transportTracks.selectedAudioTrackId === track.id ? "is-active" : ""}`} onClick={() => transportRef.current?.selectAudioTrack(track.id)}>
                   <span className="player-row-icon">{transportTracks.selectedAudioTrackId === track.id ? <Check size={17} /> : ""}</span>
                   <span><strong>{translateUi(track.label)}</strong><em>{track.language ? subtitleLanguageLabel(track.language) : ""}</em></span>

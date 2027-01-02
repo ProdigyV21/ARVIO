@@ -153,6 +153,41 @@ test('a channel is handed to the window when only its pieces are blocked', async
   assert.deepEqual([chrome.blockedCopies().length, safari.blockedCopies().length], [0, 1]);
 });
 
+test('the window is offered at once for a channel that needed it before', async () => {
+  const values = new Map();
+  const localStorage = { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const channel = (id) => `https://p.example/live/${id}.m3u8?token=${Math.random()}`;
+  const requests = [];
+  // Every piece redirects to where a page may not go.
+  const fetch = async (url, init = {}) => {
+    requests.push(url);
+    if (url.endsWith('/health')) return { ok: true, json: async () => ({ features: ['play-page', 'play-page-https'] }) };
+    if (init.redirect === 'manual') return { type: 'opaqueredirect' };
+    throw new TypeError('Failed to fetch');
+  };
+  const visit = () => load('lib/separateWindow.ts', { './config': { config: { selfHosted: false, resolverUrl: 'https://relay.example/' } } },
+    { fetch, window: { localStorage }, navigator: { userAgent: 'Chrome/140' }, AbortSignal, URL });
+  const first = visit();
+  await first.offerKnownWindow(channel(1));
+  assert.equal(first.blockedCopies().length, 0, 'nothing is known yet');
+  const url = channel(1);
+  const [early, late] = await Promise.all([first.checkBlockedChannel(url, 'https://p.example/a.ts'), first.checkBlockedChannel(url)]);
+  assert.deepEqual([early, late], ['pieces', 'pieces']);
+  assert.equal(requests.filter((request) => request === url).length, 0, 'the provider is not asked for the playlist again');
+  assert.deepEqual([...first.blockedCopies()], [url]);
+
+  const second = visit();
+  const again = channel(1);
+  await second.offerKnownWindow(again);
+  assert.deepEqual([...second.blockedCopies()], [again]);
+  assert.equal(second.knownWindowChannel(channel(3)), false);
+  await second.checkBlockedChannel(channel(2), 'https://p.example/b.ts');
+  assert.equal(second.knownWindowChannel(channel(3)), true, 'two channels of this provider needed it');
+  second.forgetWindowChannel(channel(3));
+  assert.equal(second.knownWindowChannel(channel(3)), false, 'one plays in the app after all');
+  assert.equal(second.knownWindowChannel(channel(1)), true);
+});
+
 test('video never goes through ARVIO: without a relay of its own an installation gets no relay address', () => {
   const env = { NEXT_PUBLIC_ARVIO_RESOLVER_URL: 'https://resolve.arvio.tv' };
   const { config } = load('lib/config.ts', {}, { process: { env } });

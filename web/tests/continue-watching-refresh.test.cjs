@@ -50,7 +50,7 @@ function harness(options = {}) {
   const state = { cw: initial, categories: [{ id: 'continue_watching', items: initial }], errors: [], progressCalls: 0, busy: [], ready: [] };
   const update = (field) => (value) => { state[field] = typeof value === 'function' ? value(state[field]) : value; };
   const calls = [];
-  const client = { isConnected: true, watchlist: async () => [], playback: async () => options.playback ?? [movie, episode],
+  const client = { isConnected: true, watchlist: async () => [], playback: async () => typeof options.playback === 'function' ? options.playback() : options.playback ?? [movie, episode],
     watched: async (type, feature = 'watched') => {
       calls.push([type, feature]);
       if (options.watched) return options.watched(type, feature);
@@ -65,7 +65,12 @@ function harness(options = {}) {
     episodeAvailabilityKey: availability.episodeAvailabilityKey,
     validateContinueWatchingEpisodes: availability.createEpisodeValidator(options.episodeLookup ?? (async () => ({ exists: true, airDate: '2020-01-01' }))),
     ...cw, activeProfileId: 'a', activeProfileIdRef: { current: 'a' },
-    authClient: { session: null }, refreshKeyRef: { current: null }, refreshGenerationRef: { current: 0 },
+    authClient: { session: options.account ? { access_token: 't' } : null },
+    getContinueWatching: async () => options.account?.rows ?? [],
+    pullCloudContinueWatchingDismissals: async () => options.account?.dismissals ?? new Map(),
+    pullCloudWatchedKeys: async () => options.account?.watched ?? new Set(),
+    pullCloudWatchlist: async () => [], pullCloudPayload: async () => null, pullCloudTrackingSelection: async () => null,
+    refreshKeyRef: { current: null }, refreshGenerationRef: { current: 0 },
     refreshInFlightRef: { current: null }, lastRefreshStartedRef: { current: null },
     performance, cwSourceRef: { current: initial.length ? 'seed' : 'none' },
     traktActivityRef: { current: null }, continueWatchingActivitySignature: load('lib/traktActivity.ts').continueWatchingActivitySignature,
@@ -93,6 +98,7 @@ function harness(options = {}) {
   globals.traktWatchedKeys = extracted('traktWatchedKeys', {});
   globals.isPausedPlaybackItem = extracted('isPausedPlaybackItem', {});
   globals.filterWatchedContinueWatching = extracted('filterWatchedContinueWatching', { ...cw, isLiveStreamOrSportsItem: () => false });
+  globals.isDismissedFromContinueWatching = extracted('isDismissedFromContinueWatching', {});
   globals.mergeTraktWithLocalResume = extracted('mergeTraktWithLocalResume', {});
   return { state, cache, calls, globals, refresh: extracted('refreshData', globals) };
 }
@@ -340,4 +346,57 @@ test('what was watched on a home server joins the tracker row, badges and saved 
   assert.deepEqual(h.state.errors, []);
   assert.equal(h.state.cw.map((item) => item.id).join(), '3');
   assert.ok(watched.has('movie:4'));
+});
+
+// An iPad without a saved row: the tracker's library takes up to a minute, or never arrives.
+const emptyRow = { initial: [], watched: async () => [] };
+
+test('the account list fills an empty row while the tracker is still being read, and the tracker list then replaces it', async () => {
+  const playback = deferred();
+  const h = harness({ ...emptyRow, playback: () => playback.promise, account: { rows: [movie, episode] } });
+  const running = h.refresh();
+  await flush(); await flush();
+  assert.deepEqual(h.state.errors, []);
+  assert.equal(h.state.cw.map((item) => item.id).sort().join(), '1,2');
+  assert.equal(h.state.categories[0].id, 'continue_watching');
+  assert.equal(h.state.categories[0].items.length, 2);
+  assert.equal(h.cache.get('cw:a').length, 2);
+  const newer = { ...movie, id: 3, title: 'From the tracker', activityAt: before + 5000 };
+  playback.resolve([newer]);
+  await running;
+  assert.equal(h.state.cw.map((item) => item.id).join(), '3');
+  assert.equal(h.state.categories[0].items.map((item) => item.id).join(), '3');
+  assert.equal(h.cache.get('cw:a').map((item) => item.id).join(), '3');
+});
+
+test('the account list stays when the tracker cannot be reached', async () => {
+  const h = harness({ ...emptyRow, playback: async () => { throw Error('offline'); }, account: { rows: [movie] } });
+  await h.refresh();
+  await flush();
+  assert.equal(h.state.cw.map((item) => item.id).join(), '1');
+  assert.equal(h.state.categories[0].items.length, 1);
+});
+
+test('the account list leaves out what was removed, watched or finished elsewhere', async () => {
+  const playback = deferred();
+  const fourth = { ...movie, id: 4, title: 'Still going' };
+  const h = harness({ ...emptyRow, playback: () => playback.promise,
+    watched: async (type) => type === 'movies' ? [watchedMovie] : [],
+    account: { rows: [movie, { ...movie, id: 5 }, { ...episode, activityAt: before }, fourth],
+      dismissals: new Map([['tv:2', before + 1]]), watched: new Set(['movie:5']) } });
+  const running = h.refresh();
+  await flush(); await flush();
+  assert.equal(h.state.cw.map((item) => item.id).join(), '4');
+  playback.resolve([]);
+  await running;
+});
+
+test('a saved row is not replaced by the shorter account list', async () => {
+  const playback = deferred();
+  const h = harness({ watched: async () => [], playback: () => playback.promise, account: { rows: [{ ...movie, id: 9 }] } });
+  const running = h.refresh();
+  await flush(); await flush();
+  assert.equal(h.state.cw.map((item) => item.id).join(), '1,2');
+  playback.resolve([movie]);
+  await running;
 });

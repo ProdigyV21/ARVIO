@@ -2,16 +2,22 @@ import { createFile } from "mp4box";
 
 const MIB = 1024 * 1024;
 const MAX_GOP_BYTES = 24 * MIB;
-const MAX_PENDING_BYTES = 64 * MIB;
+const MAX_PENDING_BYTES = 96 * MIB;
+/** From here the picture waits for the sound: a heavy film is over 10 MB a second. */
+const WAIT_PENDING_BYTES = 32 * MIB;
 
-// A muxer can retain the next GOP while it waits for encoded audio. This is
-// different from a single oversized GOP, which cannot be flushed incrementally.
+// A muxer can retain the next piece while it waits for encoded audio. This is
+// different from a single oversized piece, which cannot be flushed incrementally.
 export class RemuxBufferBudget {
   private gopBytes = 0;
   pendingBytes = 0;
 
-  addVideo(bytes: number, key: boolean) {
-    const next = (key ? 0 : this.gopBytes) + bytes;
+  /** More is waiting for its sound than should be: let the sound catch up first. */
+  get full() { return this.pendingBytes >= WAIT_PENDING_BYTES; }
+
+  /** `starts`: this frame begins a piece (a keyframe, or a cut between two of them). */
+  addVideo(bytes: number, starts: boolean) {
+    const next = (starts ? 0 : this.gopBytes) + bytes;
     if (next > MAX_GOP_BYTES) {
       throw new Error("Keyframes are too far apart for bounded browser playback. Use server conversion or an external player.");
     }

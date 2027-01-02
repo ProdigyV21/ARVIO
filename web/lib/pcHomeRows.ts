@@ -1,7 +1,7 @@
 import { defaultCatalogs, legacyWebDefaultCatalogs } from "./catalogs";
 import type { CatalogConfig } from "./types";
 
-/** Home on a computer: default rows that belong together share one row with tabs, and every collection row shares one block. */
+/** Home outside TV browsers: default rows that belong together share one row with tabs, and every collection row shares one block. */
 export type PcHomeRow =
   | { kind: "catalog"; id: string; catalog: CatalogConfig }
   | { kind: "tabs"; id: string; label: string; tabs: Array<{ label: string; catalog: CatalogConfig }> }

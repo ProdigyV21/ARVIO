@@ -1,4 +1,6 @@
 import { apiProxiedUrl, jsonRequest } from "./http";
+import { preferredAudioIndex } from "./remuxProtocol";
+import type { ProviderAudioTrack } from "./types";
 
 // Debrid-side transcoding (Tier 2): when a source can't direct-play (MKV
 // container, TrueHD/DTS audio, missing HEVC hardware), ask the user's own
@@ -17,8 +19,10 @@ export type DebridStreamInfo = {
 };
 
 export type TranscodeResult =
-  | { url: string; error?: undefined }
+  | { url: string; error?: undefined; audio?: { tracks: ProviderAudioTrack[]; index: number } }
   | { url?: undefined; error: string };
+/** `language`: the audio language(s) as in preferredAudioIndex. `index` is the viewer's own pick and wins. */
+export type TranscodeAudio = { language?: string; index?: number };
 
 // Torrentio emits /<provider>/<key>/<hash>/<filename-or-null>/<fileIdx>.
 // Since late 2026 it repeats the file name: /<filename-or-null>/<fileIdx>/<filename>.
@@ -68,12 +72,12 @@ export function parseDebridStream(url: string | null | undefined): DebridStreamI
   };
 }
 
-export async function resolveTranscodeStream(info: DebridStreamInfo): Promise<TranscodeResult> {
+export async function resolveTranscodeStream(info: DebridStreamInfo, audio: TranscodeAudio = {}): Promise<TranscodeResult> {
   info = { ...info, infoHash: info.infoHash.toLowerCase() };
   const selectionError = validateFileSelection(info);
   if (selectionError) return { error: selectionError };
   try {
-    if (info.provider === "torbox") return await torboxTranscode(info);
+    if (info.provider === "torbox") return await torboxTranscode(info, audio);
     if (info.provider === "realdebrid") return await realDebridTranscode(info);
     // Premiumize/AllDebrid have no server-side transcoding endpoint. Their files
     // still direct-play/remux in the browser; if a codec truly can't decode,
@@ -329,18 +333,50 @@ async function torboxDirectUrl(info: DebridStreamInfo, thorough = false): Promis
   return { url: dl.data };
 }
 
-async function torboxTranscode(info: DebridStreamInfo): Promise<TranscodeResult> {
+type TorboxAudio = { codec?: string; channels?: number; language?: string | null; language_full?: string | null; title?: string | null };
+
+function torboxAudioTracks(data: Record<string, unknown> | undefined): ProviderAudioTrack[] {
+  const audios = (data?.metadata as { audios?: unknown } | null | undefined)?.audios;
+  return (Array.isArray(audios) ? audios as TorboxAudio[] : []).map((track, index) => ({
+    index, language: track.language ?? undefined, codec: track.codec,
+    label: [track.language_full ?? track.language?.toUpperCase(), track.title, track.codec?.toUpperCase(), track.channels ? `${track.channels}ch` : ""].filter(Boolean).join(" / ") || `Audio ${index + 1}`
+  }));
+}
+
+/** Which audio track a file was last converted with, so that the next start asks for it straight away. */
+const torboxAudioChoice = new Map<string, number>();
+
+async function torboxTranscode(info: DebridStreamInfo, audio: TranscodeAudio): Promise<TranscodeResult> {
   const resolved = await resolveTorboxTorrentAndFile(info);
   if (!resolved.ok) return { error: resolved.error };
   const { torrent, file } = resolved;
 
-  const params = new URLSearchParams({ id: String(torrent.id), type: "torrent" });
-  params.set("file_id", String(file.id));
-  const created = await torboxApi<Record<string, unknown>>(`/stream/createstream?${params.toString()}`, info.apiKey);
+  const create = (audioIndex?: number) => {
+    const params = new URLSearchParams({ id: String(torrent.id), type: "torrent" });
+    params.set("file_id", String(file.id));
+    // Counted over the audio tracks alone, from 0. Left out, TorBox takes the first one,
+    // which in many releases is another language than the film's own.
+    if (audioIndex !== undefined) params.set("chosen_audio_index", String(audioIndex));
+    return torboxApi<Record<string, unknown>>(`/stream/createstream?${params.toString()}`, info.apiKey);
+  };
+  const choiceKey = JSON.stringify([info.infoHash, file.id, audio.language ?? ""]);
+  const asked = audio.index ?? torboxAudioChoice.get(choiceKey);
+  let created = await create(asked);
   if (!created.success) return { error: torboxError(created) };
+  const tracks = torboxAudioTracks(created.data);
+  let index = asked ?? (typeof created.data?.audio_index === "number" ? created.data.audio_index : 0);
+  if (asked === undefined && tracks.length > 1) {
+    const wanted = preferredAudioIndex(tracks.map((track) => ({ ...track, codec: track.codec ?? "", browserPlayable: true, passthrough: false })), audio.language);
+    if (wanted >= 0 && wanted !== index) {
+      const again = await create(wanted).catch(() => null);
+      if (again?.success) { created = again; index = wanted; }
+    }
+  }
+  if (tracks.length > 1) torboxAudioChoice.set(choiceKey, index);
+  const withAudio = (url: string): TranscodeResult => ({ url, ...(tracks.length ? { audio: { tracks, index } } : {}) });
 
   const direct = findStreamUrl(created.data);
-  if (direct) return { url: direct };
+  if (direct) return withAudio(direct);
 
   const token = stringField(created.data, "token") ?? stringField(created.data, "file_token");
   const presigned = stringField(created.data, "presigned_token");
@@ -351,7 +387,7 @@ async function torboxTranscode(info: DebridStreamInfo): Promise<TranscodeResult>
     );
     if (!data.success) return { error: torboxError(data) };
     const url = findStreamUrl(data.data);
-    if (url) return { url };
+    if (url) return withAudio(url);
   }
 
   return { error: "TorBox did not return a playable stream URL." };

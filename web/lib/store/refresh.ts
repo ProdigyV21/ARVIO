@@ -25,7 +25,7 @@ import type { MediaItem } from "../types";
 import { authClient, traktClient } from "./clients";
 import { cwCacheKeyFor, readCachedList, saveCachedList, watchlistCacheKeyFor } from "./listCache";
 import { defaultSettings, sameSettings } from "./settings";
-import { filterWatchedContinueWatching, hydrateContinueWatchingItems, isPausedPlaybackItem, loadTraktUpNext, mergeTraktWithLocalResume, traktWatchedKeys, validateContinueWatchingEpisodes } from "./watchHistory";
+import { filterWatchedContinueWatching, hydrateContinueWatchingItems, isDismissedFromContinueWatching, isPausedPlaybackItem, loadTraktUpNext, mergeTraktWithLocalResume, traktWatchedKeys, validateContinueWatchingEpisodes } from "./watchHistory";
 import type { StoreCore } from "./core";
 
 export function useRefreshData(store: StoreCore) {
@@ -218,6 +218,42 @@ export function useRefreshData(store: StoreCore) {
         return homeServerWatchState(servers, others, profileId);
       })().catch(() => ({ watched: [], items: [] }));
 
+      const cloudWatchedRead = authClient.session ? pullCloudWatchedKeys(authClient, profileId).catch(() => new Set<string>()) : Promise.resolve(new Set<string>());
+      const historyRead = authClient.session ? getContinueWatching(authClient, profileId, addonState).catch(() => []) : Promise.resolve([]);
+      const dismissalsRead = authClient.session ? pullCloudContinueWatchingDismissals(authClient, profileId).catch(() => new Map<string, number>()) : Promise.resolve(new Map<string, number>());
+
+      // What the tracker says was finished, as far as it has answered: the account's own list may still be loading.
+      const knownCompletions = new Map<string, number>();
+      // ── First paint on a device without a saved row ────────────────────────
+      // A large tracker library takes up to a minute to read, and its saved copy may not fit in the storage of an
+      // iPad or iPhone. Until then (or when the tracker can't be reached at all) the account's own list fills the row.
+      let accountPainted = false;
+      const paintEmptyRow = (items: MediaItem[]) => {
+        cwSourceRef.current = "fast";
+        setContinueWatching(items);
+        setCategories((current) => current.some((c) => c.id === "continue_watching")
+          ? current.map((c) => c.id === "continue_watching" ? { ...c, items } : c)
+          : [{ id: "continue_watching", title: "Continue Watching", items }, ...current]);
+      };
+      if (cwSourceRef.current === "none") {
+        void Promise.all([historyRead, dismissalsRead, cloudWatchedRead]).then(async ([rows, dismissals, watched]) => {
+          const paused = rows.map(historyToItem)
+            .filter((item) => isPausedPlaybackItem(item) && !isDismissedFromContinueWatching(item, dismissals))
+            .sort((a, b) => (b.activityAt ?? 0) - (a.activityAt ?? 0));
+          const own = filterWatchedContinueWatching(dedupeMedia(paused), watched, addonState).slice(0, 20);
+          if (!own.length) return;
+          const hydrated = pruneCompletedResume(
+            await hydrateContinueWatchingItems(await validateContinueWatchingEpisodes(own, new Set<string>(), () => undefined)),
+            knownCompletions
+          );
+          if (!hydrated.length || !isCurrent() || cwSourceRef.current !== "none") return;
+          accountPainted = true;
+          paintEmptyRow(hydrated);
+          if (!readCachedList(cwCacheKey).length) saveCachedList(cwCacheKey, hydrated, 20);
+        }).catch(() => undefined);
+      }
+      // ───────────────────────────────────────────────────────────────────────
+
       const client = syncClient();
       const traktReady = client.isConnected;
       const activitySignature = continueWatchingActivitySignature(await activityRead);
@@ -241,6 +277,7 @@ export function useRefreshData(store: StoreCore) {
           if (!isCurrent()) return rows;
           const completions = completionTimes(type === "movies" ? rows : [], type === "shows" ? rows : []);
           if (!completions.size) return rows;
+          completions.forEach((at, key) => knownCompletions.set(key, Math.max(at, knownCompletions.get(key) ?? 0)));
           setContinueWatching((current) => pruneCompletedResume(current, completions));
           setCategories((current) => current.flatMap((category) => {
             if (category.id !== "continue_watching") return [category];
@@ -263,16 +300,15 @@ export function useRefreshData(store: StoreCore) {
         : cwOnlyTrakt ? cwShowsRead
         : traktClient.watched("shows").catch(() => failedRead("cw-watched"));
       const watchlistReady = ["trakt", "simkl", "mdblist"].some((provider) => readsFrom("watchlist", provider as "trakt" | "simkl" | "mdblist"));
-      const cloudWatchedRead = authClient.session ? pullCloudWatchedKeys(authClient, profileId).catch(() => new Set<string>()) : Promise.resolve(new Set<string>());
       const [historyRows, traktRows, playbackRows, watchedMoviesRows, watchedShowsRows, cloudWatchlistRows, cloudWatchedKeys, cloudDismissals, hiddenShowIds, cwMovies, cwShows] = await Promise.all([
-        authClient.session ? getContinueWatching(authClient, profileId, addonState).catch(() => []) : Promise.resolve([]),
+        historyRead,
         traktReady ? client.watchlist().catch(() => failedRead("watchlist")) : Promise.resolve([]),
         traktReady ? cloudWatchedRead.then(keys => client.playback(keys)).catch(() => failedRead("playback")) : Promise.resolve([]),
         watchedMoviesRead,
         watchedShowsRead,
         authClient.session ? pullCloudWatchlist(authClient, profileId).catch(() => []) : Promise.resolve([]),
         cloudWatchedRead,
-        authClient.session ? pullCloudContinueWatchingDismissals(authClient, profileId).catch(() => new Map<string, number>()) : Promise.resolve(new Map<string, number>()),
+        dismissalsRead,
         // Only Trakt has a hidden-from-progress concept; MDBList reads return an
         // empty set so the filters below are no-ops for it.
         readsFrom("continueWatching", "trakt")
@@ -290,14 +326,7 @@ export function useRefreshData(store: StoreCore) {
       // filter them out.
       const isHiddenShow = (item: MediaItem) =>
         item.mediaType === "tv" && typeof item.traktId === "number" && hiddenShowIds.has(item.traktId);
-      const isDismissed = (item: MediaItem) => {
-        const showKey = item.mediaType === "movie" ? `movie:${item.id}` : `tv:${item.id}`;
-        const exactKey = item.mediaType === "tv" && item.seasonNumber != null && item.episodeNumber != null
-          ? `${showKey}:${item.seasonNumber}:${item.episodeNumber}`
-          : showKey;
-        const dismissedAt = Math.max(cloudDismissals.get(showKey) ?? 0, cloudDismissals.get(exactKey) ?? 0);
-        return dismissedAt > 0 && (item.activityAt ?? 0) <= dismissedAt;
-      };
+      const isDismissed = (item: MediaItem) => isDismissedFromContinueWatching(item, cloudDismissals);
       const rejectedEpisodes = new Set<string>();
       let episodeLookupFailures = 0;
       const validateEpisodes = (items: MediaItem[]) => validateContinueWatchingEpisodes(
@@ -346,18 +375,16 @@ export function useRefreshData(store: StoreCore) {
         void hydrateContinueWatchingItems(fastCw).then((hydrated) => {
           // Only fill an empty rail: replacing a seeded cache list with this
           // playback-only list would visibly shrink the rail for a few seconds
-          // until the enriched list lands.
-          if (!isCurrent() || cwSourceRef.current !== "none") return;
-          cwSourceRef.current = "fast";
-          setContinueWatching(hydrated);
-          setCategories((current) => current.some((c) => c.id === "continue_watching")
-            ? current
-            : [{ id: "continue_watching", title: "Continue Watching", items: hydrated }, ...current]);
+          // until the enriched list lands. The account's own list painted above
+          // is part of this one, so that one may be replaced.
+          const overAccountList = accountPainted && cwSourceRef.current === "fast";
+          if (!isCurrent() || (cwSourceRef.current !== "none" && !overAccountList)) return;
+          paintEmptyRow(hydrated);
           // First visit on a device (no cache yet): persist this list so the
           // NEXT open paints instantly even if this session ends before the
           // enriched pipeline (which normally owns the cache) completes. Never
           // overwrite an existing richer cache with this playback-only list.
-          if (!readCachedList(cwCacheKey).length) {
+          if (overAccountList || !readCachedList(cwCacheKey).length) {
             saveCachedList(cwCacheKey, hydrated, 20);
           }
         }).catch(() => undefined);

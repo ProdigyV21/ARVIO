@@ -239,9 +239,24 @@
   .library-calendar .calendar-agenda-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 
-/* Computer layout: the slim menu bar leaves the tabs at one height on every Library page, with the menu bar's side margin. */
-.screen.oled-library.is-pc,
-.screen.oled-library.oled-calendar-screen.is-pc { --library-top:84px; padding-inline:clamp(20px, 2.8vw, 56px); }
-.oled-library.is-pc .oled-library-toolbar nav button { min-height:42px; padding:8px 15px; font-size:17px; }
-.oled-library.is-pc .oled-library-actions > button { min-height:42px; padding-block:8px; font-size:15px; }
-.oled-library.is-pc .oled-source-nav button { min-height:44px; padding-block:9px; font-size:16px; }
+@media (min-width: 681px) {
+  /* Outside phones and TVs: the slim menu bar leaves the tabs at one height on every Library page, with the menu bar's side margin. */
+  .screen.oled-library.is-pc,
+  .screen.oled-library.oled-calendar-screen.is-pc { --library-top:84px; padding-inline:clamp(20px, 2.8vw, 56px); }
+}
+/* A tablet held upright: tabs, search and filters share one line. */
+@media (min-width: 681px) and (max-width: 980px) {
+  .oled-library.is-pc .oled-library-toolbar { gap:10px; }
+  .oled-library.is-pc .oled-library-toolbar nav { flex:0 1 auto; min-width:0; gap:2px; overflow-x:auto; scrollbar-width:none; }
+  .oled-library.is-pc .oled-library-toolbar nav button { min-height:44px; padding:8px 12px; font-size:15px; }
+  .oled-library.is-pc .oled-library-actions { flex:1 1 250px; justify-content:flex-end; min-width:250px; gap:8px; }
+  .oled-library.is-pc .oled-library-actions > .oled-library-count { flex:none; margin-inline-end:0; font-size:13px; white-space:nowrap; }
+  .oled-library.is-pc .oled-library-search { flex:1 1 auto; width:auto; min-width:0; }
+  .oled-library.is-pc .oled-library-actions > button { flex:none; min-height:44px; padding:8px 12px; font-size:14px; }
+  .oled-library.is-pc .oled-library-actions > button svg { flex:none; }
+}
+@media (min-width: 981px) {
+  .oled-library.is-pc .oled-library-toolbar nav button { min-height:42px; padding:8px 15px; font-size:17px; }
+  .oled-library.is-pc .oled-library-actions > button { min-height:42px; padding-block:8px; font-size:15px; }
+  .oled-library.is-pc .oled-source-nav button { min-height:44px; padding-block:9px; font-size:16px; }
+}

@@ -2,6 +2,7 @@
 import { useEffect, type RefObject, type Dispatch, type SetStateAction } from "react";
 import { playbackFailureKind, classifyMediaError, diagnoseSourceFailure, isConnectionFailure, isRawNetworkError, isUnreadableForPage, takeRemuxRestart } from "@/lib/playerRecovery";
 import { audioPlaysNatively, canProviderTranscode, hasDolbyVision, recordBrowserPlaybackFailure, canTryNative, canTryRemux, streamTransport } from "@/lib/streamCompatibility";
+import { browserConversionAfter, PROVIDER_PICTURE_MS } from "@/lib/providerConversion";
 import { browserAutoplayCandidates } from "@/lib/browserAutoplay";
 import { type PlaybackHandle, attachPlayback, type PlaybackError, type PlaybackTracks, type PlaybackTransport, type PlaybackMediaInfo, preferNativeHls } from "@/lib/player";
 import { planLiveAttempts, attemptAllowed, providerRefusal, mayRefreshChannel, mayRetryChannel, classifyLiveFailure, liveMediaNotice, browserName, isAppleWebKit, decodeCheck, isInsecureForPage, xtreamTwinUrl, takeLiveReconnect, sameRouteAttempt, accountFullFailure, type LiveAttempt, type LiveFailure, type LiveFault, type LivePlan, type LiveReconnects } from "@/lib/liveTvPlayback";
@@ -11,7 +12,7 @@ import { getMediaCapabilities, mediaSourceConstructor } from "@/lib/capabilities
 import { currentStreamTicket } from "@/lib/streamTicket";
 import { resolverMediaUrl } from "@/lib/resolver";
 import { config } from "@/lib/config";
-import { separateWindowReady, separateWindowUrl } from "@/lib/separateWindow";
+import { checkBlockedChannel, forgetWindowChannel, offerKnownWindow, separateWindowReady, separateWindowUrl } from "@/lib/separateWindow";
 import { helperInstalled, helperSupported, onlyHelperCanFetch } from "@/lib/browserHelper";
 import { proxiedUrl } from "@/lib/http";
 import { parseDebridStream, invalidateDebridDirectUrl, resolveDebridDirectUrl } from "@/lib/debrid";
@@ -91,7 +92,7 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
               else restartRemux?.();
             });
           }
-        } else if (canProviderTranscode(stream) && !stream.transcoded) {
+        } else if (canProviderTranscode(stream) && !stream.transcoded && !stream.providerFailed) {
           onToast("Requesting provider conversion for this source...");
           onSelectStream(stream, { forceBrowser: true, forceTranscode: true });
         } else if (!tryNextSource()) {
@@ -303,7 +304,7 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
     let liveSource = override ? { url: override.url, headers: override.headers } : { url: stream.url, headers };
     let livePlan: LivePlan | null = liveTv ? livePlanFor(liveSource.url, liveSource.headers) : null;
     let ladder: Rung[] = livePlan ? rungsOf(livePlan)
-      : uniqueAttempts.map((url) => url === stream.url ? { url, transport: stream.transport, headers }
+      : uniqueAttempts.map((url) => url === stream.url ? { url, transport: stream.transport, headers, ...(browserConversionAfter(stream) ? { startupMs: PROVIDER_PICTURE_MS } : {}) }
         : url === stream.relayUrl ? { url, transport: stream.transport } : { url });
     // hls.js has to read the playlist, which needs the host's permission (CORS).
     // The browser's own HLS player (Safari, Chromium since 2025) does not.
@@ -322,7 +323,16 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
       if (onlyHelperCanFetch(stream.url, headers, window.location.protocol)) ladder.unshift(...helped);
       else ladder.push(...helped);
     }
-    if (liveTv && !helperInstalled() && isInsecureForPage(stream.url, window.location.protocol)) void separateWindowReady();
+    // The separate window is offered while the channel is still being tried: at once when it
+    // was the only way before, otherwise as soon as the first piece or attempt fails.
+    const mayNeedWindow = liveTv && !helperInstalled();
+    if (mayNeedWindow) { void separateWindowReady(); void offerKnownWindow(liveSource.url); }
+    let windowAsked = false;
+    const askWindow = (piece?: string) => {
+      if (!mayNeedWindow || windowAsked || hasEverPlayed || !/^https:/i.test(liveSource.url)) return;
+      windowAsked = true;
+      void checkBlockedChannel(liveSource.url, piece).catch(() => undefined);
+    };
     const liveFaults: LiveFault[] = [];
     let liveRefreshed = false;
     let reconnectTimer: number | undefined;
@@ -347,7 +357,12 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
     let playableWatchdog: number | undefined;
     // The last request the engine saw fail during this attempt (see player.ts).
     let lastFailedResource: string | undefined;
-    const onResourceError = (event: Event) => { lastFailedResource = (event as CustomEvent<{ url?: string }>).detail?.url ?? lastFailedResource; };
+    const onResourceError = (event: Event) => {
+      const { url, status } = (event as CustomEvent<{ url?: string; status?: number }>).detail ?? {};
+      lastFailedResource = url ?? lastFailedResource;
+      // No answer at all, where the playlist did open: the piece leads to where a page may not go.
+      if (url && !status && !isLikelyHlsUrl(url)) askWindow(url);
+    };
     video.addEventListener("arvio-resource-error", onResourceError);
     const armStallTimer = () => {
       lastFailedResource = undefined;
@@ -367,7 +382,7 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
       playableWatchdog = window.setTimeout(() => {
         if (cancelled || hasPlayed || video.readyState >= 2) return;
         handlePlaybackError({ transport: currentRung.transport ?? stream.transport ?? "file", kind: "network", fatal: true, retryable: true, code: "STARTUP_TIMEOUT", message: "The source did not respond. Please try again or choose another source.", ...(lastFailedResource ? { resourceUrl: lastFailedResource } : {}) });
-      }, liveTv ? (currentRung.startupMs ?? 10000) + 5000 : (parseDebridStream(stream.originalUrl ?? stream.url) ? 38000 : 20000));
+      }, liveTv || currentRung.startupMs ? (currentRung.startupMs ?? 10000) + 5000 : (parseDebridStream(stream.originalUrl ?? stream.url) ? 38000 : 20000));
     };
     let awaitingGesture = false;
     const requestPlayback = () => {
@@ -392,6 +407,16 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
         });
       }
     };
+    // The debrid service's conversion went first and did not play: now the browser.
+    const convertHere = () => {
+      const original = browserConversionAfter(stream);
+      if (!original) return false;
+      cancelled = true;
+      if (video.currentTime > 5) resumeAtRef.current = video.currentTime;
+      onSelectStream(original, { forceBrowser: true, forceRemux: true });
+      detach?.();
+      return true;
+    };
     let refreshedLink = false;
     const handlePlaybackError = (fault?: PlaybackError) => {
       if (cancelled || handlingError) return;
@@ -408,7 +433,11 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
       }
       if (currentRung.live) {
         liveFaults.push({ attempt: currentRung.live, fault });
-        if (!hasEverPlayed) forgetLiveRoute(liveSource.url, currentRung.live);
+        if (!hasEverPlayed) {
+          forgetLiveRoute(liveSource.url, currentRung.live);
+          // The browser's own HLS player (iPhone, iPad) does not say which piece failed.
+          if (!fault?.httpStatus && getMediaCapabilities().nativeHls && preferNativeHls()) askWindow();
+        }
         // The provider is limiting connections: every further request makes it worse.
         if (providerRefusal(liveFaults, liveContext()) === 429) { failLive(); return; }
       }
@@ -424,7 +453,8 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
         if (position > 0) resumeAtRef.current = position + (stream.playbackSession?.startOffset ?? 0);
         const decodeFailure = fault ? fault.kind === "media" || fault.kind === "unsupported" : classifyMediaError(video.error?.code) === "fatal";
         if (decodeFailure) {
-          if (!stream.transcoded && canProviderTranscode(stream)) {
+          if (convertHere()) return;
+          if (!stream.transcoded && !stream.providerFailed && canProviderTranscode(stream)) {
             cancelled = true;
             onSelectStream(stream, { forceBrowser: true, forceTranscode: true });
             detach?.();
@@ -535,7 +565,8 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
         detach?.();
         return;
       }
-      if (!liveTv && !stream.transcoded && canProviderTranscode(stream)) {
+      if (!liveTv && convertHere()) return;
+      if (!liveTv && !stream.transcoded && !stream.providerFailed && canProviderTranscode(stream)) {
         cancelled = true;
         onSelectStream(stream, { forceTranscode: true, forceBrowser: true });
         detach?.();
@@ -723,7 +754,7 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
       const first = !hasPlayed;
       // Faults from before this (re)start played are history now.
       if (first) liveFaults.length = 0;
-      if (first && currentRung.live) rememberLiveRoute(liveSource.url, currentRung.live);
+      if (first && currentRung.live) { rememberLiveRoute(liveSource.url, currentRung.live); if (mayNeedWindow) forgetWindowChannel(liveSource.url); }
       hasPlayed = true;
       hasEverPlayed = true;
       window.clearTimeout(stallTimer);

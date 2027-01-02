@@ -41,7 +41,7 @@ export function HomeHero({ controller, fallback, loading = true, onOpen, onPlay,
   loading?: boolean;
   onOpen: (item: MediaItem) => void;
   onPlay: (item: MediaItem) => void;
-  /** Computer layout: a lower billboard with a few titles to pick from. */
+  /** Everything wider than a phone (not TVs): a lower billboard with a few titles to pick from. */
   pc?: boolean;
 }) {
   const translateUi = useTranslation();

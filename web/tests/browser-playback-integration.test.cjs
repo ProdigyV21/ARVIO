@@ -98,6 +98,57 @@ function preparation(overrides = {}) {
   };
 }
 
+test('on an iPad TorBox converts an MKV first, and the browser when TorBox does not', async () => {
+  const navigator = { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15', maxTouchPoints: 5 };
+  const film = { ...file(), url: 'https://addon.example/torbox/key', media: { container: 'mkv', videoCodec: 'h264', audioCodec: 'dts' }, behaviorHints: { proxyHeaders: { request: { Referer: 'https://a.example/' } } } };
+  const setup = (result, nav = navigator) => {
+    const asked = [];
+    const debrid = { cachedDebridDirectUrl: () => null, parseDebridStream: () => ({ provider: 'torbox', apiKey: 'account-key' }),
+      resolveDebridDirectUrl: async () => ({ url: 'https://cdn.example/file.mkv' }),
+      resolveTranscodeStream: async (...args) => { asked.push(args[1]); return result; } };
+    const compatibility = load('lib/streamCompatibility.ts', { './capabilities': { getMediaCapabilities: () => capabilities }, './debrid': debrid }, { navigator: nav });
+    const api = load('lib/prepareBrowserStream.ts', { './debrid': debrid, './streamCompatibility': compatibility, './playerRecovery': load('lib/playerRecovery.ts'),
+      './directPlayback': { readableFromPage: async () => false }, './homeServerPlayback': {},
+      './resolver': load('lib/resolver.ts', { './config': { config: { resolverUrl: '', mediaRelayUrl: '' } } }) }, { DOMException, Error, navigator: nav });
+    return { asked, prepare: (stream = film, options) => api.prepareBrowserStream(stream, { audioLanguage: 'English', secondaryAudioLanguage: 'Dutch' }, options) };
+  };
+  const audio = { tracks: [{ index: 0, label: 'English' }], index: 0 };
+  const works = setup({ url: 'https://cdn.example/playlist.m3u8', audio });
+  const played = await works.prepare();
+  assert.deepEqual([played.transcoded, played.transport, played.remux, played.url], [true, 'hls', false, 'https://cdn.example/playlist.m3u8']);
+  assert.equal(played.convertedFrom, film);
+  assert.equal(played.providerAudio, audio);
+  assert.equal(played.behaviorHints.proxyHeaders, undefined);
+  assert.equal(works.asked[0].language, 'English,Dutch');
+  // After it failed to play, the browser has its turn and TorBox is left alone.
+  const second = await works.prepare({ ...played.convertedFrom, providerFailed: true }, { forceRemux: true });
+  assert.deepEqual([second.remux, second.url, works.asked.length], [true, 'https://cdn.example/file.mkv', 1]);
+  // An account without this feature is asked once.
+  const refused = setup({ error: 'Web transcoding requires the TorBox Pro plan.' });
+  assert.equal((await refused.prepare()).remux, true);
+  assert.equal((await refused.prepare()).remux, true);
+  assert.equal(refused.asked.length, 1);
+  // A computer converts by itself: sooner, and with HDR.
+  const computer = setup({ url: 'https://cdn.example/playlist.m3u8' }, { userAgent: navigator.userAgent, maxTouchPoints: 0 });
+  assert.equal((await computer.prepare()).remux, true);
+  assert.equal(computer.asked.length, 0);
+  // Not a full disc copy: that needs more than it gets, so TorBox makes it smaller.
+  const disc = { ...film, sizeBytes: 80e9 };
+  assert.equal((await computer.prepare(disc)).transcoded, true);
+  assert.equal((await computer.prepare({ ...disc, convertAudio: true }, { forceRemux: true })).transcoded, true);
+  assert.equal((await computer.prepare({ ...disc, providerFailed: true }, { forceRemux: true })).remux, true);
+  assert.equal((await computer.prepare({ ...disc, url: 'https://addon.example/film.mp4', media: { container: 'mp4', videoCodec: 'h264', audioCodec: 'aac' }, behaviorHints: {} })).remux, false);
+});
+
+test('the browser converts after the provider only when it has not tried yet', () => {
+  const { browserConversionAfter } = load('lib/providerConversion.ts', { './debrid': {}, './sourceRank': {}, './streamCompatibility': { canTryRemux: () => true } });
+  const original = { ...file(), url: 'https://addon.example/film.mkv' };
+  assert.deepEqual({ ...browserConversionAfter({ ...original, transcoded: true, convertedFrom: original }) }, { ...original, providerFailed: true });
+  assert.equal(browserConversionAfter({ ...original, transcoded: true, convertedFrom: { ...original, remux: true } }), null);
+  assert.equal(browserConversionAfter({ ...original, transcoded: true, convertedFrom: { ...original, conversionBlocked: true } }), null);
+  assert.equal(browserConversionAfter(original), null);
+});
+
 test('direct playback can be forced for a file that would be repackaged, and stays off the relay', async () => {
   const api = preparation({ resolverUrl: 'https://relay.example' });
   const stream = { ...file(), url: 'https://host.example/film.mkv', media: { container: 'mkv', videoCodec: 'h264', audioCodec: 'eac3' } };
@@ -270,7 +321,7 @@ test('audio panel probes only on opening and never replaces adaptive or already 
     let calls = 0;
     const open = extracted('components/player/PlayerOverlay.tsx', node =>
       ts.isVariableDeclaration(node) && node.name.getText() === 'openPanel' ? node.initializer.arguments[0] : undefined, {
-        activePanel, audioProbeState: phase, remuxTracks: Array(remuxCount), transportTracks: { audioTracks: Array(nativeCount) },
+        activePanel, audioProbeState: phase, stream: {}, remuxTracks: Array(remuxCount), transportTracks: { audioTracks: Array(nativeCount) },
         setActivePanel: next => assert.equal(typeof next === 'function', false, 'Network calls must not run inside replayable React state updaters'),
         setShowControls: () => {}, probeAudioTracks: () => calls++
       });
@@ -359,6 +410,8 @@ function conversionRecoveryHarness(overrides = {}) {
     onToast: noop, canProviderTranscode: () => overrides.canConvert ?? true,
     canTryRemux: () => overrides.canRemux ?? false, canTryNative: () => overrides.canNative ?? false, audioPlaysNatively: () => !overrides.dolbyOnly, hasDolbyVision: () => false, recordBrowserPlaybackFailure: noop,
     streamTransport: source => /\.m3u8/.test(source.url) ? 'hls' : 'file',
+    browserConversionAfter: (source) => overrides.browserNext?.(source) ?? null, PROVIDER_PICTURE_MS: 18_000,
+    checkBlockedChannel: async () => null, offerKnownWindow: async () => {}, forgetWindowChannel: noop,
     remuxRestarts: new Map(), restartRemux: () => { state.restarts = (state.restarts ?? 0) + 1; },
     tryNextSource: () => { state.hops++; return !!overrides.autoSelect; },
     parseDebridStream: () => ({ provider: 'torbox' }), invalidateDebridDirectUrl: noop,
@@ -1166,7 +1219,7 @@ for (const converted of [false, true]) test(`missing video ${converted ? 'after 
       ? node.arguments[0] : undefined, {
     booted: true, liveTv: false, videoRef: { current: video }, stream, isAudioOnlySource: () => false,
     monitorVideoFrames: (_, callback) => { missing = callback; return () => {}; },
-    canProviderTranscode: () => true,
+    browserConversionAfter: () => null, canProviderTranscode: () => true,
     recordBrowserPlaybackFailure: (...args) => failures.push(args),
     onSelectStream: (...args) => selections.push(args), tryNextSource: () => false,
     failureDiagnosticRef: { current: {} }, setErrorDetail: () => {},

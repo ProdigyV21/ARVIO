@@ -23,7 +23,8 @@ export type RemuxCommand =
   | { type: "ack"; id: number };
 export type RemuxEvent =
   | { type: "probe"; probe: RemuxProbe }
-  | { type: "chunk"; generation: number; id: number; data: ArrayBuffer }
+  /** `keyframes`: where the picture can be picked up again, in this piece or one soon after it. */
+  | { type: "chunk"; generation: number; id: number; data: ArrayBuffer; keyframes?: number[] }
   | { type: "end"; generation: number }
   | { type: "error"; generation: number; message: string }
   | { type: "subtitle-tracks"; tracks: MkvSubtitleTrack[] }
