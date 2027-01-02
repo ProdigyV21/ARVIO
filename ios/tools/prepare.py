@@ -594,7 +594,7 @@ def build_config():
     flags = dict(AUDIO_SYNC_AVAILABLE="true", DEBUG=debug, DISCORD_RICH_PRESENCE_AVAILABLE="false", ENABLE_CRASH_REPORTING="false",
                  ENABLE_NETLIFY_CLOUD_SYNC="true", ENABLE_REALTIME_CLOUD_SYNC="true", ENABLE_REALTIME_WATCH_SYNC="false", ENABLE_PERIODIC_CLOUD_PULL="false",
                  ENABLE_SUPABASE_SYNC_MIRROR="false", ENABLE_TMDB_EDGE_PROXY="false", ENABLE_TRAKT_EDGE_PROXY="false", FEATURE_PLUGINS_ENABLED="true",
-                 OFFLINE_DOWNLOADS_AVAILABLE="true", PARTNER_MANAGEMENT_ENABLED="true", RECORDING_FOREGROUND_SERVICE="false", SELF_UPDATE_ENABLED="true", YOUTUBE_SEARCH_AVAILABLE="true")
+                 OFFLINE_DOWNLOADS_AVAILABLE="true", PARTNER_MANAGEMENT_ENABLED="true" if os.environ.get("ARVIO_PARTNER") == "1" else "false", RECORDING_FOREGROUND_SERVICE="false", SELF_UPDATE_ENABLED="true", YOUTUBE_SEARCH_AVAILABLE="true")
     esc = lambda v: v.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$")
     return ("package com.arflix.tv\n\nobject BuildConfig {\n"
             f'    const val VERSION_NAME = "{version}"\n    const val VERSION_CODE = {code}\n'

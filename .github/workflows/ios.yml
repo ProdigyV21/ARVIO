@@ -36,10 +36,19 @@ jobs:
     if: ${{ contains(github.event.head_commit.message, '[test]') }}
     runs-on: macos-15
     timeout-minutes: 120
+    # The same keys as the Android app gets in build-check.yml.
     env:
-      APP_ANON_KEY: ${{ secrets.WEB_PUBLIC_APP_ANON_KEY }}
-      TRAKT_CLIENT_ID: ${{ secrets.WEB_PUBLIC_TRAKT_CLIENT_ID }}
+      ARVIO_PARTNER: "1"  # the tests go through this part too, as in build-check.yml
+      APP_ANON_KEY: ${{ secrets.APP_ANON_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+      TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
       MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
     steps:
       - uses: actions/checkout@v4
       # The Macs with macOS 15 are there at once; the app needs the newer Xcode.
@@ -87,10 +96,18 @@ jobs:
     name: app-${{ matrix.kind }}
     runs-on: macos-15
     timeout-minutes: 150
+    # The same keys as the Android app gets in build-check.yml.
     env:
-      APP_ANON_KEY: ${{ secrets.WEB_PUBLIC_APP_ANON_KEY }}
-      TRAKT_CLIENT_ID: ${{ secrets.WEB_PUBLIC_TRAKT_CLIENT_ID }}
+      APP_ANON_KEY: ${{ secrets.APP_ANON_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+      TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
       MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
     steps:
       - uses: actions/checkout@v4
       - run: echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
