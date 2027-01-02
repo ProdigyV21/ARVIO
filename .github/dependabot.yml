@@ -99,7 +99,8 @@ updates:
       - dependency-name: "@mediabunny/*"
         update-types: ["version-update:semver-minor", "version-update:semver-patch"]
 
-  # Sign-in service, stream relay and Samsung TV app
+  # Sign-in service, stream relay and Samsung TV app. "packageManager" in the package.json of the sign-in
+  # service is for Dependabot: CI can't install the lock file that its own npm 12 writes there.
   - package-ecosystem: npm
     directories:
       - /netlify-auth-site

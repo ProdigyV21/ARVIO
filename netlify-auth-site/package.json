@@ -2,6 +2,7 @@
   "name": "arvio-auth-backend",
   "private": true,
   "version": "1.0.0",
+  "packageManager": "npm@10.9.9",
   "scripts": {
     "dev": "netlify dev",
     "deploy": "netlify deploy --prod",
