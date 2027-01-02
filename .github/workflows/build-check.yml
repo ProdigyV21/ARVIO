@@ -97,7 +97,8 @@ jobs:
 
   signed-apk:
     name: Build signed test APK
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    # Dependabot's pull requests get no secrets. Run this workflow by hand on their branch instead.
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
 
     steps:
@@ -229,7 +230,8 @@ jobs:
 
   play-release-smoke:
     name: Play release smoke test (R8)
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    # Dependabot's pull requests get no secrets. Run this workflow by hand on their branch instead.
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 75
 

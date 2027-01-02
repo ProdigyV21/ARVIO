@@ -1,7 +1,7 @@
 name: iPhone and iPad app
 on:
   push:
-    branches: ["ios/**"]
+    branches: ["ios/**", "dependabot/gradle/ios/**", "dependabot/github_actions/**"]
   # From ios-main.yml, which only compiles.
   workflow_call:
 permissions:
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-2.4.21-1
+          key: konan-${{ runner.os }}-${{ hashFiles('ios/build.gradle.kts') }}
       - name: compile
         working-directory: ios
         run: |
@@ -62,7 +62,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ runner.arch }}-2.4.21-1
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ios/build.gradle.kts') }}
       - name: tests
         working-directory: ios
         run: |
@@ -120,7 +120,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ runner.arch }}-2.4.21-1
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ios/build.gradle.kts') }}
       # The Kotlin part takes long; it is only built again when something in it changed.
       - uses: actions/cache/restore@v4
         id: made
