@@ -6,6 +6,8 @@ AI = "com/arflix/tv/ui/screens/player/engine/exoplayer/AiSubtitleRenderersFactor
 P = "com/arflix/tv/"
 
 PATCHES = [
+    # Java's ThreadLocal answers null before anything was set; Kotlin/Native would unpack that as a Boolean.
+    (P + "data/repository/CloudSyncInvalidationBus.kt", "ThreadLocal<Boolean>()", "ThreadLocal<Boolean?>()"),
     (P + "ui/screens/player/dubbing/local/Pronouncer.kt", """    init {
         System.loadLibrary("polyg2p")
     }

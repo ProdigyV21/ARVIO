@@ -52,7 +52,7 @@ jobs:
         working-directory: ios
         run: |
           set +e
-          gradle :core:linkDebugTestIosSimulatorArm64 --console=plain --no-parallel "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC" > /tmp/out.txt 2>&1; R=$?
+          gradle :core:linkDebugTestIosSimulatorArm64 --console=plain --no-parallel "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC" 2>&1 | perl -MPOSIX -ne '$| = 1; print strftime("%H:%M:%S ", localtime), $_' > /tmp/out.txt; R=${PIPESTATUS[0]}
           grep -E '^e: |BUILD|Could not|FAILED|OutOfMemory|Uncaught' /tmp/out.txt | cut -c1-400 | head -100
           [ $R = 0 ] && python3 ci/unit.py core/build/bin/iosSimulatorArm64/debugTest/test.kexe
           tail -40 /tmp/out.txt | cut -c1-600
@@ -106,6 +106,13 @@ jobs:
             ios/shell/build/bin
             ios/core/build/prepared
           key: framework-${{ matrix.kind }}-${{ hashFiles('ios/*.kts', 'ios/*.properties', 'ios/*/build.gradle.kts', 'ios/*/src/iosMain/**', 'ios/*/src/nativeInterop/**', 'web/lib/shared/**', 'ios/overrides/**', 'ios/tools/**', 'app/src/main/**', 'app/src/sideload/**', 'app/build.gradle.kts') }}
+      # What the compiler keeps per file, so that a small change doesn't build everything again.
+      - uses: actions/cache/restore@v4
+        if: steps.made.outputs.cache-hit != 'true'
+        with:
+          path: ios/shell/build/kotlin-native-ic-cache*
+          key: parts-${{ matrix.kind }}-${{ github.sha }}
+          restore-keys: parts-${{ matrix.kind }}-
       - name: framework
         if: steps.made.outputs.cache-hit != 'true'
         working-directory: ios
@@ -113,10 +120,16 @@ jobs:
           sysctl -n hw.memsize hw.ncpu; xcodebuild -version
           set +e
           if [ "$(sysctl -n hw.memsize)" -gt 12000000000 ]; then M=10g; else M=6g; fi
-          gradle ${{ matrix.task }} --console=plain --no-parallel "-Dorg.gradle.jvmargs=-Xmx$M -XX:+UseParallelGC" > /tmp/out.txt 2>&1; R=$?
-          grep -E '^e: |error|BUILD|wrong|Could not|FAILED|Exception|OutOfMemory' /tmp/out.txt | cut -c1-400 | head -300
-          tail -40 /tmp/out.txt | cut -c1-600
+          gradle ${{ matrix.task }} --console=plain --no-parallel "-Dorg.gradle.jvmargs=-Xmx$M -XX:+UseParallelGC" 2>&1 | perl -MPOSIX -ne '$| = 1; print strftime("%H:%M:%S ", localtime), $_' > /tmp/out.txt; R=${PIPESTATUS[0]}
+          grep -E ' e: |error|BUILD|wrong|Could not|FAILED|Exception|OutOfMemory' /tmp/out.txt | sed -E 's/^[0-9:]{8} (e: )/\1/' | cut -c1-400 | head -300
+          tail -40 /tmp/out.txt | cut -c1-600; grep "> Task" /tmp/out.txt | tail -15
+          find . -maxdepth 5 -name "*ic-cache*" | xargs du -sh
           exit $R
+      - uses: actions/cache/save@v4
+        if: steps.made.outputs.cache-hit != 'true'
+        with:
+          path: ios/shell/build/kotlin-native-ic-cache*
+          key: parts-${{ matrix.kind }}-${{ github.sha }}
       - uses: actions/cache/save@v4
         if: steps.made.outputs.cache-hit != 'true'
         with:
