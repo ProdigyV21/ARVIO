@@ -6,6 +6,8 @@ AI = "com/arflix/tv/ui/screens/player/engine/exoplayer/AiSubtitleRenderersFactor
 P = "com/arflix/tv/"
 
 PATCHES = [
+    # A text that is missing in saved JSON is empty here, never null.
+    (P + "music/MusicCollections.kt", "it.name ?: DEFAULT_NAME", "it.name.ifEmpty { DEFAULT_NAME }"),
     (P + "ui/screens/settings/DeviceSettings.kt", '"Android" to "${identity.androidVersion} (API ${identity.sdk})"', '"iOS" to identity.androidVersion'),
     # Java's cursor answers null for an empty cell; here that is part of its type.
     (P + "data/repository/IptvEpgIndex.kt", "buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }", "buildSet { while (cursor.moveToNext()) add(cursor.getString(0)!!) }"),

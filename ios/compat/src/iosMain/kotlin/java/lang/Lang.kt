@@ -232,7 +232,7 @@ open class Thread(private val target: Runnable? = null, name: String? = null) : 
         private var default: UncaughtExceptionHandler? = null
         fun setDefaultUncaughtExceptionHandler(h: UncaughtExceptionHandler?) {
             default = h
-            if (h != null) kotlin.native.setUnhandledExceptionHook { h.uncaughtException(currentThread(), it) }
+            if (h != null) kotlin.native.setUnhandledExceptionHook { arvio.compat.note("Uncaught: ${it.stackTraceToString().take(3000)}"); h.uncaughtException(currentThread(), it) }
         }
         fun getDefaultUncaughtExceptionHandler(): UncaughtExceptionHandler? = default
         internal fun attach(t: Thread) { Current.thread = t }
