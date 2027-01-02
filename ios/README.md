@@ -42,6 +42,8 @@ Without a Mac, the workflow *iPhone and iPad app* does it on branches `ios/**`. 
 - `[sim]`: only the simulator, with the same walk; `[walk]`: only the walk, through the newest simulator build
 - `[test]`: the unit tests of the Android app, run on iOS
 
+After a merge to `main`, *iPhone and iPad app still compiles* (`ios-main.yml`) tells when an Android change doesn't compile here.
+
 ## Install
 
 The IPA is not signed. It goes on an iPhone or iPad (iOS 16 or newer) with SideStore, AltStore or Sideloadly and your

@@ -2,6 +2,8 @@ name: iPhone and iPad app
 on:
   push:
     branches: ["ios/**"]
+  # From ios-main.yml, which only compiles.
+  workflow_call:
 permissions:
   contents: read
   actions: read
@@ -10,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   compile:
-    if: ${{ !contains(github.event.head_commit.message, '[app]') && !contains(github.event.head_commit.message, '[sim]') && !contains(github.event.head_commit.message, '[walk]') && !contains(github.event.head_commit.message, '[player]') && !contains(github.event.head_commit.message, '[test]') }}
+    if: ${{ github.ref_name == 'main' || !contains(github.event.head_commit.message, '[app]') && !contains(github.event.head_commit.message, '[sim]') && !contains(github.event.head_commit.message, '[walk]') && !contains(github.event.head_commit.message, '[player]') && !contains(github.event.head_commit.message, '[test]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -33,7 +35,7 @@ jobs:
           exit $R
   # The Android app's unit tests, on iOS.
   unit:
-    if: ${{ contains(github.event.head_commit.message, '[test]') }}
+    if: ${{ github.ref_name != 'main' && (contains(github.event.head_commit.message, '[test]')) }}
     runs-on: macos-15
     timeout-minutes: 120
     # The same keys as the Android app gets in build-check.yml.
@@ -72,7 +74,7 @@ jobs:
           exit $R
   # mpv and FFmpeg; kept, and only built again when its script changes.
   player:
-    if: ${{ contains(github.event.head_commit.message, '[player]') }}
+    if: ${{ github.ref_name != 'main' && (contains(github.event.head_commit.message, '[player]')) }}
     runs-on: macos-15
     timeout-minutes: 180
     steps:
@@ -88,7 +90,7 @@ jobs:
   # [app] = for a device and for the simulator, [sim] = the simulator alone. Needs the player of an earlier [player] run.
   app:
     needs: player
-    if: ${{ !cancelled() && needs.player.result != 'failure' && (contains(github.event.head_commit.message, '[app]') || contains(github.event.head_commit.message, '[sim]')) }}
+    if: ${{ github.ref_name != 'main' && (!cancelled() && needs.player.result != 'failure' && (contains(github.event.head_commit.message, '[app]') || contains(github.event.head_commit.message, '[sim]'))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -181,7 +183,7 @@ jobs:
   # Each line of ci/walk.txt is a walk of its own.
   walk:
     needs: app
-    if: ${{ !cancelled() && (contains(github.event.head_commit.message, '[walk]') || needs.app.result == 'success') }}
+    if: ${{ github.ref_name != 'main' && (!cancelled() && (contains(github.event.head_commit.message, '[walk]') || needs.app.result == 'success')) }}
     strategy:
       fail-fast: false
       matrix: { device: [phone, pad], part: [1, 2, 3] }
