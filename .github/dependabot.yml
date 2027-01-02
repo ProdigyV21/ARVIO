@@ -13,10 +13,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    # New versions wait 3 days. Dependabot finds no release dates for these, and would never offer them.
+    # New versions wait 3 days, except for libraries that only Google's repository or JitPack has:
+    # Dependabot can't read their release dates, and would never offer them.
     cooldown:
       default-days: 3
-      exclude: ["androidx.*", "com.google.android.*", "com.google.firebase*", "com.github.*"]
+      exclude: ["androidx.*:*", "com.google.android.*:*", "com.google.firebase:*", "com.android.tools:*", "com.github.*"]
     groups:
       # Apart, because these can need changes in the code. Kotlin also asks for a recent Gradle.
       kotlin:
@@ -63,7 +64,7 @@ updates:
     directory: /ios
     schedule:
       interval: weekly
-    # As above: no release dates, so no updates.
+    # No wait for AndroidX, for the same reason as above.
     cooldown:
       default-days: 3
       exclude: ["androidx.*"]
