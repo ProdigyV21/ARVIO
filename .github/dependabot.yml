@@ -1,7 +1,8 @@
 # Dependabot opens the pull requests, a person merges them: a merge to main can deploy to production.
 #
 # - Major versions are left out, except for GitHub Actions. They need a planned migration.
-# - The holds use update-types, so that security fixes for a held library still come through.
+# - The holds use update-types, so that they don't stop security fixes. Those need repository settings:
+#   Dependabot security updates, and for Gradle also automatic dependency submission.
 # - Not covered, because their versions are tied to checksums or to files that are not in git:
 #   web/Dockerfile, web/distribution-sources/{aes,codecs} and the polyg2p crates.
 #   web/Dockerfile.selfhost uses node:22, which moves by itself.
@@ -78,6 +79,10 @@ updates:
       next:
         patterns: ["next", "eslint-config-next"]
       web:
+        patterns: ["*"]
+      # The groups above are for routine updates only. A security fix has to change both copies as well.
+      web-security:
+        applies-to: security-updates
         patterns: ["*"]
     ignore:
       - dependency-name: "*"
