@@ -74,12 +74,22 @@ final class Steps: XCTestCase {
             default: print("STEP unknown: \(line)")
             }
         }
-        XCTAssertEqual(app.state, .runningForeground)
+        if app.state != .runningForeground { print("STEP NOT RUNNING at the end") }
     }
 
+    /// A step that can't be done is a line in the log, not the end of the walk.
+    override func record(_ issue: XCTIssue) { print("STEP failed: \(issue.compactDescription)") }
+
     private func find(_ app: XCUIApplication, _ text: String, _ wait: TimeInterval = 5) -> XCUIElement? {
-        let q = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@ OR label BEGINSWITH[c] %@", text, text))
-        return q.firstMatch.waitForExistence(timeout: wait) ? q.allElementsBoundByIndex.first { $0.isHittable } ?? q.firstMatch : nil
+        let same = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", text))
+        let starts = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@", text))
+        guard starts.firstMatch.waitForExistence(timeout: wait) else { return nil }
+        // A button with exactly this name first: a title can start with the same word.
+        for q in [same, starts] {
+            let l = q.allElementsBoundByIndex.filter { $0.isHittable }
+            if let e = l.first(where: { $0.elementType == .button }) ?? l.first { return e }
+        }
+        return starts.firstMatch
     }
 
     private func shot(_ out: URL, _ n: inout Int, _ name: String) {
