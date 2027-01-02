@@ -20,6 +20,10 @@ for l in run("--ktest_list_tests")[0].split("\n"):
     if re.match(r"\S.*\.$", l): cur = suites.setdefault(l[:-1], [])
     elif l.startswith("  ") and cur is not None: cur.append(l.split("#")[0].strip())
 
+# ci/unit.txt: an expression for the classes to run; empty for all.
+only = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "unit.txt")).read().strip()
+suites = {k: v for k, v in suites.items() if re.search(only, k)}
+
 def short(log):
     ls = [l for l in log if l.strip()]
     at = [re.sub(r"^\s*at \d+\s+\S+\s+0x\S+\s+", "", l) for l in ls if re.search(r"#?(com\.arflix|arvio|java|okhttp3|androidx|android|com\.google)\.", l) and " at " in " " + l.strip()[:3] + " "]
@@ -36,18 +40,21 @@ def suite(x):
             t = m[2][len(name) + 1:]
             if m[1] == "RUN": now = t; log = []
             elif t in todo:
-                done.append((name, t, m[1] == "OK", short(log))); todo = [y for y in todo if y != t]; now = None
+                done.append((name, t, m[1] == "OK", short(log), log)); todo = [y for y in todo if y != t]; now = None
         if now in todo:
-            done.append((name, now, False, f"CRASH {code}: " + short(log))); todo = [y for y in todo if y != now]
+            done.append((name, now, False, f"CRASH {code}: " + short(log), log)); todo = [y for y in todo if y != now]
         elif todo and code not in (0, 1) or not out.strip():
-            done.append((name, todo[0], False, f"CRASH {code}")); todo = todo[1:]
+            done.append((name, todo[0], False, f"CRASH {code}", [])); todo = todo[1:]
         elif todo: break
     return done
 
 with ThreadPoolExecutor(3) as p: res = [r for l in p.map(suite, suites.items()) for r in l]
 bad = [r for r in res if not r[2]]
 print(f"RESULT {len(res)} tests in {len(suites)} classes, {len(bad)} failed")
-for n, t, _, w in bad: print(f"FAIL {n.split('.')[-1]}.{t}: {w}"[:900])
+for n, t, _, w, log in bad: print(f"FAIL {n.split('.')[-1]}.{t}: {w}"[:900])
+# What the app said before one of its own pages failed.
+for n, t, _, w, log in bad[:12]:
+    if n.startswith("arvio.test"): print(f"== log {n}.{t}"); print("\n".join(l[:600] for l in log[-70:]))
 time.sleep(5)
 here = os.path.dirname(os.path.abspath(__file__)); seen = set()
 for c in sorted(glob.glob(os.path.expanduser("~/Library/Logs/DiagnosticReports/test*.ips")))[:60]:

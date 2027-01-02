@@ -13,6 +13,8 @@ val prepareSources = tasks.register<Exec>("prepareSources") {
     inputs.dir(rootDir.resolve("tools"))
     inputs.dir(rootDir.resolve("overrides"))
     inputs.dir(rootDir.resolve("../web/lib/shared"))
+    // Without these a build with keys would take over what one without them made.
+    for (k in listOf("APP_ANON_KEY", "TRAKT_CLIENT_ID", "MDBLIST_CLIENT_ID")) inputs.property(k, (System.getenv(k) ?: "").hashCode())
     outputs.dir(layout.buildDirectory.dir("prepared"))
 }
 // The Android app's own unit tests, run against what iOS makes of the same code.
