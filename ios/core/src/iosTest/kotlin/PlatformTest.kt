@@ -14,6 +14,23 @@ class PlatformTest {
         var seen = false; x?.let { seen = true }; assertFalse(seen)
     }
 
+    /** A red and a blue frame of 0.2 seconds, for ever. */
+    @Test fun movingPicturesMove() {
+        for (x in listOf(
+            "R0lGODlhCAAIAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAFAAAACwAAAAACAAIAAAIDwABCBxIsKDBgwgTKkwYEAAh+QQBFAABACwAAAAACAAIAIEAAP8AAAAAAAAAAAAIDwABCBxIsKDBgwgTKkwYEAA7",
+            "UklGRsQAAABXRUJQVlA4WAoAAAACAAAABwAABwAAQU5JTQYAAAAAAAAAAABBTk1GSgAAAAAAAAAAAAcAAAcAAMgAAAJWUDggMgAAADABAJ0BKggACAABQCYloAADcAD+8ut///mwP/bz/wR6Af//0uD//pcH//S4P/SkAAAAQU5NRkYAAAAAAAAAAAAHAAAHAADIAAAAVlA4IC4AAAA0AQCdASoIAAgAAAAmJaAAA3AA/vtV4///S4P/+lwf/9Lg/9Lg//rV5Vesq6AA",
+        )) {
+            val b = kotlin.io.encoding.Base64.decode(x); val c = object : android.content.Context() {}
+            val i = kotlinx.coroutines.runBlocking { coil.ImageLoader.Builder(c).build().r.execute(coil3.request.ImageRequest.Builder(coil3.PlatformContext.INSTANCE).data(b).build()) }.image!!
+            val seen = HashSet<Boolean>()
+            TestApp.wait(5) {
+                val o = org.jetbrains.skia.Bitmap(); o.allocN32Pixels(8, 8); i.draw(org.jetbrains.skia.Canvas(o))
+                val p = o.getColor(4, 4); seen.add((p shr 16 and 255) > (p and 255)); seen.size == 2
+            }
+            assertEquals(2, seen.size)
+        }
+    }
+
     @Test fun textForms() {
         assertEquals("01:05 3.14 007 50%", String.format(java.util.Locale.US, "%02d:%02d %.2f %03d %d%%", 1, 5, 3.14159, 7, 50))
         assertEquals("a+b%26c%3D%C3%A9", java.net.URLEncoder.encode("a b&c=\u00e9", "UTF-8"))

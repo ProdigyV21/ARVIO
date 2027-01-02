@@ -82,7 +82,7 @@ private class Moving(private val codec: org.jetbrains.skia.Codec) : coil3.Image 
     override val size get() = width * height * 8L
     private val frames = codec.framesInfo; private val turns = codec.repetitionCount
     private val page = org.jetbrains.skia.Bitmap().apply { allocPixels(org.jetbrains.skia.ImageInfo(codec.imageInfo.width, codec.imageInfo.height, org.jetbrains.skia.ColorType.N32, org.jetbrains.skia.ColorAlphaType.PREMUL, org.jetbrains.skia.ColorSpace.sRGB)) }
-    private var at = 0; private var turn = 0; private var planned = false
+    private var at = 0; private var turn = 0; private var planned = false; private var old: org.jetbrains.skia.Image? = null
     private val shown = androidx.compose.runtime.mutableStateOf(read(0))
     private fun read(n: Int): org.jetbrains.skia.Image {
         // The page still holds the frame before this one, which most frames only change a part of.
@@ -101,7 +101,7 @@ private class Moving(private val codec: org.jetbrains.skia.Codec) : coil3.Image 
             val image = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { read(next) } } catch (e: Exception) { return@launch }
             kotlinx.coroutines.delay(wait - begin.elapsedNow().inWholeMilliseconds)
             if (next == 0) turn++
-            at = next; planned = false; shown.value = image
+            old?.close(); old = shown.value; at = next; planned = false; shown.value = image
         }
     }
     companion object {
