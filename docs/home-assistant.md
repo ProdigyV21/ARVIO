@@ -14,7 +14,7 @@ Restart Home Assistant after either.
 
 ## Connect your TV
 
-1. On the TV, open ARVIO's settings, choose **Phone remote** and switch on **Control on this network**. Leave that page open.
+1. On the TV, open **Settings → System → Phone remote** in ARVIO and switch on **Control on this network**. Leave that page open.
 2. In Home Assistant, open **Settings → Devices & services**. ARVIO shows up as discovered. Choose **Add** and enter the six digits on the TV.
 
 Is it not discovered? Choose **Add integration → ARVIO** and type the address on the TV too. In `192.168.1.20:8120`, the host is `192.168.1.20` and the port is `8120`.

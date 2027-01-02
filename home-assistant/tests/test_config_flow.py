@@ -77,11 +77,24 @@ async def test_a_tv_that_unpaired_everything_asks_for_its_new_code(hass: HomeAss
     assert paired.data["token"] == "token-1"
 
     tv.device_id = "tv-1"
-    again = await paired.start_reauth_flow(hass)
+    # It asks again by itself.
+    await until(lambda: bool(hass.config_entries.flow.async_progress()))
+    again = hass.config_entries.flow.async_progress()[0]
     done = await hass.config_entries.flow.async_configure(again["flow_id"], {"code": "123456"})
     assert done["reason"] == "reauth_successful"
     assert paired.data["token"] == "token-2"
     await until(lambda: hass.states.get("media_player.living_room").state == "playing")
+
+
+async def test_it_still_asks_for_the_new_code_after_another_dialog_was_open(
+    hass: HomeAssistant, tv: FakeTv, paired: MockConfigEntry
+) -> None:
+    dialog = await paired.start_reconfigure_flow(hass)
+    tv.token = "token-2"
+    tv.typing = True
+    await until(lambda: hass.states.get("media_player.living_room").state == "off")
+    hass.config_entries.flow.async_abort(dialog["flow_id"])
+    await until(lambda: [flow["context"]["source"] for flow in hass.config_entries.flow.async_progress()] == ["reauth"])
 
 
 async def test_the_address_can_be_changed(hass: HomeAssistant, tv: FakeTv, entry: MockConfigEntry) -> None:

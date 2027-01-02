@@ -62,8 +62,11 @@ class ArvioCoordinator(DataUpdateCoordinator[dict[str, Any] | None]):
                 state = await self.client.state(version)
             except ArvioUnpaired:
                 self._heard(None)
+                # Home Assistant ignores this while another dialog for the TV is open, and a dialog can be closed: go on asking.
                 self.config_entry.async_start_reauth(self.hass)
-                return
+                version = ""
+                await asyncio.sleep(RETRY_SECONDS[1])
+                continue
             except ArvioError as err:
                 _LOGGER.debug("%s: %s", self.name, err)
                 if failures and self.data is not None:

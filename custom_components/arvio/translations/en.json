@@ -4,13 +4,13 @@
     "step": {
       "pair": {
         "title": "Pair with {name}",
-        "description": "On the TV, open ARVIO's settings, choose Phone remote and switch on Control on this network. Leave that page open and enter the pairing code it shows.",
+        "description": "On the TV, open Settings > System > Phone remote in ARVIO and switch on Control on this network. Leave that page open and enter the pairing code it shows.",
         "data": { "code": "Pairing code" },
         "data_description": { "code": "The six digits on the TV." }
       },
       "user": {
         "title": "Connect to ARVIO",
-        "description": "On the TV, open ARVIO's settings, choose Phone remote and switch on Control on this network. Leave that page open: it shows the address and the pairing code.",
+        "description": "On the TV, open Settings > System > Phone remote in ARVIO and switch on Control on this network. Leave that page open: it shows the address and the pairing code.",
         "data": { "host": "Host", "port": "Port", "code": "Pairing code" },
         "data_description": {
           "host": "The address on the TV, without what follows the colon.",
@@ -20,7 +20,7 @@
       },
       "reconfigure": {
         "title": "Change the address",
-        "description": "On the TV, open ARVIO's settings and choose Phone remote. Leave that page open: it shows the address and the pairing code.",
+        "description": "On the TV, open Settings > System > Phone remote in ARVIO. Leave that page open: it shows the address and the pairing code.",
         "data": { "host": "Host", "port": "Port", "code": "Pairing code" },
         "data_description": {
           "host": "The address on the TV, without what follows the colon.",
