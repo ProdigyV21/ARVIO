@@ -32,7 +32,7 @@ jobs:
           xargs gradle --console=plain < ci/tasks.txt > /tmp/out.txt 2>&1; R=$?
           grep -vE '^(w: |> Task .*(UP-TO-DATE|NO-SOURCE|FROM-CACHE)$|Download)' /tmp/out.txt | grep -E '^e: |error|BUILD|wrong|Could not|FAILED|Exception' | sed "s#file://$GITHUB_WORKSPACE/##" | cut -c1-400 | head -3000
           tail -40 /tmp/out.txt | cut -c1-600
-          exit $R
+          exit "$R"
   # The Android app's unit tests, on iOS.
   unit:
     if: ${{ github.ref_name != 'main' && (contains(github.event.head_commit.message, '[test]')) }}
@@ -54,7 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # The Macs with macOS 15 are there at once; the app needs the newer Xcode.
-      - run: echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
+      - run: echo "DEVELOPER_DIR=$(printf '%s\n' /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
@@ -69,9 +69,9 @@ jobs:
           set +e
           gradle :core:linkDebugTestIosSimulatorArm64 --console=plain --no-parallel "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC" 2>&1 | perl -MPOSIX -ne '$| = 1; print strftime("%H:%M:%S ", localtime), $_' > /tmp/out.txt; R=${PIPESTATUS[0]}
           grep -E '^e: |BUILD|Could not|FAILED|OutOfMemory|Uncaught' /tmp/out.txt | cut -c1-400 | head -100
-          [ $R = 0 ] && python3 ci/unit.py core/build/bin/iosSimulatorArm64/debugTest/test.kexe
+          [ "$R" = 0 ] && python3 ci/unit.py core/build/bin/iosSimulatorArm64/debugTest/test.kexe
           tail -40 /tmp/out.txt | cut -c1-600
-          exit $R
+          exit "$R"
   # mpv and FFmpeg; kept, and only built again when its script changes.
   player:
     if: ${{ github.ref_name != 'main' && (contains(github.event.head_commit.message, '[player]')) }}
@@ -79,7 +79,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
-      - run: echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
+      - run: echo "DEVELOPER_DIR=$(printf '%s\n' /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
       - uses: actions/cache@v4
         id: made
         with:
@@ -87,7 +87,7 @@ jobs:
           key: player-${{ hashFiles('ios/ci/player.sh') }}
       - if: steps.made.outputs.cache-hit != 'true'
         run: bash ios/ci/player.sh
-  # [app] = for a device and for the simulator, [sim] = the simulator alone, [device] = the device alone. Needs the player of an earlier [player] run.
+  # [app] = for a device and for the simulator, [sim] = the simulator alone, [device] = the device alone.
   app:
     needs: player
     if: ${{ github.ref_name != 'main' && (!cancelled() && needs.player.result != 'failure' && (contains(github.event.head_commit.message, '[app]') || contains(github.event.head_commit.message, '[sim]') || contains(github.event.head_commit.message, '[device]'))) }}
@@ -112,7 +112,7 @@ jobs:
       TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
     steps:
       - uses: actions/checkout@v4
-      - run: echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
+      - run: echo "DEVELOPER_DIR=$(printf '%s\n' /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
@@ -146,8 +146,8 @@ jobs:
           gradle ${{ matrix.task }} --console=plain --no-parallel "-Dorg.gradle.jvmargs=-Xmx$M -XX:+UseParallelGC" 2>&1 | perl -MPOSIX -ne '$| = 1; print strftime("%H:%M:%S ", localtime), $_' > /tmp/out.txt; R=${PIPESTATUS[0]}
           grep -E ' e: |error|BUILD|wrong|Could not|FAILED|Exception|OutOfMemory' /tmp/out.txt | sed -E 's/^[0-9:]{8} (e: )/\1/' | cut -c1-400 | head -300
           tail -40 /tmp/out.txt | cut -c1-600; grep "> Task" /tmp/out.txt | tail -15
-          find . -maxdepth 5 -name "*ic-cache*" | xargs du -sh
-          exit $R
+          find . -maxdepth 5 -name "*ic-cache*" -exec du -sh {} +
+          exit "$R"
       - uses: actions/cache/save@v4
         if: steps.made.outputs.cache-hit != 'true'
         with:
@@ -160,11 +160,14 @@ jobs:
             ios/shell/build/bin
             ios/core/build/prepared
           key: ${{ steps.made.outputs.cache-primary-key }}
-      - uses: actions/cache/restore@v4
+      # A branch only sees what was kept on itself and on main, so it can be missing here.
+      - uses: actions/cache@v4
+        id: player
         with:
           path: ios/app/Libs/MPVKit
           key: player-${{ hashFiles('ios/ci/player.sh') }}
-          fail-on-cache-miss: true
+      - if: steps.player.outputs.cache-hit != 'true'
+        run: bash ios/ci/player.sh
       - name: app
         working-directory: ios
         run: bash ci/app.sh ${{ matrix.sdk }} ${{ matrix.bin }} ${{ matrix.config }}
@@ -192,7 +195,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - run: echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
+      - run: echo "DEVELOPER_DIR=$(printf '%s\n' /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer" | tee -a "$GITHUB_ENV"
       - name: newest build
         working-directory: ios
         env: { GH_TOKEN: "${{ github.token }}" }
