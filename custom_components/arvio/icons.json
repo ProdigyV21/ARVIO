@@ -1,0 +1,20 @@
+{
+  "entity": {
+    "number": {
+      "sleep": { "default": "mdi:sleep" },
+      "speed": { "default": "mdi:play-speed" },
+      "subtitle_delay": { "default": "mdi:timer-cog-outline" }
+    },
+    "remote": {
+      "remote": { "default": "mdi:remote" }
+    },
+    "select": {
+      "audio": { "default": "mdi:volume-source" },
+      "source": { "default": "mdi:quality-high" },
+      "subtitle": { "default": "mdi:subtitles-outline" }
+    },
+    "sensor": {
+      "ends_at": { "default": "mdi:movie-open-check-outline" }
+    }
+  }
+}

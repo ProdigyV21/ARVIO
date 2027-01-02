@@ -111,6 +111,9 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 
+# Python
+__pycache__/
+
 # Test output
 test-results/
 test-output/
@@ -145,6 +148,7 @@ supabase/functions/tv-auth-web/
 !assets/badges/*.png
 !web/public/**/*.png
 !browser-extension/icons/*.png
+!custom_components/arvio/brand/*.png
 
 # Build logs and dev artifacts
 build_*.txt

@@ -1,0 +1,13 @@
+line-length = 140
+target-version = "py314"
+
+[lint]
+select = ["ASYNC", "B", "D", "E", "F", "I", "PL", "RUF", "SIM", "UP"]
+ignore = ["D203", "D213", "PLR2004"]
+
+[lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components"]
+
+[lint.per-file-ignores]
+"tests/*" = ["ASYNC110", "D", "PLR0913", "PLR0917"]

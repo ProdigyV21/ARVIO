@@ -46,6 +46,8 @@ data class RemotePlayback(
     val episode: Int? = null,
     val isLive: Boolean = false,
     val isPlaying: Boolean = false,
+    /** It is not playing only because it still loads; nobody paused it. */
+    val isLoading: Boolean = false,
     val positionMs: Long = 0,
     val durationMs: Long = 0,
     val speed: Float = 1f,
@@ -73,7 +75,7 @@ data class RemoteState(
         JSONObject()
             .put("title", p.title).put("subtitle", p.subtitle).put("artwork", pictureForRemote(p.artwork))
             .put("type", p.mediaType).put("id", p.tmdbId).put("season", p.season).put("episode", p.episode)
-            .put("live", p.isLive).put("playing", p.isPlaying)
+            .put("live", p.isLive).put("playing", p.isPlaying).put("loading", p.isLoading)
             .put("position", positionMs(now)).put("duration", p.durationMs).put("speed", p.speed.toDouble())
             .put("audio", tracks(p.audio)).put("subtitles", tracks(p.subtitles)).put("subtitleDelay", p.subtitleDelayMs)
             .put("sources", tracks(p.sources))

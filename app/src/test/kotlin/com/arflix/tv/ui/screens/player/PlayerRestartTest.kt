@@ -2,10 +2,13 @@ package com.arflix.tv.ui.screens.player
 
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import com.arflix.tv.ui.screens.player.preview.SeekInteraction
+import com.arflix.tv.ui.screens.player.preview.SeekPhase
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PlayerRestartTest {
@@ -47,5 +50,28 @@ class PlayerRestartTest {
         val player = player(Player.STATE_IDLE, failed = true)
         player.reloadAt(90_000L, playWhenReady = true)
         verifyOrder { player.seekTo(90_000L); player.prepare(); player.playWhenReady = true }
+    }
+
+    @Test fun `a player that loads or skips is held up, a paused one is not`() {
+        fun heldUp(state: Int, plays: Boolean, seek: SeekInteraction = SeekInteraction(), started: Boolean = true, asks: Boolean = false, suppressed: Int = 0): Boolean {
+            val player = player(state, failed = false)
+            every { player.playWhenReady } returns plays
+            every { player.playbackSuppressionReason } returns suppressed
+            return player.isHeldUp(seek, started, asks)
+        }
+        val skip = SeekInteraction(phase = SeekPhase.Browsing, resumeAfterBrowse = true)
+        for (state in listOf(Player.STATE_BUFFERING, Player.STATE_READY)) {
+            assertEquals(true, heldUp(state, plays = true))
+            assertEquals(false, heldUp(state, plays = false))
+            assertEquals(true, heldUp(state, plays = false, seek = skip))
+            assertEquals(false, heldUp(state, plays = false, seek = skip.copy(resumeAfterBrowse = false)))
+        }
+        assertEquals(false, heldUp(Player.STATE_READY, plays = true, suppressed = Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS))
+        assertEquals(true, heldUp(Player.STATE_IDLE, plays = false, started = false))
+        for (state in listOf(Player.STATE_IDLE, Player.STATE_ENDED)) {
+            assertEquals(true, heldUp(state, plays = true))
+            assertEquals(false, heldUp(state, plays = false))
+            assertEquals(false, heldUp(state, plays = true, asks = true))
+        }
     }
 }

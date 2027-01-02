@@ -1,0 +1,45 @@
+name: Home Assistant integration
+
+on:
+  push:
+    branches: [main]
+    paths: ["custom_components/**", "home-assistant/**", "hacs.json", ".github/workflows/home-assistant.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["custom_components/**", "home-assistant/**", "hacs.json", ".github/workflows/home-assistant.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: home-assistant-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: home-assistant
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: home-assistant/requirements-test.txt
+      - run: pip install -r requirements-test.txt
+      - run: ruff check --config ruff.toml . ../custom_components
+      - run: ruff format --check --config ruff.toml . ../custom_components
+      - run: python -m pytest -q
+
+  hassfest:
+    name: Home Assistant's own checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: home-assistant/actions/hassfest@master

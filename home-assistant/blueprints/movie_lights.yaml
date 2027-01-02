@@ -1,0 +1,86 @@
+blueprint:
+  name: "ARVIO: movie lights"
+  description: >-
+    Dims the lights when a film or episode plays, and puts them back when it is paused or over.
+    Lights that are off, or that you switch off meanwhile, stay off. Lights that are dimmer already stay as they are,
+    and Live TV leaves the lights alone.
+  domain: automation
+  source_url: https://github.com/ProdigyV21/ARVIO/blob/main/home-assistant/blueprints/movie_lights.yaml
+  homeassistant:
+    min_version: 2026.10.0
+  input:
+    player:
+      name: ARVIO
+      selector:
+        entity:
+          filter:
+            - integration: arvio
+              domain: media_player
+    lights:
+      name: Lights
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: light
+    brightness:
+      name: Brightness while it plays
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+
+# One run lasts as long as the film, so the next episode does not take the dimmed lights for the normal ones.
+# A film that goes on while the lights are still being put back waits for that.
+mode: queued
+max: 2
+max_exceeded: silent
+
+trigger_variables:
+  player: !input player
+
+triggers:
+  - trigger: template
+    value_template: "{{ is_state(player, 'playing') and state_attr(player, 'media_content_type') in ['movie', 'tvshow'] }}"
+
+actions:
+  - condition: "{{ is_state(player, 'playing') and state_attr(player, 'media_content_type') in ['movie', 'tvshow'] }}"
+  - variables:
+      lights: !input lights
+      level: !input brightness
+      # Kept here and not in a scene, which would also switch on a lamp that somebody switched off during the film.
+      before: >-
+        {% set lamps = namespace(lit=[]) %}
+        {% for lamp in expand(lights) if lamp.state == 'on' and (lamp.attributes.get('brightness') or 0) > level * 2.55 %}
+          {% set lamps.lit = lamps.lit + [{'id': lamp.entity_id, 'brightness': lamp.attributes.brightness}] %}
+        {% endfor %}
+        {{ lamps.lit }}
+  - condition: "{{ before | length > 0 }}"
+  # One lamp that does not answer must not leave the others dimmed.
+  - action: light.turn_on
+    continue_on_error: true
+    target:
+      entity_id: "{{ before | map(attribute='id') | list }}"
+    data:
+      brightness_pct: !input brightness
+      transition: 2
+  - repeat:
+      sequence:
+        - wait_template: "{{ not (is_state(player, 'playing') and state_attr(player, 'media_content_type') in ['movie', 'tvshow']) }}"
+        # The player closes for a moment between two episodes.
+        - delay: 5
+      until: "{{ not (is_state(player, 'playing') and state_attr(player, 'media_content_type') in ['movie', 'tvshow']) }}"
+  - repeat:
+      for_each: "{{ before }}"
+      sequence:
+        - if: "{{ is_state(repeat.item.id, 'on') }}"
+          then:
+            - action: light.turn_on
+              continue_on_error: true
+              target:
+                entity_id: "{{ repeat.item.id }}"
+              data:
+                brightness: "{{ repeat.item.brightness }}"
+                transition: 2

@@ -3778,6 +3778,11 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         remotePlayback(
             args, uiState, audioTracks, selectedAudioIndex,
             isLive = args.isLiveStream || (currentSourceIsLive && !matchedIptvVodPlayback()), isPlaying = isPlaying,
+            isLoading = !isCasting && !isPlaying &&
+                exoPlayer.isHeldUp(seekInteraction, hasPlaybackStarted, asksUser = uiState.error != null || showSourceMenu ||
+                    // Nothing follows a live stream, or the clip of a source that is not ready when ARVIO looks for no other.
+                    exoPlayer.playbackState == Player.STATE_ENDED && !uiState.isLoading && (args.isLiveStream ||
+                        placeholderHandledSource == selectedSourceKey() && placeholderAwaitingSources == null)),
             positionMs = currentPosition, durationMs = playbackTrackingDurationMs(duration, currentSourceIsLive, matchedIptvVodPlayback()), speed = currentPlaybackSpeed, subtitleDelayMs = subtitleSyncOffsetMs,
             hasNext = nextEpisodeIdentity != null, hasPrevious = previousEpisodeIdentity != null,
         )
@@ -7938,6 +7943,7 @@ private fun remotePlayback(
     selectedAudioIndex: Int,
     isLive: Boolean,
     isPlaying: Boolean,
+    isLoading: Boolean,
     positionMs: Long,
     durationMs: Long,
     speed: Float,
@@ -7959,6 +7965,7 @@ private fun remotePlayback(
         episode = args.tmdbEpisodeNumber ?: args.episodeNumber,
         isLive = isLive,
         isPlaying = isPlaying,
+        isLoading = isLoading,
         positionMs = positionMs,
         durationMs = if (isLive) 0L else durationMs,
         speed = speed,
