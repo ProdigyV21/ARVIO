@@ -1,0 +1,19 @@
+# Plays a song and opens the big player.
+restart
+tap Music
+wait 6
+tap Start with free music
+wait 10
+shot music
+tree
+at 0.3 0.45
+wait 5
+shot music-list
+tap Play
+wait 10
+shot music-plays
+tree
+at 0.3 0.86
+wait 3
+shot music-player
+tree

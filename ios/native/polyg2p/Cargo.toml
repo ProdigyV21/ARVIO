@@ -1,0 +1,19 @@
+[package]
+name = "polyg2p-ios"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "polyg2p_ios"
+crate-type = ["staticlib"]
+
+[dependencies]
+# Unpacked there by ci/words.sh; it is not on crates.io.
+polyg2p = { path = "build/polyg2p-0.1.0" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1

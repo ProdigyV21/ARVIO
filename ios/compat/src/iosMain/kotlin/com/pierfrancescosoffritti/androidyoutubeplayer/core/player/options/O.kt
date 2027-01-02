@@ -1,0 +1,3 @@
+package com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options
+class IFramePlayerOptions internal constructor(internal val v: org.json.JSONObject) { class Builder(c: android.content.Context) { private val v = org.json.JSONObject()
+    fun controls(i: Int) = apply { v.put("controls", i) }; fun rel(i: Int) = apply { v.put("rel", i) }; fun ivLoadPolicy(i: Int) = apply { v.put("iv_load_policy", i) }; fun ccLoadPolicy(i: Int) = apply { v.put("cc_load_policy", i) }; fun fullscreen(i: Int) = apply { v.put("fs", i) }; fun autoplay(i: Int) = apply { v.put("autoplay", i) }; fun build() = IFramePlayerOptions(v) } }

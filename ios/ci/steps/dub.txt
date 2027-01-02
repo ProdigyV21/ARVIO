@@ -1,0 +1,51 @@
+# Reads the subtitles of a film aloud: the film's sound is set to Dutch, so English is offered.
+link stremio://http://127.0.0.1:8850/manifest.json
+wait 12
+tap? Install
+wait 4
+restart
+tap Search
+wait 3
+field
+type Big Buck Bunny
+wait 6
+key return
+wait 2
+tap search-card-s_all-MOVIE-10378
+wait 8
+tap details_play
+wait 12
+at 0.5 0.3
+tap Pause
+wait 1
+tap en
+wait 2
+tap nl, Dolby
+wait 3
+tap nl
+wait 2
+shot dub-menu
+tree
+tap AI dubbing into English
+wait 30
+tap nl
+wait 2
+shot dub-loads
+tree
+tap? Close
+wait 100
+tap nl
+wait 2
+shot dub-there
+tree
+tap? Close
+wait 1
+until Play | Pause
+tap? Play
+wait 30
+shot dub-plays
+at 0.5 0.3
+tap Pause
+wait 1
+shot dub-paused
+tree

@@ -1,0 +1,25 @@
+# Android files the iPhone and iPad app does not take over, one pattern per line.
+com/lagradost/*                     # CloudStream add-ons are Android programs
+com/arflix/tv/core/plugin/cloudstream/*
+androidx/media3/*
+com/arflix/tv/cast/CastOptionsProvider.kt
+com/arflix/tv/updater/ApkInstall*
+com/arflix/tv/data/provider/LauncherArtworkProvider.kt
+com/arflix/tv/ui/screens/crash/*
+com/arflix/tv/data/repository/LauncherArtworkRepository.kt
+# The player is mpv here; these parts reach into the inside of Android's own player.
+com/arflix/tv/ui/screens/player/engine/exoplayer/AudioDecoderFallback.kt
+com/arflix/tv/ui/screens/player/engine/exoplayer/HeavyFilmLoadControl.kt
+com/arflix/tv/ui/screens/player/engine/exoplayer/ParallelDownloadDataSource.kt
+com/arflix/tv/ui/screens/player/engine/exoplayer/RedirectPinningDataSource.kt
+com/arflix/tv/ui/screens/player/engine/exoplayer/SelectedBitmapSubtitles.kt
+com/arflix/tv/ui/screens/player/engine/exoplayer/VobSubEndTimes.kt
+com/arflix/tv/player/dv/DolbyVisionStripTransformer.kt
+com/arflix/tv/player/dv/HevcDvRpuStripper.kt
+com/arflix/tv/player/dv/HevcHdr10PlusStripper.kt
+com/arflix/tv/ui/screens/player/audiosync/PlaybackAudioTap.kt
+com/arflix/tv/ui/screens/player/subtitles/bilingual/SubtitleSampleDecoder.kt
+com/arflix/tv/ui/screens/tv/live/IptvHlsExtractorFactory.kt
+com/arflix/tv/ui/screens/tv/live/IptvTsPayloadReaders.kt
+com/arflix/tv/ui/screens/tv/live/aisubs/LiveAudioTapHls.kt
+com/arflix/tv/ui/screens/tv/live/aisubs/CaptionCueReader.kt

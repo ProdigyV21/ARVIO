@@ -1,0 +1,37 @@
+# Looks at every tab.
+swipe up
+wait 3
+shot home-down
+swipe up
+wait 3
+shot home-down-2
+swipe down
+swipe down
+swipe down
+tap Search
+wait 5
+shot search
+tap Library
+wait 4
+shot library
+tap TV
+wait 5
+shot tv
+tap Music
+wait 8
+shot music
+tap Settings
+wait 3
+shot settings
+tree
+turn left
+wait 3
+shot settings-wide
+tap Music
+wait 3
+shot music-wide
+tap Home
+wait 3
+shot home-wide
+turn portrait
+wait 2
