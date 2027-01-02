@@ -26,15 +26,16 @@ tap Living Room TV
 wait 8
 shot casting
 tree
+wait 5
 at 0.5 0.3
-wait 1
-tap? Pause
+tap Pause
 wait 3
 shot cast-paused
-tap? Play
-wait 3
-until Stop casting
-tap? Stop casting
-wait 4
+# A paused film keeps its buttons on screen. The film then comes back on this device.
+tap Stop casting
+wait 6
 shot cast-stopped
+at 0.5 0.3
+wait 1
+shot cast-stopped-buttons
 tree
