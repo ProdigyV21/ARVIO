@@ -20,6 +20,7 @@ import okhttp3.OkHttpClient
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.launch
 import okio.SYSTEM
 
 interface ImageLoaderFactory { fun newImageLoader(): ImageLoader }
@@ -63,7 +64,7 @@ private suspend fun okhttp3.Call.executeAsync(): okhttp3.Response = kotlinx.coro
 /** Decodes to about the size it is shown at, turns photos the right way up and remembers whether a picture has see-through parts. */
 internal object Pictures : Decoder.Factory {
     override fun create(result: SourceFetchResult, options: Options, imageLoader: coil3.ImageLoader): Decoder = Decoder {
-        val b = result.source.source().readByteArray(); val i = org.jetbrains.skia.Image.makeFromEncoded(b)
+        val b = result.source.source().readByteArray(); Moving.of(b)?.let { return@Decoder DecodeResult(it, false) }; val i = org.jetbrains.skia.Image.makeFromEncoded(b)
         val w = i.width; val h = i.height; val tw = (options.size.width as? coil3.size.Dimension.Pixels)?.px; val th = (options.size.height as? coil3.size.Dimension.Pixels)?.px
         val sx = tw?.let { it / w.toDouble() }; val sy = th?.let { it / h.toDouble() }; var s = if (sx == null && sy == null) 1.0 else if (sx == null) sy!! else if (sy == null) sx else if (options.scale == coil3.size.Scale.FILL) maxOf(sx, sy) else minOf(sx, sy)
         if (s > 1 && options.precision == coil3.size.Precision.INEXACT || s <= 0) s = 1.0
@@ -72,5 +73,44 @@ internal object Pictures : Decoder.Factory {
         val o = org.jetbrains.skia.Bitmap(); o.allocPixels(org.jetbrains.skia.ImageInfo(dw, dh, org.jetbrains.skia.ColorType.N32, if (opaque) org.jetbrains.skia.ColorAlphaType.OPAQUE else org.jetbrains.skia.ColorAlphaType.PREMUL, org.jetbrains.skia.ColorSpace.sRGB)); if (!opaque) o.erase(0)
         org.jetbrains.skia.Canvas(o).drawImageRect(i, org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()), org.jetbrains.skia.Rect.makeWH(dw.toFloat(), dh.toFloat()), if (s < 1) org.jetbrains.skia.FilterMipmap(org.jetbrains.skia.FilterMode.LINEAR, org.jetbrains.skia.MipmapMode.LINEAR) else org.jetbrains.skia.SamplingMode.LINEAR, null, true)
         i.close(); o.setImmutable(); DecodeResult(o.asImage(), s < 1)
+    }
+}
+
+/** A moving picture. Each time it is drawn it plans its next frame, so one that is out of sight stands still. */
+private class Moving(private val codec: org.jetbrains.skia.Codec) : coil3.Image {
+    override val width = codec.imageInfo.width; override val height = codec.imageInfo.height; override val shareable = true
+    override val size get() = width * height * 8L
+    private val frames = codec.framesInfo; private val turns = codec.repetitionCount
+    private val page = org.jetbrains.skia.Bitmap().apply { allocPixels(org.jetbrains.skia.ImageInfo(codec.imageInfo.width, codec.imageInfo.height, org.jetbrains.skia.ColorType.N32, org.jetbrains.skia.ColorAlphaType.PREMUL, org.jetbrains.skia.ColorSpace.sRGB)) }
+    private var at = 0; private var turn = 0; private var planned = false
+    private val shown = androidx.compose.runtime.mutableStateOf(read(0))
+    private fun read(n: Int): org.jetbrains.skia.Image {
+        // The page still holds the frame before this one, which most frames only change a part of.
+        val need = frames[n].requiredFrame
+        if (n > 0 && need >= 0 && frames[n - 1].disposalMethod != org.jetbrains.skia.AnimationDisposalMode.RESTORE_PREVIOUS) codec.readPixels(page, n, n - 1) else { page.erase(0); codec.readPixels(page, n) }
+        return org.jetbrains.skia.Image.makeFromBitmap(page)
+    }
+    override fun draw(canvas: coil3.Canvas) {
+        val i = shown.value
+        canvas.drawImageRect(i, org.jetbrains.skia.Rect.makeWH(width.toFloat(), height.toFloat()), org.jetbrains.skia.Rect.makeWH(width.toFloat(), height.toFloat()), org.jetbrains.skia.FilterMipmap(org.jetbrains.skia.FilterMode.LINEAR, org.jetbrains.skia.MipmapMode.LINEAR), null, true)
+        if (planned || at == frames.size - 1 && turns >= 0 && turn >= turns) return
+        planned = true
+        ahead.launch {
+            val next = (at + 1) % frames.size; val wait = frames[at].duration.let { if (it <= 10) 100 else it }
+            val begin = kotlin.time.TimeSource.Monotonic.markNow()
+            val image = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { read(next) } } catch (e: Exception) { return@launch }
+            kotlinx.coroutines.delay(wait - begin.elapsedNow().inWholeMilliseconds)
+            if (next == 0) turn++
+            at = next; planned = false; shown.value = image
+        }
+    }
+    companion object {
+        private val ahead = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
+        private fun ByteArray.says(n: Int, t: String) = size >= n + t.length && t.indices.all { this[n + it] == t[it].code.toByte() }
+        /** GIF and moving WebP, the two that move on Android; null for a picture that stands still. */
+        fun of(b: ByteArray): Moving? {
+            if (!b.says(0, "GIF8") && !(b.says(0, "RIFF") && b.says(8, "WEBPVP8X") && b.size > 20 && b[20].toInt() and 2 != 0)) return null
+            return try { org.jetbrains.skia.Codec.makeFromData(org.jetbrains.skia.Data.makeFromBytes(b)).takeIf { it.frameCount > 1 }?.let { Moving(it) } } catch (e: Exception) { null }
+        }
     }
 }
