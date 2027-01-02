@@ -32,7 +32,7 @@ tap Pause
 wait 3
 shot cast-paused
 # A paused film keeps its buttons on screen. The film then comes back on this device.
-tap Stop casting
+tap Cast to TV
 wait 6
 shot cast-stopped
 at 0.5 0.3
